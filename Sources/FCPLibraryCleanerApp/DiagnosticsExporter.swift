@@ -285,23 +285,39 @@ enum DiagnosticsWriter {
     /// v5.0 3.3：Original Media 只读清单（供用户在 FCP 内对照复查孤立媒体）。
     /// 引用关系无法从可读数据可靠推导——报告仅列出文件与体积，绝不判定孤立。
     static func mediaInventory(for record: LibraryRecord, fileManager: FileManager = .default) -> String {
-        let originalMedia = record.url.appendingPathComponent("Original Media", isDirectory: true)
+        // 真实 FCP 库的 Original Media 位于各 Event 子目录下（实测取证），
+        // 逐一枚举事件目录内的 Original Media（库根直挂的旧式布局也兼容）。
+        let roots: [URL] = {
+            var found: [URL] = []
+            let direct = record.url.appendingPathComponent("Original Media", isDirectory: true)
+            if fileManager.fileExists(atPath: direct.path) { found.append(direct) }
+            let children = (try? fileManager.contentsOfDirectory(
+                at: record.url, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+            for child in children where (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                let eventOriginal = child.appendingPathComponent("Original Media", isDirectory: true)
+                if fileManager.fileExists(atPath: eventOriginal.path) { found.append(eventOriginal) }
+            }
+            return found
+        }()
+        guard !roots.isEmpty else { return "" }
         var lines: [String] = []
         var total: Int64 = 0
         var count = 0
-        if let enumerator = fileManager.enumerator(
-            at: originalMedia,
-            includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey],
-            options: []
-        ) {
+        for root in roots {
+            guard let enumerator = fileManager.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey],
+                options: []
+            ) else { continue }
+            let rootLabel = root.deletingLastPathComponent().lastPathComponent  // Event 名
             for case let url as URL in enumerator {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
                 guard values?.isDirectory != true, let size = values?.fileSize else { continue }
                 count += 1
                 total += Int64(size)
                 if count <= 200 {
-                    let relative = url.path.replacingOccurrences(of: originalMedia.path, with: "")
-                    lines.append("  \(relative) — \(FormatHelpers.bytes(Int64(size)))")
+                    let relative = url.path.replacingOccurrences(of: root.path, with: "")
+                    lines.append("  [\(rootLabel)]\(relative) — \(FormatHelpers.bytes(Int64(size)))")
                 }
             }
         }

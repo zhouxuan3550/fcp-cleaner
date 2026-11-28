@@ -158,7 +158,8 @@ public struct LibraryScanner: Sendable {
             for (rule, candidateURL) in classifier.confirmedExternalCandidates(
                 cacheRoot: cacheRoot,
                 eventNames: eventNames,
-                fileManager: fileManager
+                fileManager: fileManager,
+                lowValueCacheEnabled: lowValueCacheEnabled
             ) {
                 try throwIfCancelled(control)
                 pending.append(.cacheItem(
@@ -269,7 +270,7 @@ public struct LibraryScanner: Sendable {
         )
     }
 
-    private static func makeChangeToken(libraryURL: URL, control: ScanControl, fingerprintLimit: Int) async throws -> LibraryChangeToken {
+    private static func makeChangeToken(libraryURL: URL, control: ScanControl, lowValueCacheEnabled: Bool = false, fingerprintLimit: Int) async throws -> LibraryChangeToken {
         let fileManager = FileManager.default
         try throwIfCancelled(control)
         try validateLibrary(libraryURL, fileManager: fileManager)
@@ -306,7 +307,8 @@ public struct LibraryScanner: Sendable {
             generatedURLs.append(contentsOf: classifier.confirmedExternalCandidates(
                 cacheRoot: cacheRoot,
                 eventNames: eventNames,
-                fileManager: fileManager
+                fileManager: fileManager,
+                lowValueCacheEnabled: lowValueCacheEnabled
             ).map(\.1))
         }
 

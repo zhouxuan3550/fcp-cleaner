@@ -213,6 +213,8 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
 
         var opt: Int64 = 0
 
+        var lowValue: Int64 = 0
+
         for item in result.cacheItems {
 
             switch item.category {
@@ -223,13 +225,17 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
 
             case .optimizedMedia: opt += item.allocatedSize
 
+            case .waveform, .thumbnails: lowValue += item.allocatedSize
+
             default: break
 
             }
 
         }
 
-        self.renderSize = render
+        // 低价值拆分开启时，波形/缩略图归入渲染段显示（图例另列说明）。
+
+        self.renderSize = render + lowValue
 
         self.proxySize = proxy
 

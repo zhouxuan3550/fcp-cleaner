@@ -16,6 +16,9 @@ struct ScanResultCache: Sendable {
         let token: LibraryChangeToken
         let result: LibraryScanResult
         let checkpoint: FSEventsCheckpoint?
+        /// 产生该缓存的低价值拆分模式：切换开关后旧缓存不得复用（候选集合不同）。
+        /// 旧缓存缺字段按 false 解码，向后兼容。
+        var lowValueCacheEnabled: Bool = false
     }
 
     struct LiveResult: Sendable {
@@ -34,11 +37,12 @@ struct ScanResultCache: Sendable {
         return LiveResult(result: entry.result, lease: lease)
     }
 
-    func loadIfCurrent(libraryURL: URL, control: ScanControl = ScanControl()) async -> LibraryScanResult? {
+    func loadIfCurrent(libraryURL: URL, control: ScanControl = ScanControl(), lowValueCacheEnabled: Bool = false) async -> LibraryScanResult? {
         let interval = Self.signposter.beginInterval("IncrementalFingerprintValidation")
         defer { Self.signposter.endInterval("IncrementalFingerprintValidation", interval) }
         guard let entry = await load(libraryURL: libraryURL),
-              entry.schemaVersion == Self.schemaVersion else { return nil }
+              entry.schemaVersion == Self.schemaVersion,
+              entry.lowValueCacheEnabled == lowValueCacheEnabled else { return nil }
         // Capture before the full fingerprint so subsequent changes cannot be
         // hidden by upgrading a legacy entry after validation.
         let checkpoint = await Task.detached(priority: .utility) {
@@ -52,7 +56,7 @@ struct ScanResultCache: Sendable {
         return entry.result
     }
 
-    func save(_ result: LibraryScanResult, checkpoint: FSEventsCheckpoint? = nil) async {
+    func save(_ result: LibraryScanResult, checkpoint: FSEventsCheckpoint? = nil, lowValueCacheEnabled: Bool = false) async {
         // 扫描结果总是自带变更令牌（performScan 收尾构建，缓存复用路径
         // 传入的结果同样携带）；缺令牌说明结果不完整，不值得缓存，
         // 也无需为它重算一遍完整令牌遍历。
@@ -61,7 +65,8 @@ struct ScanResultCache: Sendable {
             schemaVersion: Self.schemaVersion,
             token: token,
             result: result,
-            checkpoint: checkpoint
+            checkpoint: checkpoint,
+            lowValueCacheEnabled: lowValueCacheEnabled
         )
         let destination = cacheURL(for: result.libraryURL)
         await Task.detached(priority: .utility) {

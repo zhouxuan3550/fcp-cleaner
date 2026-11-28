@@ -51,16 +51,17 @@ struct SafetyBaselineTests {
         _ = outcome.movedToTrash
 
         for url in before.keys {
-            #expect(FileManager.default.fileExists(atPath: url.path), "原始素材被删除：\\(url.lastPathComponent)")
-            #expect((try? digest(url)) == before[url], "原始素材内容被改动：\\(url.lastPathComponent)")
+            #expect(FileManager.default.fileExists(atPath: url.path), "原始素材被删除：\(url.lastPathComponent)")
+            #expect((try? digest(url)) == before[url], "原始素材内容被改动：\(url.lastPathComponent)")
         }
         // 硬链接对：两个名字仍指向同一 inode（节点未变）
         let real = original.appendingPathComponent("source.mov")
         let link = original.appendingPathComponent("source-hardlink.mov")
         #expect((try? FileManager.default.attributesOfItem(atPath: real.path)[.referenceCount] as? UInt) == 2)
         #expect(try digest(real) == digest(link))
-        // 软链接目标仍存在
-        #expect(FileManager.default.fileExists(atPath: link.path))
+        // 软链接解析目标仍存在（经软链接路径读到与实体文件相同内容）
+        let symlink = original.appendingPathComponent("source-symlink.mov")
+        #expect((try? digest(symlink)) == digest(real))
     }
 
     @Test("T-SAFE-02: 数据库文件即使被误标也在白名单之外")

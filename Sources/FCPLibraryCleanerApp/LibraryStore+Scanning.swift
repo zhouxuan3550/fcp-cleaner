@@ -118,7 +118,7 @@ extension LibraryStore {
 
                     record.usedCachedScan = true
 
-                } else if !request.force, let cached = await scanCache.loadIfCurrent(libraryURL: record.url, control: control) {
+                } else if !request.force, let cached = await scanCache.loadIfCurrent(libraryURL: record.url, control: control, lowValueCacheEnabled: lowValueCacheSplitEnabled) {
 
                     if control.isCancelled { throw CancellationError() }
 
@@ -217,7 +217,7 @@ extension LibraryStore {
 
                     let freshCheckpoint = checkpoint
 
-                    Task { await scanCache.save(freshResult, checkpoint: freshCheckpoint) }
+                    Task { await scanCache.save(freshResult, checkpoint: freshCheckpoint, lowValueCacheEnabled: lowValueCacheSplitEnabled) }
 
                 }
 
@@ -261,6 +261,14 @@ extension LibraryStore {
                 record.scanResult = nil
 
                 record.pendingFreedSize = 0
+
+                // 扫描失败时清掉未消费的归档意图（P0-4 失败路径）。
+
+                if pendingArchiveIntent == record.url {
+
+                    pendingArchiveIntent = nil
+
+                }
 
             }
 

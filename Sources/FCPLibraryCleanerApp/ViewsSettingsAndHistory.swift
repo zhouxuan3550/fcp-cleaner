@@ -264,6 +264,12 @@ struct AppSettings: View {
 
                 .toggleStyle(.switch)
 
+            Toggle("重构低价值缓存（波形/缩略图）", isOn: $store.lowValueCacheSplitEnabled)
+                .toggleStyle(.switch)
+            Text("开启后，波形与缩略图从渲染文件中拆分为独立候选（两者 FCP 秒级重生），高代价渲染文件随之保留，可单独清理。切换后首次扫描会全量重扫。")
+                .font(AppFont.caption(.medium))
+                .foregroundStyle(AppColor.tertiaryText)
+                .fixedSize(horizontal: false, vertical: true)
             Picker("隔离舱保留期", selection: $store.vaultRetentionDays) {
                 Text("不保留").tag(0)
                 Text("1 天").tag(1)

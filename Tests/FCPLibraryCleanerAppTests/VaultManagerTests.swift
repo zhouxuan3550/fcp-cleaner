@@ -51,22 +51,23 @@ struct VaultManagerTests {
     }
 
     @Test("T-PERF-03: 24MB 候选的 clonefile 隔离在 150ms 内完成")
-    func cloneIsInstant() throws {
+    func cloneIsInstant() async throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
+        defer { try? FileManager.default.removeItem(at: vaultRoot) }
         let render = library.appendingPathComponent("Event One/Render Files")
         let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil).map { $0 }) ?? []
         let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
         // 12MB 数据量级：蓝图 T-PERF-03 要求 50GB 隔离 <150ms（CoW 元数据操作）。
         let start = ContinuousClock.now
-        let record = VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot)
+        let record = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot)
         let elapsedMs = (ContinuousClock.now - start) / .seconds(1) * 1000
         #expect(record != nil)
-        #expect(elapsedMs < 150, "隔离耗时 \\(elapsedMs)ms 超出 150ms")
+        #expect(elapsedMs < 150, "隔离耗时 \(elapsedMs)ms 超出 150ms")
     }
 
     @Test("隔离舱克隆与原位还原闭环")
-    func cloneAndRestoreInPlace() throws {
+    func cloneAndRestoreInPlace() async throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
         defer { try? FileManager.default.removeItem(at: vaultRoot) }
@@ -74,7 +75,7 @@ struct VaultManagerTests {
         let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil).map { $0 }) ?? []
         let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
 
-        guard let record = VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
+        guard let record = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
             Issue.record("隔离舱创建失败")
             return
         }
@@ -100,14 +101,14 @@ struct VaultManagerTests {
     }
 
     @Test("原路径被占用时报冲突，克隆保留")
-    func occupiedPathReportsConflict() throws {
+    func occupiedPathReportsConflict() async throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
         defer { try? FileManager.default.removeItem(at: vaultRoot) }
         let render = library.appendingPathComponent("Event One/Render Files")
         let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil).map { $0 }) ?? []
         let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
-        guard let record = VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
+        guard let record = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
             Issue.record("隔离舱创建失败")
             return
         }
@@ -127,14 +128,14 @@ struct VaultManagerTests {
     }
 
     @Test("过期批次被清退并按指纹累计释放量")
-    func purgeRemovesExpiredOnly() throws {
+    func purgeRemovesExpiredOnly() async throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
         defer { try? FileManager.default.removeItem(at: vaultRoot) }
         let render = library.appendingPathComponent("Event One/Render Files")
         let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil).map { $0 }) ?? []
         let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
-        guard let record = VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
+        guard let record = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
             Issue.record("隔离舱创建失败")
             return
         }
@@ -155,14 +156,14 @@ struct VaultManagerTests {
     }
 
     @Test("按 ID 查找批次记录")
-    func loadRecordById() throws {
+    func loadRecordById() async throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
         defer { try? FileManager.default.removeItem(at: vaultRoot) }
         let render = library.appendingPathComponent("Event One/Render Files")
         let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil).map { $0 }) ?? []
         let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
-        guard let record = VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
+        guard let record = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
             Issue.record("隔离舱创建失败")
             return
         }

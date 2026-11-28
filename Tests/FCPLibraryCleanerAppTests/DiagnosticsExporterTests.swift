@@ -99,3 +99,55 @@ struct DiagnosticsExporterTests {
         #expect(output.contains("无法启动"))
     }
 }
+
+@MainActor
+struct MediaInventoryTests {
+    @Test("mediaInventory 覆盖 Event 子目录下的 Original Media（真实布局）")
+    func eventSubdirectoryOriginalMedia() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let library = base.appendingPathComponent("InvLib.fcpbundle", isDirectory: true)
+        let event = library.appendingPathComponent("Event One")
+        let original = event.appendingPathComponent("Original Media")
+        try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
+        try Data("db".utf8).write(to: library.appendingPathComponent("CurrentVersion.flexolibrary"))
+        try Data("event".utf8).write(to: event.appendingPathComponent("CurrentVersion.fcpevent"))
+        try Data(repeating: 0x4F, count: 4096).write(to: original.appendingPathComponent("source.mov"))
+        defer { try? FileManager.default.removeItem(at: base) }
+
+        let record = LibraryRecord(url: library)
+        let report = DiagnosticsWriter.mediaInventory(for: record)
+
+        #expect(report.contains("source.mov"))
+        #expect(report.contains("Event One"))
+        #expect(report.contains("4 KB"))
+        #expect(report.contains("不判定孤立性"))
+    }
+
+    @Test("库根直挂的旧式布局仍兼容")
+    func legacyRootLayout() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let library = base.appendingPathComponent("LegacyLib.fcpbundle", isDirectory: true)
+        let original = library.appendingPathComponent("Original Media")
+        try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
+        try Data(repeating: 0x4F, count: 2048).write(to: original.appendingPathComponent("old.mov"))
+        defer { try? FileManager.default.removeItem(at: base) }
+
+        let record = LibraryRecord(url: library)
+        let report = DiagnosticsWriter.mediaInventory(for: record)
+        #expect(report.contains("old.mov"))
+    }
+
+    @Test("无 Original Media 时返回空（zip 不写该文件）")
+    func emptyWhenAbsent() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let library = base.appendingPathComponent("EmptyLib.fcpbundle", isDirectory: true)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+
+        let record = LibraryRecord(url: library)
+        #expect(DiagnosticsWriter.mediaInventory(for: record).isEmpty)
+    }
+}

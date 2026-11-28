@@ -616,6 +616,10 @@ extension LibraryStore {
 
             cleanupJournal.finish(libraryURLs: Set(confirmation.entries.map { $0.plan.libraryURL }))
 
+            // 清理完成后清退过期隔离舱（P1-2：非通知开关路径）。
+
+            cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
+
             reconcileInterruptedCleanup()
 
         }
@@ -778,6 +782,10 @@ extension LibraryStore {
 
             cleanupJournal.finish(libraryURLs: [confirmation.plan.libraryURL])
 
+            // 清理完成后清退过期隔离舱（P1-2）。
+
+            cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
+
             reconcileInterruptedCleanup()
 
             isCleaning = false
@@ -799,6 +807,14 @@ extension LibraryStore {
         let ids = Set(records.map(\.id))
 
         let removedURLs = records.map(\.url)
+
+        // 移除库时清掉未消费的归档意图（P0-4 取消路径）。
+
+        for record in records where pendingArchiveIntent == record.url {
+
+            pendingArchiveIntent = nil
+
+        }
 
         for record in records {
 

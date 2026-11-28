@@ -18,44 +18,53 @@ struct BatchActionBar: View {
 
         HStack(spacing: 12) {
 
-            HStack(spacing: 6) {
+            // v5.0 5.1 P1-3：热区覆盖「对勾+数量+体积胶囊」整组。
 
-                Image(systemName: "checkmark.circle.fill")
+            HStack(spacing: 12) {
 
-                    .font(AppFont.heading(.semibold))
+                HStack(spacing: 6) {
+
+                    Image(systemName: "checkmark.circle.fill")
+
+                        .font(AppFont.heading(.semibold))
+
+                        .foregroundStyle(AppColor.accent)
+
+                    Text(String(format: String(localized: "已选 %@ 个资源库"), String(store.batchSelectedIDs.count)))
+
+                        .font(AppFont.callout(.semibold))
+
+                }
+
+                Text(FormatHelpers.bytes(store.selectedBatchSpace))
+
+                    .font(AppFont.small(.semibold))
 
                     .foregroundStyle(AppColor.accent)
 
-                Text(String(format: String(localized: "已选 %@ 个资源库"), String(store.batchSelectedIDs.count)))
+                    .monospacedDigit()
 
-                    .font(AppFont.callout(.semibold))
+                    .padding(.horizontal, 8)
+
+                    .padding(.vertical, 3)
+
+                    .background(AppColor.accent.opacity(0.12))
+
+                    .clipShape(Capsule())
+
+            }
 
             .contentShape(Rectangle())
+
             .onTapGesture { showsInspector = true }
+
             .popover(isPresented: $showsInspector, arrowEdge: .bottom) {
+
                 BatchInspectorPopover(store: store)
+
                     .frame(width: 300)
-            }
 
             }
-
-
-
-            Text(FormatHelpers.bytes(store.selectedBatchSpace))
-
-                .font(AppFont.small(.semibold))
-
-                .foregroundStyle(AppColor.accent)
-
-                .monospacedDigit()
-
-                .padding(.horizontal, 8)
-
-                .padding(.vertical, 3)
-
-                .background(AppColor.accent.opacity(0.12))
-
-                .clipShape(Capsule())
 
 
 
@@ -157,6 +166,7 @@ struct BatchInspectorPopover: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("批量清理构成")
                 .font(AppFont.title(.semibold, design: .rounded))
+            ScrollView {
             if mergedByCategory.isEmpty {
                 Text("所选资源库暂无候选")
                     .font(AppFont.callout(.medium))
@@ -178,7 +188,10 @@ struct BatchInspectorPopover: View {
                     }
                 }
             }
+            }
+            .frame(maxHeight: 180)
             Divider().overlay(AppColor.border)
+            ScrollView {
             ForEach(selectedRecords) { record in
                 HStack {
                     Text(record.displayName)
@@ -196,6 +209,8 @@ struct BatchInspectorPopover: View {
                     .foregroundStyle(AppColor.danger)
                 }
             }
+            }
+            .frame(maxHeight: 240)
         }
         .padding(14)
         .background(AppColor.panel)

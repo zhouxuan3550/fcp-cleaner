@@ -11,7 +11,7 @@ final class CleanupCoordinator {
     private let check: @Sendable (CleanupPlan) async throws -> Void
     private let perform: @Sendable (CleanupPlan, @escaping @Sendable (Int, Int) -> Void) async throws -> CleanupResult
     private let prepareSnapshot: @MainActor (CleanupPlan) async -> Date?
-    private let prepareVault: @MainActor (CleanupPlan) -> VaultRecord?
+    private let prepareVault: @MainActor (CleanupPlan) async -> VaultRecord?
     private let recordThroughput: @MainActor (String?, Int64, Double) -> Void
 
     init(
@@ -20,7 +20,7 @@ final class CleanupCoordinator {
             try await CleanupEngine().execute(plan: plan, onProgress: progress)
         },
         prepareSnapshot: @escaping @MainActor (CleanupPlan) async -> Date? = { await APFSSnapshotGuard.prepareSnapshot(for: $0) },
-        prepareVault: @escaping @MainActor (CleanupPlan) -> VaultRecord? = { VaultManager.createVaultSnapshot(for: $0, vaultRoot: VaultManager.vaultRoot(for: $0.libraryURL)) },
+        prepareVault: @escaping @MainActor (CleanupPlan) async -> VaultRecord? = { await VaultManager.createVaultSnapshot(for: $0, vaultRoot: VaultManager.vaultRoot(for: $0.libraryURL)) },
         recordThroughput: @escaping @MainActor (String?, Int64, Double) -> Void = { CleanupThroughputStore.record(volumeID: $0, bytes: $1, seconds: $2) }
     ) {
         self.check = check
@@ -39,7 +39,7 @@ final class CleanupCoordinator {
         var snapshotDate: Date?
         if snapshotEnabled { snapshotDate = await prepareSnapshot(plan) }
         var vaultRecord: VaultRecord?
-        if vaultEnabled { vaultRecord = prepareVault(plan) }
+        if vaultEnabled { vaultRecord = await prepareVault(plan) }
         let start = ContinuousClock.now
         var result = try await perform(plan, onProgress)
         let elapsed = ContinuousClock.now - start

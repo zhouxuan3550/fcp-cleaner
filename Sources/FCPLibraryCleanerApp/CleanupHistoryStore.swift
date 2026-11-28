@@ -274,6 +274,18 @@ final class CleanupHistoryStore {
 
         guard !isBusy else { return String(localized: "正在处理其他项目") }
 
+        // 还原会写入资源库目录——FCP 正在使用时必须拒绝（与废纸篓恢复同一红线）。
+
+        if LibraryUseDetector().libraryIsInUse(entry.libraryURL) {
+
+            return String(localized: "Final Cut Pro 正在使用此资源库，无法原位还原")
+
+        }
+
+        isRestoring = true
+
+        defer { isRestoring = false }
+
         let libraryURL = entry.libraryURL
 
         let outcome = await Task.detached(priority: .userInitiated) {
@@ -297,6 +309,26 @@ final class CleanupHistoryStore {
             }
 
             return String(localized: "隔离舱批次已过期清退，无法原位还原")
+
+        }
+
+        // 全部还原成功：删除空批次目录并解除历史与舱的关联。
+
+        if outcome.restored.count == entry.trashedItems.count || outcome.conflicts.isEmpty {
+
+            await Task.detached(priority: .utility) {
+
+                VaultManager.removeBatch(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL))
+
+            }.value
+
+            if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+
+                entries[index].vaultID = nil
+
+                persist()
+
+            }
 
         }
 
@@ -397,6 +429,26 @@ final class CleanupHistoryStore {
             } else if persistImmediately() {
 
                 TrashPurgeJournal.clear(at: TrashPurgeJournal.defaultURL)
+
+            }
+
+        }
+
+        // 永久删除必须同步清掉隔离舱克隆：APFS CoW 块共享意味着不清克隆
+        // 就没有真正释放磁盘空间。
+        if let vaultID = entry.vaultID, !outcome.removed.isEmpty {
+
+            let libraryURL = entry.libraryURL
+
+            await Task.detached(priority: .utility) {
+
+                VaultManager.removeBatch(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL))
+
+            }.value
+
+            if let index = entries.firstIndex(where: { $0.id == entryID }) {
+
+                entries[index].vaultID = nil
 
             }
 

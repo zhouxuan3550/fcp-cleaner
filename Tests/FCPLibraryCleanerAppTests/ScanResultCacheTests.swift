@@ -8,6 +8,8 @@ struct ScanResultCacheTests {
         let schemaVersion: Int
         let token: LibraryChangeToken
         let result: LibraryScanResult
+        let checkpoint: FSEventsCheckpoint? = nil
+        let lowValueCacheEnabled: Bool = false
     }
 
     @Test("binary cache and legacy JSON are invalidated when generated files change")

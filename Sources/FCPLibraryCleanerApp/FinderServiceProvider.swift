@@ -82,6 +82,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let callbackResults = urls.compactMap(Self.workflowCallback(from:))
 
+        let archiveURL = callbackResults.first(where: \.archiveIntent)?.libraryURL
+
+        // v5.0 4.2 P0-4：意图先行——add 之前设置，消除时序竞态。
+
+        if let archiveURL {
+
+            LibraryStore.shared.pendingArchiveIntent = archiveURL
+
+        }
+
         let libraryURLs = callbackResults.map(\.libraryURL)
 
         if !libraryURLs.isEmpty {
@@ -90,12 +100,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         }
 
-        // v5.0 4.2：Workflow Extension「归档就绪」意图——扫描完成后自动进入
-        // 确认弹窗（绝不绕过预检，用户仍需手动确认）。
+        // 目标库已在列表且已有扫描结果：add 不会触发重扫，直接进入确认弹窗
 
-        if let archive = callbackResults.first(where: \.archiveIntent)?.libraryURL {
+        //（仍走完整预检；无扫描结果则留给扫描完成分支触发）。
 
-            LibraryStore.shared.pendingArchiveIntent = archive
+        if let archiveURL,
+
+           let existing = LibraryStore.shared.libraries.first(where: {
+
+               $0.url.standardizedFileURL == archiveURL.standardizedFileURL
+
+           }),
+
+           existing.scanResult != nil {
+
+            LibraryStore.shared.pendingArchiveIntent = nil
+
+            LibraryStore.shared.requestClean(existing)
 
         }
 

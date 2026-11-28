@@ -22,6 +22,26 @@ struct FCPLibraryScannerCLI {
 
         }
 
+        if arguments.first == "scan", arguments.count > 1 {
+
+            // v5.0 4.1：scan 子命令（--format json 契约别名）。
+
+            var scanArgs = Array(arguments.dropFirst())
+
+            if let i = scanArgs.firstIndex(of: "--format"), i + 1 < scanArgs.count {
+
+                if scanArgs[i + 1] == "json" { scanArgs[i] = "--json"; scanArgs.remove(at: i + 1) }
+
+                else { scanArgs.remove(at: i + 1); scanArgs.remove(at: i) }
+
+            }
+
+            await runScan(scanArgs)
+
+            return
+
+        }
+
         await runScan(arguments)
 
     }
@@ -124,9 +144,19 @@ struct FCPLibraryScannerCLI {
 
             case "--json": json = true
 
+            case "--dry-run": force = false  // 显式 Dry-Run（默认已是）
+
             case "--keep-days":
 
                 index += 1
+
+                guard index < arguments.count else {
+
+                    fputs("错误：--keep-days 需要一个数值参数\n", stderr)
+
+                    Foundation.exit(2)
+
+                }
 
                 keepDays = Int(arguments[index]) ?? -1
 
@@ -182,9 +212,13 @@ struct FCPLibraryScannerCLI {
 
                 plan = plan.filtering(keeping: Set(plan.entries.compactMap { entry in
 
-                    let modified = (try? entry.item.url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+                    // 递归取子树最新 mtime：FCP 渲染帧写入深层目录，不会刷新
 
-                    return modified < cutoff ? entry.item.url : nil
+                    // 候选顶层目录自身的 mtime（P0-3 缺陷 2）。
+
+                    let latest = latestModificationTime(entry.item.url) ?? .distantPast
+
+                    return latest < cutoff ? entry.item.url : nil
 
                 }))
 
@@ -349,6 +383,34 @@ private enum HumanReport {
 }
 
 
+
+/// 递归取子树最新 mtime；nil = 目录不可读。
+
+private func latestModificationTime(_ root: URL, fileManager: FileManager = .default) -> Date? {
+
+    var latest: Date?
+
+    guard let enumerator = fileManager.enumerator(
+
+        at: root,
+
+        includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey],
+
+        options: []
+
+    ) else { return nil }
+
+    for case let url as URL in enumerator {
+
+        guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { continue }
+
+        if latest == nil || modified > latest! { latest = modified }
+
+    }
+
+    return latest
+
+}
 
 private struct DryRunReport: Codable {
 

@@ -509,7 +509,6 @@ final class LibraryStore: NSObject {
             UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
 
             NotificationController.shared.requestAuthorizationIfNeeded(enabled: notificationsEnabled)
-        cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
 
         }
 

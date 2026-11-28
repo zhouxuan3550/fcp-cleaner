@@ -160,6 +160,10 @@ struct CleanupHistoryView: View {
 
                                     }
 
+                                    .buttonStyle(.borderless)
+
+                                    .disabled(isRestoring || store.isBusy)
+
                                     if entry.vaultID != nil {
 
                                         Button("原位还原") {
@@ -176,11 +180,11 @@ struct CleanupHistoryView: View {
 
                                             }
 
-                                    }
+                                        }
 
-                                    .buttonStyle(.borderless)
+                                        .buttonStyle(.borderless)
 
-                                    .disabled(isRestoring || store.isBusy)
+                                        .disabled(isRestoring || store.isBusy)
 
                                     }
 
