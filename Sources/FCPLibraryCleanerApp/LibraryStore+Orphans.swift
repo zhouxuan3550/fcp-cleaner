@@ -331,6 +331,8 @@ extension LibraryStore {
         }
 
         let bookmarkStatus = bookmarks.statusReport()
+        // v5.0 3.3：逐库收集 Original Media 只读清单（体积枚举量级可控，同步可接受）。
+        let mediaInventories = libraries.map { DiagnosticsWriter.mediaInventory(for: $0) }
 
         let failures = cleanupHistory.recentFailures()
 
@@ -355,6 +357,8 @@ extension LibraryStore {
                     logText: logText,
 
                     volumeReports: volumeReports,
+
+                    mediaInventories: mediaInventories,
 
                     bookmarkStatus: bookmarkStatus,
 

@@ -118,6 +118,8 @@ enum DiagnosticsWriter {
 
         volumeReports: [VolumeDiagnosticsEntry],
 
+        mediaInventories: [String] = [],
+
         bookmarkStatus: BookmarkStatusReport,
 
         failures: [DiagnosticsFailure],
@@ -165,6 +167,20 @@ enum DiagnosticsWriter {
             try encodeRedacted(failures, homeDirectory: homeDirectory).map {
 
                 try $0.write(to: staging.appendingPathComponent("recent-failures.json"), options: .atomic)
+
+            }
+
+            // v5.0 3.3：Original Media 只读清单（逐库一文件）。
+
+            let inventories = mediaInventories.filter { !$0.isEmpty }
+
+            if !inventories.isEmpty {
+
+                try inventories.joined(separator: "\n\n")
+
+                    .data(using: .utf8)
+
+                    .map { try $0.write(to: staging.appendingPathComponent("original-media-inventory.txt"), options: .atomic) }
 
             }
 
@@ -265,6 +281,38 @@ enum DiagnosticsWriter {
     }
 
 
+
+    /// v5.0 3.3：Original Media 只读清单（供用户在 FCP 内对照复查孤立媒体）。
+    /// 引用关系无法从可读数据可靠推导——报告仅列出文件与体积，绝不判定孤立。
+    static func mediaInventory(for record: LibraryRecord, fileManager: FileManager = .default) -> String {
+        let originalMedia = record.url.appendingPathComponent("Original Media", isDirectory: true)
+        var lines: [String] = []
+        var total: Int64 = 0
+        var count = 0
+        if let enumerator = fileManager.enumerator(
+            at: originalMedia,
+            includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey],
+            options: []
+        ) {
+            for case let url as URL in enumerator {
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+                guard values?.isDirectory != true, let size = values?.fileSize else { continue }
+                count += 1
+                total += Int64(size)
+                if count <= 200 {
+                    let relative = url.path.replacingOccurrences(of: originalMedia.path, with: "")
+                    lines.append("  \(relative) — \(FormatHelpers.bytes(Int64(size)))")
+                }
+            }
+        }
+        guard count > 0 else { return "" }
+        var header = String(format: String(localized: "Original Media 媒体清单（%@ 个文件，共 %@）"), String(count), FormatHelpers.bytes(total))
+        header += "\n" + String(localized: "引用关系需在 Final Cut Pro 内对照复查，本报告不判定孤立性。")
+        if count > 200 {
+            header += "\n" + String(format: String(localized: "（仅列出前 200 项）"))
+        }
+        return header + "\n" + lines.joined(separator: "\n")
+    }
 
     static func systemInfo(libraryCount: Int, scanHealth: ScanHealthSummary, homeDirectory: String = NSHomeDirectory()) -> String {
 
