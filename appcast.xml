@@ -3,12 +3,27 @@
     <channel>
         <title>FCP Cleaner</title>
         <item>
+            <title>4.3.1</title>
+            <pubDate>Mon, 16 Nov 2026 13:32:39 +0800</pubDate>
+            <sparkle:version>431</sparkle:version>
+            <sparkle:shortVersionString>4.3.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.3.1-universal.dmg" length="8574012" type="application/octet-stream" sparkle:edSignature="J908ZVGgcVzpzgmLxTXtskjAIxkqMX9vEuQd/p7mHTQx6/BnZ1D80/ataZaaOMw6YTNzKAqSrsR81oCiUWw9Aw=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP.Cleaner431-420.delta" sparkle:deltaFrom="420" length="1461490" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="ISFiKqO/9SvL5cxxxOFEVAFw7mqdbcLxt7VxnoHKUBZWyCkaxDpD4F5jrZvfvmpe7sTxQCc5kORAaPDOfz4aDw=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP.Cleaner431-414.delta" sparkle:deltaFrom="414" length="1907466" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="dLe8bDDhhv6laks3mgFzEuXnM7YxQLDhmAEKKNC4yHIMQrBxJWl2GoBig2kQM5IT0PTaIJuCxVIkwlCLGP4SCQ=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP.Cleaner431-413.delta" sparkle:deltaFrom="413" length="1918998" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Da7i9IM+h4Q5U3u3sFVEHc5rROwWe/JQUnO6WOlZMXyMjjrhvv0+tSGoA96153zLCo4maeLPRlpfF56GpRYMAw=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP.Cleaner431-412.delta" sparkle:deltaFrom="412" length="1911606" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="4YMYIOjG1jRKi4+mMmc9qdapOuwEyuqIxUZCx9D7ILT8Waa0wPRHGc85Ntr9xiJJn8bl5BDm7Olw+zHIiRU6Dw=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP.Cleaner431-411.delta" sparkle:deltaFrom="411" length="1932430" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Y1vG9Ev2Wx/aynuv0hTEIRreCPGDfvpBsueWOapOH+QOcvAAW/+xyv6UqyHsNeBl2zwyAxI+0i293lX0MpmsCw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>4.2</title>
             <pubDate>Tue, 10 Nov 2026 10:38:41 +0800</pubDate>
             <sparkle:version>420</sparkle:version>
             <sparkle:shortVersionString>4.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.2/FCP-Cleaner-4.2-universal.dmg" length="8078042" type="application/octet-stream" sparkle:edSignature="mGgiIrYP4fl6WhXfXsmjORmi1zANb7bPn8Y5g+Ai1Za13ULhe1OxfgeuVedoePBiL2askBcJBPddViWKAyPQDA=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.2-universal.dmg" length="8078042" type="application/octet-stream" sparkle:edSignature="mGgiIrYP4fl6WhXfXsmjORmi1zANb7bPn8Y5g+Ai1Za13ULhe1OxfgeuVedoePBiL2askBcJBPddViWKAyPQDA=="/>
         </item>
         <item>
             <title>4.0.14-preview</title>
@@ -16,7 +31,7 @@
             <sparkle:version>414</sparkle:version>
             <sparkle:shortVersionString>4.0.14-preview</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.0.14-preview/FCP-Cleaner-4.0.14-preview.dmg" length="5458281" type="application/octet-stream" sparkle:edSignature="3cDut8uIfDICMLAlJamwXKAFqpdooyZ5inyWqvZdBhU+Ot4HMMszSKy50bv+83dTMxFZvt3AcAHbIUWg/z6eDA=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.0.14-preview.dmg" length="5458281" type="application/octet-stream" sparkle:edSignature="3cDut8uIfDICMLAlJamwXKAFqpdooyZ5inyWqvZdBhU+Ot4HMMszSKy50bv+83dTMxFZvt3AcAHbIUWg/z6eDA=="/>
         </item>
         <item>
             <title>4.0.13</title>
@@ -24,7 +39,7 @@
             <sparkle:version>413</sparkle:version>
             <sparkle:shortVersionString>4.0.13</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.0.13/FCP-Cleaner-4.0.13-universal.dmg" length="7387524" type="application/octet-stream" sparkle:edSignature="SY4ooG/MZOOjwGC6tCku1P3xpLz1SxLovPjcRp5Lu8md0AsnOj7TD0bH+ob5d9HxZQjNZEY+S9klrp3Jk8jhBA=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.0.13-universal.dmg" length="7387524" type="application/octet-stream" sparkle:edSignature="SY4ooG/MZOOjwGC6tCku1P3xpLz1SxLovPjcRp5Lu8md0AsnOj7TD0bH+ob5d9HxZQjNZEY+S9klrp3Jk8jhBA=="/>
         </item>
         <item>
             <title>4.0.12</title>
@@ -32,7 +47,7 @@
             <sparkle:version>412</sparkle:version>
             <sparkle:shortVersionString>4.0.12</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.0.12/FCP-Cleaner-4.0.12-universal.dmg" length="7385753" type="application/octet-stream" sparkle:edSignature="NvHSP1/xy2semKA+0W05LTB/prpTgRl6SOC2M28X2eI+g2L4FX8DM7xKeCdspvZ/qKCQoJLnOoyc86uWM0PRCw=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.0.12-universal.dmg" length="7385753" type="application/octet-stream" sparkle:edSignature="NvHSP1/xy2semKA+0W05LTB/prpTgRl6SOC2M28X2eI+g2L4FX8DM7xKeCdspvZ/qKCQoJLnOoyc86uWM0PRCw=="/>
         </item>
         <item>
             <title>4.0.11</title>
@@ -40,7 +55,14 @@
             <sparkle:version>411</sparkle:version>
             <sparkle:shortVersionString>4.0.11</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.0.11/FCP-Cleaner-4.0.11-universal.dmg" length="7361458" type="application/octet-stream" sparkle:edSignature="6gS8g06rP1fNK3zR8rt4G7IJH60HT9IDBiOOvLDB337uV7WMlIEwCt9mP2IByiksWfMVYSOLz34e44rCJgmJCw=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.0.11-universal.dmg" length="7361458" type="application/octet-stream" sparkle:edSignature="6gS8g06rP1fNK3zR8rt4G7IJH60HT9IDBiOOvLDB337uV7WMlIEwCt9mP2IByiksWfMVYSOLz34e44rCJgmJCw=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP%20Cleaner411-401.delta" sparkle:deltaFrom="401" length="1161582" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="980240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="WMQyPmiQL2463lh61OtDRJ3h3698IvNT/tZbAG4Ff5ESkfqVy1yrg99Tl94QdDdw70/44eXhIZpIvA4VTnI1Dw=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP%20Cleaner411-400.delta" sparkle:deltaFrom="400" length="2677062" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="980240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="cFrTwzHwnb+YXisjltkMX7LyI9ysyH1RgUfThYyJLsyUUa307uMefhdSo0ht4ccdMqj5/sVEAsONPgGi00E4BQ=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP%20Cleaner411-392.delta" sparkle:deltaFrom="392" length="2755110" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="980240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="hTHIbAGaST1Cqpp9XVls7/o29q+fzlYotWZeMGQtd+0wYWJCJXyOSgcYI0h30u/NSOoiOxjDM1nJMK4J/Z34CA=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP%20Cleaner411-391.delta" sparkle:deltaFrom="391" length="4389418" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="980240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="8eweAzfMnwP60NFHSzu5l/FmmGUssBx5UBe1w8PuZ5YfIBcxLYMuA+huwflZPJCV5bzuaXD/wc9kVW/YT7G5CQ=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP%20Cleaner411-390.delta" sparkle:deltaFrom="390" length="4392350" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="980240" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="cGfwnORrdJaRmO2YFaNe1Pf9wiSQ1kACUbevwn8D+gNOS44eLe22DE7rw76bM2n5JKttroyE6iSqOExkpCd8CQ=="/>
+            </sparkle:deltas>
         </item>
         <item>
             <title>4.0.1</title>
@@ -48,7 +70,7 @@
             <sparkle:version>401</sparkle:version>
             <sparkle:shortVersionString>4.0.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.0.1/FCP-Cleaner-4.0.1-universal.dmg" length="7359943" type="application/octet-stream" sparkle:edSignature="09Iymrxl9n7bNx4HTwA/MeWvDDWlxkVAMkT+fd6tNUZyqh+6hoU1Z6fjuY8PDJ/8Prai8l7app2JPJaB3OKOBQ=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.0.1-universal.dmg" length="7359943" type="application/octet-stream" sparkle:edSignature="09Iymrxl9n7bNx4HTwA/MeWvDDWlxkVAMkT+fd6tNUZyqh+6hoU1Z6fjuY8PDJ/8Prai8l7app2JPJaB3OKOBQ=="/>
         </item>
         <item>
             <title>4.0.0</title>
@@ -56,7 +78,7 @@
             <sparkle:version>400</sparkle:version>
             <sparkle:shortVersionString>4.0.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.0.0/FCP-Cleaner-4.0.0-universal.dmg" length="5742038" type="application/octet-stream" sparkle:edSignature="glcgHlf9xsjbRqORwrg9xM6xDb3t/fCaxvnpb5eg28W7xXXX2LaPKNBVrf0XmhhMCjoF+mGTu8qq67O3ZmDQAw=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-4.0.0-universal.dmg" length="5742038" type="application/octet-stream" sparkle:edSignature="glcgHlf9xsjbRqORwrg9xM6xDb3t/fCaxvnpb5eg28W7xXXX2LaPKNBVrf0XmhhMCjoF+mGTu8qq67O3ZmDQAw=="/>
         </item>
         <item>
             <title>3.9.2</title>
@@ -64,7 +86,7 @@
             <sparkle:version>392</sparkle:version>
             <sparkle:shortVersionString>3.9.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.9.2/FCP-Cleaner-3.9.2-universal.dmg" length="5644773" type="application/octet-stream" sparkle:edSignature="ST7s4GyXQu4zU7NIxsLoonovOSfm/IxjqsazAYmeezzPSAsQFIo2RR3BkkuXsCs7nPUitoJ2cWsn51mWaGeAAQ=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.9.2-universal.dmg" length="5644773" type="application/octet-stream" sparkle:edSignature="ST7s4GyXQu4zU7NIxsLoonovOSfm/IxjqsazAYmeezzPSAsQFIo2RR3BkkuXsCs7nPUitoJ2cWsn51mWaGeAAQ=="/>
         </item>
         <item>
             <title>3.9.1</title>
@@ -72,7 +94,7 @@
             <sparkle:version>391</sparkle:version>
             <sparkle:shortVersionString>3.9.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.9.1/FCP-Cleaner-3.9.1-universal.dmg" length="4263066" type="application/octet-stream" sparkle:edSignature="sX1S/dQPSWSXwdvaKxRQL0sKhzWUNW7ctA0ZU+PBLSdBLWGvEHR0/6YZjsNtBEz3DsoM8SVeYdw5xF5199JVDw=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.9.1-universal.dmg" length="4263066" type="application/octet-stream" sparkle:edSignature="sX1S/dQPSWSXwdvaKxRQL0sKhzWUNW7ctA0ZU+PBLSdBLWGvEHR0/6YZjsNtBEz3DsoM8SVeYdw5xF5199JVDw=="/>
         </item>
         <item>
             <title>3.9.0</title>
@@ -80,7 +102,7 @@
             <sparkle:version>390</sparkle:version>
             <sparkle:shortVersionString>3.9.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.9.0/FCP-Cleaner-3.9.0-universal.dmg" length="4262881" type="application/octet-stream" sparkle:edSignature="fAYRi29B3FyRqqSLaFxSE+lRgqi2Z0/wGQm0BISTZM71JHnnTtIJreSkINnKywDas3w+POx2BR+y/z4kScEcDw=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.9.0-universal.dmg" length="4262881" type="application/octet-stream" sparkle:edSignature="fAYRi29B3FyRqqSLaFxSE+lRgqi2Z0/wGQm0BISTZM71JHnnTtIJreSkINnKywDas3w+POx2BR+y/z4kScEcDw=="/>
         </item>
         <item>
             <title>3.8.0</title>
@@ -88,7 +110,7 @@
             <sparkle:version>380</sparkle:version>
             <sparkle:shortVersionString>3.8.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.8.0/FCP-Cleaner-3.8.0-universal.dmg" length="4231862" type="application/octet-stream" sparkle:edSignature="4MGKihytJ5UwCVRon+uY7ZwuelGCRxurZzrfuH1GpJd1q+Qad7GEEjRsJyPUOT46suBNli+19ziO64WgxG3ICw=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.8.0-universal.dmg" length="4231862" type="application/octet-stream" sparkle:edSignature="4MGKihytJ5UwCVRon+uY7ZwuelGCRxurZzrfuH1GpJd1q+Qad7GEEjRsJyPUOT46suBNli+19ziO64WgxG3ICw=="/>
         </item>
         <item>
             <title>3.7.0</title>
@@ -96,7 +118,7 @@
             <sparkle:version>370</sparkle:version>
             <sparkle:shortVersionString>3.7.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.7.0/FCP-Cleaner-3.7.0-universal.dmg" length="4239510" type="application/octet-stream" sparkle:edSignature="K8193G506jJU783K6/i8YJhAnOTElipR83nea5G+7vg3JRKBlKzSure9Y768gWHEJqLe8W1zw4aLG67idVqMBQ=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.7.0-universal.dmg" length="4239510" type="application/octet-stream" sparkle:edSignature="K8193G506jJU783K6/i8YJhAnOTElipR83nea5G+7vg3JRKBlKzSure9Y768gWHEJqLe8W1zw4aLG67idVqMBQ=="/>
         </item>
         <item>
             <title>3.6.0</title>
@@ -104,7 +126,7 @@
             <sparkle:version>360</sparkle:version>
             <sparkle:shortVersionString>3.6.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.6.0/FCP-Cleaner-3.6.0-universal.dmg" length="4173691" type="application/octet-stream" sparkle:edSignature="wWlyphQKDGMqlf5Vk46EsoalfID3fpszaAlFMaBiRSd+t+KUyOK5I8nq8CibxqIMqoEOQ7oGHzwrPiJCApZdDQ=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.6.0-universal.dmg" length="4173691" type="application/octet-stream" sparkle:edSignature="wWlyphQKDGMqlf5Vk46EsoalfID3fpszaAlFMaBiRSd+t+KUyOK5I8nq8CibxqIMqoEOQ7oGHzwrPiJCApZdDQ=="/>
         </item>
         <item>
             <title>3.5.0</title>
@@ -112,7 +134,7 @@
             <sparkle:version>350</sparkle:version>
             <sparkle:shortVersionString>3.5.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v3.5.0/FCP-Cleaner-3.5.0-universal.dmg" length="4066731" type="application/octet-stream" sparkle:edSignature="HSYFsD53U0UzIn+0BTZOhvxfxSfbbxbqM+mzZ0x9cjUL8UQx9D39J7fhQJ2fCfY2W/ZzFstWFNUE4LtYR+2iDg=="/>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.3.1/FCP-Cleaner-3.5.0-universal.dmg" length="4066731" type="application/octet-stream" sparkle:edSignature="HSYFsD53U0UzIn+0BTZOhvxfxSfbbxbqM+mzZ0x9cjUL8UQx9D39J7fhQJ2fCfY2W/ZzFstWFNUE4LtYR+2iDg=="/>
         </item>
     </channel>
 </rss>
