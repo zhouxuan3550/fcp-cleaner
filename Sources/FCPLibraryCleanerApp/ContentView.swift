@@ -56,11 +56,16 @@ struct ContentView: View {
 
             if let notice = store.cleanupNotice {
 
-                CleanupNoticeView(notice: notice) {
-
-                    store.dismissCleanupNotice()
-
-                }
+                CleanupNoticeView(
+                    notice: notice,
+                    dismiss: {
+                        store.dismissCleanupNotice()
+                    },
+                    restore: { entryID in
+                        store.restoreVaultFromNotice(entryID: entryID)
+                    },
+                    restoreBusy: store.cleanupHistory.isBusy
+                )
 
                 // 批量操作条同住右下角：通知上移到它的正上方垂直堆叠，
 

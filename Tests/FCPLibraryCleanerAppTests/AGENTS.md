@@ -24,8 +24,7 @@ VolumeHotPlugTests.swift: 验证磁盘断开与重连状态。
 WorkflowCallbackTests.swift: 验证 Workflow Extension 回调状态。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
-- `VaultManagerTests.swift` - 隔离舱闭环/T-PERF-03/清退
+- `VaultManagerTests.swift` - 隔离舱闭环/T-PERF-03/清退/汇总与一键清退
+- `VaultClosureAndModeSwitchTests.swift` - WP-1 关联落盘红线与 WP-2 模式切换重扫
 - `LowValueCacheSplitTests.swift` - 低价值拆分三态
-- `DashboardRankingTests.swift` - 三因子排序
-- `APFSSnapshotGuardTests.swift` - 快照 + 目录门禁 + 排序
-- `MediaInventoryTests.swift` - 媒体清单三态
+- `DiagnosticsExporterTests.swift` - 诊断导出、路径脱敏与媒体清单（`MediaInventoryTests`）

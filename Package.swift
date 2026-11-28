@@ -28,7 +28,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FCPLibraryCleanerCoreTests",
-            dependencies: ["FCPLibraryCleanerCore"]
+            dependencies: ["FCPLibraryCleanerCore", "fcp-library-scanner"]
         ),
         .testTarget(
             name: "FCPLibraryCleanerAppTests",

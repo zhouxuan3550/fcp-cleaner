@@ -8,7 +8,7 @@ AppIntents.swift: 暴露只读快捷指令入口。
 BrandLinksView.swift: 品牌及外部链接视图。
 ButtonStyles.swift: 共用按钮样式与减少动态效果适配。
 CleanupCoordinator.swift: 协调单库和批量清理，并转发逐项执行进度。
-CleanupHistoryStore.swift: 持久化清理历史。
+CleanupHistoryStore.swift: 持久化清理历史与隔离舱关联（vaultID 置 nil 后必须落盘）。
 CleanupSummaryModels.swift: 清理摘要与展示状态模型。
 CleanupThroughputStore.swift: 按磁盘保存清理吞吐样本。
 CleanupTransactionJournal.swift: 记录可恢复的清理事务。
@@ -23,12 +23,16 @@ FSEventsLiveLease.swift: 监听缓存复用后的迟到事件。
 FinderServiceProvider.swift: 与 Finder 服务交互。
 LibraryScanQueue.swift: 调度多资源库扫描请求。
 LibrarySizeTrend.swift: 保存资源库体积趋势。
-LibraryStore+Cleanup.swift: 清理预检、Event 预选、确认与执行状态流。
+LibraryStore+BatchCleanup.swift: 批量清理请求、确认与逐库执行。
+LibraryStore+Cleanup.swift: 清理预检、Event 预选、确认、执行状态流与通知原位还原。
 LibraryStore+Discovery.swift: 发现与载入资源库。
+LibraryStore+Filtering.swift: 筛选/排序枚举与派生列表、批量选择状态。
 LibraryStore+LiveCache.swift: 处理实时缓存失效和清理通知队列。
 LibraryStore+Orphans.swift: 收集只读孤立缓存信息。
+LibraryStore+Preferences.swift: 外观模式、计划类别集合与低价值拆分模式切换重扫。
 LibraryStore+Scanning.swift: 启动扫描、合并进度和保存结果。
-LibraryStore.swift: 定义资源库记录、筛选、清理进度与通知队列状态。
+LibraryStore.swift: LibraryStore 存储属性、初始化（书签恢复）与自动发现入口。
+LibraryStoreModels.swift: 资源库记录、清理通知（含 undoHistoryEntryID）等状态模型。
 Localizable.xcstrings: 界面简体中文源文案和英文翻译。
 NotificationController.swift: 发送系统通知。
 OrphanCacheDiscovery.swift: 在工作目录查找疑似孤立缓存。
@@ -49,12 +53,13 @@ WorkDirectoryMonitor.swift: 监视工作目录变化。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 
-## 拆分视图（§6 ≤800 行）
+## 拆分视图与 Store（§6 ≤800 行）
 
-- `ViewsDetailScanState/Charts/CleanupCards/History.swift` - 详情面板按职责拆分
-- `ViewsSidebarRows/BatchControls.swift` - 侧栏行与批量控件
+- `ViewsDetailScanState.swift` / `ViewsDetailCharts.swift` / `ViewsDetailCleanupCards.swift` / `ViewsDetailHistory.swift` - 详情面板按职责拆分
+- `ViewsSidebarRows.swift` / `ViewsBatchControls.swift` - 侧栏行与批量控件
 - `ViewsCleanupHistory.swift` - 清理历史弹窗
-- `ViewsCleanupSupport/Notice.swift` - 确认弹窗支撑与通知
+- `ViewsCleanupSupport.swift` / `ViewsCleanupNotice.swift` - 确认弹窗支撑与通知（含原位还原按钮）
 - `APFSSnapshotGuard.swift` - 清理前 APFS 快照
 - `DashboardView.swift` - 总览仪表盘
 - `ScanResultCache.swift` - 缓存含 lowValueCacheEnabled 模式隔离
+- `LibraryStore.swift` + `LibraryStoreModels.swift` / `LibraryStore+Filtering.swift` / `LibraryStore+Preferences.swift` / `LibraryStore+BatchCleanup.swift` - Store 按职责拆分（存储属性留在主文件）

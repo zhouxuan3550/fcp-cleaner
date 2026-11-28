@@ -108,13 +108,15 @@ final class CleanupHistoryStore {
 
     private static let persistQueue = DispatchQueue(label: "com.fcpcleaner.cleanup-history", qos: .utility)
 
-    init() {
+    /// 默认走真实 Application Support 档案；测试注入临时路径隔离，
+    /// 注入时跳过全局废纸篓日志恢复（不触碰真实用户数据）。
+    init(storageURL: URL? = nil) {
 
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 
             .appendingPathComponent("com.fcpcleaner.app", isDirectory: true)
 
-        storageURL = directory.appendingPathComponent("CleanupHistory.json")
+        self.storageURL = storageURL ?? directory.appendingPathComponent("CleanupHistory.json")
 
         // 主线程同步加载是经过权衡的取舍：历史必须先于任何 append/recovery
 
@@ -122,7 +124,7 @@ final class CleanupHistoryStore {
 
         // 200 条上限的历史解码在毫秒级（实测），拆分异步不值得引入时序风险。
 
-        if let data = try? Data(contentsOf: storageURL),
+        if let data = try? Data(contentsOf: self.storageURL),
 
            let decoded = try? JSONDecoder().decode([CleanupHistoryEntry].self, from: data) {
 
@@ -130,7 +132,7 @@ final class CleanupHistoryStore {
 
         }
 
-        recoverPendingPurge()
+        if storageURL == nil { recoverPendingPurge() }
 
     }
 
@@ -158,6 +160,7 @@ final class CleanupHistoryStore {
 
     }
 
+    @discardableResult
     func append(
 
         libraryName: String,
@@ -170,7 +173,7 @@ final class CleanupHistoryStore {
 
         volumeName: String? = nil
 
-    ) {
+    ) -> UUID {
 
         let entry = CleanupHistoryEntry(
 
@@ -212,6 +215,19 @@ final class CleanupHistoryStore {
 
         persist()
 
+        return entry.id
+
+    }
+
+    /// 「立即释放全部隔离舱」收尾：解除所有历史条目的隔离舱关联并立即落盘。
+    /// 红线：vaultID 置 nil 后必须 persist()，否则重启后旧批次关联复活。
+    func clearAllVaultAssociations() {
+        var changed = false
+        for index in entries.indices where entries[index].vaultID != nil {
+            entries[index].vaultID = nil
+            changed = true
+        }
+        if changed { persist() }
     }
 
     func appendFailure(libraryName: String, libraryURL: URL, plan: CleanupPlan, error: Error) {
@@ -252,31 +268,36 @@ final class CleanupHistoryStore {
 
         guard !isBusy else { return String(localized: "正在处理其他项目") }
 
-        // 还原会写入资源库目录——FCP 正在使用时必须拒绝（与废纸篓恢复同一红线）。
-
-        if LibraryUseDetector().libraryIsInUse(entry.libraryURL) {
-
-            return String(localized: "Final Cut Pro 正在使用此资源库，无法原位还原")
-
-        }
-
         isRestoring = true
 
         defer { isRestoring = false }
 
         let libraryURL = entry.libraryURL
 
-        let outcome = await Task.detached(priority: .userInitiated) {
+        // 还原会写入资源库目录——lsof 探测（可达 10 秒超时）与搬移一律在后台执行。
+        let (libraryInUse, outcome) = await Task.detached(priority: .userInitiated) { () -> (Bool, VaultRestoreResult) in
 
-            guard let record = VaultManager.loadRecord(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL)) else {
+            guard !LibraryUseDetector().libraryIsInUse(libraryURL) else {
 
-                return VaultRestoreResult(restored: [], conflicts: [], integrityFailures: [])
+                return (true, VaultRestoreResult(restored: [], conflicts: [], integrityFailures: []))
 
             }
 
-            return VaultManager.restoreSnapshot(record)
+            guard let record = VaultManager.loadRecord(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL)) else {
+
+                return (false, VaultRestoreResult(restored: [], conflicts: [], integrityFailures: []))
+
+            }
+
+            return (false, VaultManager.restoreSnapshot(record))
 
         }.value
+
+        guard !libraryInUse else {
+
+            return String(localized: "Final Cut Pro 正在使用此资源库，无法原位还原")
+
+        }
 
         if outcome.restored.isEmpty {
 
@@ -290,9 +311,10 @@ final class CleanupHistoryStore {
 
         }
 
-        // 全部还原成功：删除空批次目录并解除历史与舱的关联。
+        // 仅在无冲突且无校验失败时清理空批次并解除关联；部分失败时保留剩余克隆以便排查。
+        let incompleteCount = outcome.conflicts.count + outcome.integrityFailures.count
 
-        if outcome.restored.count == entry.trashedItems.count || outcome.conflicts.isEmpty {
+        if incompleteCount == 0 {
 
             await Task.detached(priority: .utility) {
 
@@ -308,32 +330,27 @@ final class CleanupHistoryStore {
 
             }
 
+            return String(format: String(localized: "已原位还原 %@"), FormatHelpers.bytes(entry.freedSize))
+
         }
 
-        return String(format: String(localized: "已原位还原 %@"), FormatHelpers.bytes(entry.freedSize))
+        return String(format: String(localized: "已原位还原 %@ 项，%@ 项未完成"), String(outcome.restored.count), String(incompleteCount))
 
     }
 
     /// 启动与清理后清退过期隔离舱批次（按各卷舱位 + 家目录舱位）。
-
+    /// 舱位解析（resourceValues）与目录遍历一律后台执行（G3）。
     func purgeExpiredVaults(keeping libraryURLs: [URL], retentionDays: Int) {
-
         guard retentionDays > 0 else { return }
-
         let interval = TimeInterval(retentionDays) * 86_400
-
-        let roots = [VaultManager.homeVaultRoot()] + libraryURLs.compactMap {
-
-            VaultManager.vaultRoot(for: $0)
-
+        Task.detached(priority: .utility) {
+            let roots = [VaultManager.homeVaultRoot()] + libraryURLs.compactMap {
+                VaultManager.vaultRoot(for: $0)
+            }
+            for root in Set(roots) {
+                VaultManager.purgeExpiredSnapshots(in: root, olderThan: interval)
+            }
         }
-
-        for root in Set(roots) {
-
-            VaultManager.purgeExpiredSnapshots(in: root, olderThan: interval)
-
-        }
-
     }
 
     func showInTrash(_ entry: CleanupHistoryEntry) {
@@ -423,6 +440,8 @@ final class CleanupHistoryStore {
             if let index = entries.firstIndex(where: { $0.id == entryID }) {
 
                 entries[index].vaultID = nil
+
+                persist()
 
             }
 

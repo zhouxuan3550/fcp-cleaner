@@ -8,15 +8,15 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | 4.4.0（Build 442，审计修复轮） |
+| 当前版本 | 4.5.0（Build 450） |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
 | 最低系统 | 主程序 macOS 15.0；Workflow Extension macOS 15.6 |
 | 当前架构 | universal2（arm64 + x86_64） |
 | Bundle ID | `com.fcpcleaner.app` |
 | 更新框架 | Sparkle exact 2.9.6（feed 已上线） |
-| 最新安装包 | `Distribution/FCP-Cleaner-4.4.0-universal.dmg`（release.sh 正式产物：含 Workflow 扩展 + App Intents + 归档就绪按钮；待验收后发布） |
-| 自动测试 | 159 项测试（swift-testing；158 启用 + 1 项 FSEvents 时序测试按预期禁用） |
+| 最新安装包 | `Distribution/FCP-Cleaner-4.5.0-universal.dmg`（release.sh 正式产物：含 Workflow 扩展 + App Intents + 归档就绪按钮 + 隔离舱闭环；待验收后发布） |
+| 自动测试 | 193 项测试（swift-testing；192 启用通过 + 1 项 FSEvents 时序测试按预期禁用） |
 
 产品用途：扫描 Final Cut Pro 的 `.fcpbundle` 资源库，只清理能够明确确认、可由 FCP 重新生成的渲染文件、代理媒体和优化媒体，并将其移动到 macOS 废纸篓。
 
@@ -213,6 +213,8 @@ FCPLibraryCleaner/
 | `LibraryUseDetector.swift` | 使用 `lsof` 检查目标资源库占用 |
 | `LibraryInspector.swift` | 生成安全检查目录树 |
 | `ScanControl.swift` | 扫描取消控制 |
+| `OriginalMediaLinkAudit.swift` | 只读审计 Original Media 库外符号链接（不穿透、不入计划） |
+| `VaultManager.swift` | APFS clonefile 隔离舱：批次克隆/原位还原/过期清退/汇总与一键清退 |
 
 ### 5.2 App 模块
 
@@ -228,10 +230,14 @@ FCPLibraryCleaner/
 | `DesignTokens.swift` | AppColor/AppFont/LayoutMetrics/FormatHelpers 设计令牌 |
 | `APFSSnapshotGuard.swift` | 清理前 APFS 本地快照（内置卷，可关） |
 | `DashboardView.swift` | 总览仪表盘：汇总、卷压力、Top 3 推荐 |
-| `LibraryStore.swift` | 主状态、筛选分层与启动引导（主体拆入下列扩展） |
+| `LibraryStore.swift` | 存储属性、初始化（书签恢复）与自动发现入口（主体拆入下列扩展） |
+| `LibraryStoreModels.swift` | 资源库记录、清理通知（含 undoHistoryEntryID）等状态模型 |
+| `LibraryStore+Filtering.swift` | 筛选/排序枚举、派生列表与批量选择状态 |
+| `LibraryStore+Preferences.swift` | 外观模式、计划类别集合与低价值拆分模式切换重扫 |
+| `LibraryStore+BatchCleanup.swift` | 批量清理请求、确认与逐库执行 |
 | `LibraryStore+Discovery.swift` | 发现：Spotlight / 工作目录 / 手动添加与候选校验 |
 | `LibraryStore+Scanning.swift` | 扫描队列执行与缓存复用 |
-| `LibraryStore+Cleanup.swift` | 清理请求、中断恢复、预检与批量执行 |
+| `LibraryStore+Cleanup.swift` | 清理请求、中断恢复、预检、执行与通知原位还原 |
 | `LibraryStore+LiveCache.swift` | FSEvents 实时失效、低空间监控、定时检查、卷热插拔 |
 | `LibraryStore+Orphans.swift` | 忽略/稍后、孤儿缓存清理、诊断导出、存档 |
 | `ScanResultCache.swift` | 增量扫描结果缓存（schema v5） |
@@ -241,7 +247,7 @@ FCPLibraryCleaner/
 | `TrashPurgeService.swift` / `TrashPurgeJournal.swift` | 历史页定向永久删除与中断日志（红线内） |
 | `OrphanCacheDiscovery.swift` | 疑似孤立缓存的只读发现与测体积 |
 | `SecurityScopedBookmarkManager.swift` | 权限书签和最近资源库 |
-| `CleanupHistoryStore.swift` | 清理历史、废纸篓定位和恢复 |
+| `CleanupHistoryStore.swift` | 清理历史、废纸篓定位、恢复与隔离舱关联（vaultID 置 nil 必须落盘） |
 | `NotificationController.swift` | 系统通知（含定时检查完成通知） |
 | `FinderServiceProvider.swift` | Finder 服务和系统打开文件处理 |
 | `UpdateController.swift` | Sparkle 更新入口 |
@@ -497,3 +503,4 @@ xcodebuild -project FCPLibraryCleaner.xcodeproj -scheme FCP-Cleaner build
 - 浅色空类目行不再整体降低透明度；英文长 Event 名称使用弹性标签宽度，确认弹窗缩短英文计数并提高未选项数字对比度。已用隔离的临时资源库检查浅色英文主界面、设置、空历史、固定操作栏、Event 预选确认、方向键和搜索焦点。最小窗口宽度仍待单独验收。
 - 4.3.1 将设置迁至系统设置窗口，历史迁至独立窗口；主详情用概览、明细、记录三段显示，记录段按资源库路径匹配历史，恢复与清空操作仍在全局历史窗口。已用隔离资源库和模拟历史记录检查中文深色主界面、三段切换、两条单库记录、设置及有数据的历史窗口；未在真实资源库执行清理或永久删除。
 - 4.3.1 本地验收包：`swift test` 通过（73 个测试、21 个测试套件）；Release universal2 构建成功。`Distribution/FCP-Cleaner-4.3.1-review-universal.dmg` 已通过 `hdiutil verify`、只读挂载及包内 `codesign --verify --deep --strict`；主程序与 Workflow 扩展均为 arm64 + x86_64，最低系统分别为 macOS 15.0 与 15.6。SHA-256：`7aa6b25ac2744262ba1efbc8db2bbd39e535f1057e0ac31733d5a46ee90ddd07`。此包使用 ad-hoc 签名，未公证，也未发布到 GitHub。
+- 4.5.0（Build 450）按 DEV_SPEC_v4.5.md 完成六个工作包：WP-1 隔离舱闭环（Core 只读汇总 `VaultSummary`/`summary(in:)`/`purgeAllSnapshots(in:)`；设置页批次汇总行与「立即释放全部隔离舱」确认清退；清理完成通知「原位还原」按钮，成功后自动重扫；通知类别摘要改用 displayCases）；WP-2 低价值拆分开关真正生效（切换时清空批量勾选并对已扫描库强制重扫，清理/预检期间延迟）；WP-3 Original Media 库外链接原片只读审计（`OriginalMediaLinkAudit`，不穿透符号链接、不入清理计划；确认弹窗与详情操作区仅在存在库外链接时显示柔和提示）；WP-4 外置缓存徽章「在 Finder 中定位」（后台解析缓存根）；WP-5 CLI 目录批量（`--path` 指向目录时递归发现全部合法 `.fcpbundle`，批量 scan/clean JSON 报告，单库行为 100% 向后兼容，退出码 0/1/2/3/4）；WP-6 工程收口（LibraryStore 按职责拆分至 ≤800 行、LibrarySizeTrend Sendable 修正、全部新增文案英文翻译、四份 AGENTS.md 与本文档同步）。`swift test` 192 项通过（Core 100 + App 92）、零警告；新增 CLIBehaviorTests 以真实进程验证 CLI 行为。

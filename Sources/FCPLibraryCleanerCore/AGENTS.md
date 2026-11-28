@@ -9,11 +9,12 @@ CleanupEngine.swift: 清理前逐项复核并移入废纸篓，发送只读进�
 CleanupPlan.swift: 生成清理计划和持久文件指纹。
 CleanupThroughputIndex.swift: 按磁盘归纳历史清理吞吐。
 FCPStructureRules.swift: 定义库级和 Event 级候选路径规则。
-LibraryDiscoveryRules.swift: 验证资源库发现候选。
+LibraryDiscoveryRules.swift: 验证资源库发现候选与 .fcpbundle 结构（CLI 目录批量发现复用）。
 LibraryInspector.swift: 只读遍历并输出目录报告。
 LibraryScanner.swift: 扫描资源库与外置缓存，聚合候选结果。
 LibraryUseDetector.swift: 检查目标资源库是否被 Final Cut Pro 使用。
 Models.swift: 定义跨模块扫描、候选和清理数据模型。
+OriginalMediaLinkAudit.swift: 只读审计 Original Media 库外符号链接（不穿透链接、不入清理计划）。
 ReclaimableSpaceEstimate.swift: 估算 APFS 独占可释放空间。
 ScanControl.swift: 传播扫描取消请求。
 TrashItemSnapshot.swift: 记录废纸篓条目身份以支持后续核对。
@@ -22,4 +23,4 @@ VolumeScanProfile.swift: 按设备特征确定扫描额度。
 VolumeTraversalScheduler.swift: 按卷共享目录遍历并发预算。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
-- `VaultManager.swift` - APFS clonefile 隔离舱：批次克隆/原位还原/过期清退（同卷限定）。
+- `VaultManager.swift` - APFS clonefile 隔离舱：批次克隆/原位还原/过期清退/只读汇总与一键清退（同卷限定）。

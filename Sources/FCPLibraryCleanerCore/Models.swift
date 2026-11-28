@@ -376,6 +376,9 @@ public struct LibraryScanResult: Codable, Sendable {
     /// 不解析 FCP 私有模型格式）。旧缓存缺字段按 nil 解码。
     public var eventModifiedDates: [String: Date]? = nil
 
+    /// Original Media 外链原片只读审计；旧缓存缺字段按 nil 解码。
+    public var externalOriginalMedia: ExternalOriginalMediaSummary? = nil
+
     public init(
 
         libraryURL: URL,
@@ -395,7 +398,8 @@ public struct LibraryScanResult: Codable, Sendable {
         issues: [ScanIssue],
 
         changeToken: LibraryChangeToken? = nil,
-        eventModifiedDates: [String: Date]? = nil
+        eventModifiedDates: [String: Date]? = nil,
+        externalOriginalMedia: ExternalOriginalMediaSummary? = nil
 
     ) {
 
@@ -417,6 +421,7 @@ public struct LibraryScanResult: Codable, Sendable {
 
         self.changeToken = changeToken
         self.eventModifiedDates = eventModifiedDates
+        self.externalOriginalMedia = externalOriginalMedia
 
     }
 

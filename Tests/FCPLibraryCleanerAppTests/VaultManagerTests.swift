@@ -170,4 +170,91 @@ struct VaultManagerTests {
         #expect(VaultManager.loadRecord(id: record.id, in: vaultRoot) == record)
         #expect(VaultManager.loadRecord(id: UUID(), in: vaultRoot) == nil)
     }
+
+    @Test("removeBatch 仅删除目标 uuidDir，保留同秒兄弟批次")
+    func removeBatchPreservesSiblingInSameStampDir() async throws {
+        let library = try makeLibrary(entries: 2, bytesPerFile: 4096)
+        defer { try? FileManager.default.removeItem(at: base) }
+        defer { try? FileManager.default.removeItem(at: vaultRoot) }
+        let render = library.appendingPathComponent("Event One/Render Files")
+        let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil).map { $0 }) ?? []
+        let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
+
+        guard let first = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot) else {
+            Issue.record("首批次创建失败")
+            return
+        }
+        // 在同一 stampDir 下构造兄弟批次
+        let firstBatchDir = first.entries[0].vaultURL.deletingLastPathComponent().deletingLastPathComponent()
+        let stampDir = firstBatchDir.deletingLastPathComponent()
+        let siblingID = UUID()
+        let siblingDir = stampDir.appendingPathComponent(siblingID.uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: siblingDir, withIntermediateDirectories: true)
+        let siblingRecord = VaultRecord(id: siblingID, createdAt: first.createdAt, libraryURL: library, entries: [])
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(siblingRecord).write(to: siblingDir.appendingPathComponent("manifest.json"))
+
+        VaultManager.removeBatch(id: first.id, in: vaultRoot)
+        #expect(VaultManager.loadRecord(id: first.id, in: vaultRoot) == nil)
+        #expect(VaultManager.loadRecord(id: siblingID, in: vaultRoot) == siblingRecord)
+
+        // 再删兄弟批次后，空 stampDir 随之清除
+        VaultManager.removeBatch(id: siblingID, in: vaultRoot)
+        #expect(!FileManager.default.fileExists(atPath: stampDir.path))
+    }
+
+    @Test("WP-1: summary 跨舱根汇总批次数与占用，根去重且缺失根跳过")
+    func summaryAcrossRoots() async throws {
+        let library = try makeLibrary(entries: 2, bytesPerFile: 4096)
+        defer { try? FileManager.default.removeItem(at: base) }
+        defer { try? FileManager.default.removeItem(at: vaultRoot) }
+        let secondRoot = base.appendingPathComponent("vault2", isDirectory: true)
+        let render = library.appendingPathComponent("Event One/Render Files")
+        let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil)) ?? []
+        let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
+        guard let first = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot),
+              let second = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: secondRoot) else {
+            Issue.record("隔离舱创建失败")
+            return
+        }
+        let expectedBytes = (first.entries + second.entries).reduce(Int64(0)) { $0 + $1.fingerprint.allocatedSize }
+        let missing = base.appendingPathComponent("missing-root", isDirectory: true)
+        // 重复根只计一次；缺失根静默跳过
+        let summary = await VaultManager.summary(in: [vaultRoot, secondRoot, vaultRoot, missing])
+        #expect(summary.batchCount == 2)
+        #expect(summary.estimatedBytes == expectedBytes)
+        #expect(await VaultManager.summary(in: [missing]) == VaultSummary(batchCount: 0, estimatedBytes: 0))
+        #expect(await VaultManager.summary(in: []) == VaultSummary(batchCount: 0, estimatedBytes: 0))
+    }
+
+    @Test("WP-1: purgeAllSnapshots 清空全部舱根并清理空时间戳目录")
+    func purgeAllClearsEveryRoot() async throws {
+        let library = try makeLibrary(entries: 2, bytesPerFile: 4096)
+        defer { try? FileManager.default.removeItem(at: base) }
+        defer { try? FileManager.default.removeItem(at: vaultRoot) }
+        let secondRoot = base.appendingPathComponent("vault2", isDirectory: true)
+        let render = library.appendingPathComponent("Event One/Render Files")
+        let itemURLs = (try? FileManager.default.contentsOfDirectory(at: render, includingPropertiesForKeys: nil)) ?? []
+        let plan = try makePlan(libraryURL: library, itemURLs: itemURLs)
+        guard let first = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vaultRoot),
+              let second = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: secondRoot) else {
+            Issue.record("隔离舱创建失败")
+            return
+        }
+        let expectedBytes = (first.entries + second.entries).reduce(Int64(0)) { $0 + $1.fingerprint.allocatedSize }
+        let stampDir = first.entries[0].vaultURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let missing = base.appendingPathComponent("missing-root", isDirectory: true)
+
+        let freed = await VaultManager.purgeAllSnapshots(in: [vaultRoot, secondRoot, vaultRoot, missing])
+        #expect(freed == expectedBytes)
+        for entry in first.entries + second.entries {
+            #expect(!FileManager.default.fileExists(atPath: entry.vaultURL.path))
+        }
+        // 空时间戳目录一并清除
+        #expect(!FileManager.default.fileExists(atPath: stampDir.path))
+        #expect(await VaultManager.summary(in: [vaultRoot, secondRoot]).batchCount == 0)
+        // 原片不受影响
+        #expect(FileManager.default.fileExists(atPath: render.appendingPathComponent("batch0/clip.mov").path))
+    }
 }

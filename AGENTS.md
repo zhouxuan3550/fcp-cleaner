@@ -1,11 +1,11 @@
 # FCP Cleaner
 
-Swift 6 + SwiftUI + AppKit + XcodeGen + Swift Package Manager。当前版本 4.4.0。主程序最低 macOS 15.0，Workflow Extension 最低 macOS 15.6。
+Swift 6 + SwiftUI + AppKit + XcodeGen + Swift Package Manager。当前版本 4.5.0。主程序最低 macOS 15.0，Workflow Extension 最低 macOS 15.6。
 
 <directory>
 Sources/FCPLibraryCleanerApp/ - 主程序状态、扫描调度、安全清理与界面；详见该目录的 AGENTS.md。
 Sources/FCPLibraryCleanerCore/ - 白名单规则、扫描器、指纹和清理引擎；详见该目录的 AGENTS.md。
-Sources/fcp-library-scanner/ - 命令行工具：只读扫描 + clean 子命令（dry-run 默认/--keep-days/--force）。
+Sources/fcp-library-scanner/ - 命令行工具：只读扫描 + clean 子命令（dry-run 默认/--keep-days/--force）；--path 指向目录时递归发现全部 .fcpbundle 批量处理。
 WorkflowExtension/ - Final Cut Pro Workflow Extension。
 Tests/ - Core 和 App 层验证；App 测试详见其子目录的 AGENTS.md。
 Assets/ - 应用图标与主页素材。

@@ -3740,6 +3740,296 @@
           }
         }
       }
+    },
+    " · %@ 天后恢复" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · resumes in %@ days"
+          }
+        }
+      }
+    },
+    " · %@ 项失败" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · %@ failed"
+          }
+        }
+      }
+    },
+    "Final Cut Pro 正在使用此资源库，无法原位还原" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final Cut Pro is using this library; in-place restore is unavailable"
+          }
+        }
+      }
+    },
+    "Original Media 媒体清单（%@ 个文件，共 %@）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original Media inventory (%@ files, %@ total)"
+          }
+        }
+      }
+    },
+    "剪辑中" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing"
+          }
+        }
+      }
+    },
+    "原位还原完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In-place restore complete"
+          }
+        }
+      }
+    },
+    "原位还原未完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In-place restore incomplete"
+          }
+        }
+      }
+    },
+    "可清理合计" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total cleanable"
+          }
+        }
+      }
+    },
+    "含 %@ 个库外链接原片（%@ 个目标离线），归档前请先核对媒体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ original media files link outside the library (%@ targets offline); verify media before archiving"
+          }
+        }
+      }
+    },
+    "含 %@ 个库外链接原片，归档移盘前建议先在 FCP 中合并媒体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ original media files link outside the library; consolidate media in FCP before archiving or moving drives"
+          }
+        }
+      }
+    },
+    "在 Finder 中定位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reveal in Finder"
+          }
+        }
+      }
+    },
+    "在 Finder 中显示外置缓存目录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the external cache folder in Finder"
+          }
+        }
+      }
+    },
+    "将永久删除所有隔离舱克隆，清理历史保留但不再支持原位还原。此操作不可撤销。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All vault clones will be permanently deleted. Cleanup history is kept, but in-place restore will no longer be available. This cannot be undone."
+          }
+        }
+      }
+    },
+    "已原位还原 %@ 项，%@ 项未完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored %1$@ items in place, %2$@ incomplete"
+          }
+        }
+      }
+    },
+    "开启后，波形与缩略图从渲染文件中拆分为独立候选（两者 FCP 秒级重生），高代价渲染文件随之保留，可单独清理。切换后首次扫描会全量重扫。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, waveforms and thumbnails are split from Render Files as separate candidates (rebuilt in seconds by FCP) while high-cost renders stay protected. Toggling triggers a full rescan on next scan."
+          }
+        }
+      }
+    },
+    "引用关系需在 Final Cut Pro 内对照复查，本报告不判定孤立性。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cross-check references inside Final Cut Pro; this report does not determine orphan status."
+          }
+        }
+      }
+    },
+    "当前隔离舱：%@ 个批次 · 约 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vault: %@ batches · about %@"
+          }
+        }
+      }
+    },
+    "当前隔离舱：空" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vault: empty"
+          }
+        }
+      }
+    },
+    "把本次清理的文件从隔离舱按原路径移回" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move files from this cleanup back to their original paths from the vault"
+          }
+        }
+      }
+    },
+    "本周已释放" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freed this week"
+          }
+        }
+      }
+    },
+    "正在释放…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releasing…"
+          }
+        }
+      }
+    },
+    "用法：fcp-library-scanner [scan] [--path] <资源库.fcpbundle> [--json | --format json] [--plan | --dry-run]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage: fcp-library-scanner [scan] [--path] <library.fcpbundle> [--json | --format json] [--plan | --dry-run]"
+          }
+        }
+      }
+    },
+    "立即释放全部隔离舱" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release all vaults now"
+          }
+        }
+      }
+    },
+    "资源库" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library"
+          }
+        }
+      }
+    },
+    "退出码 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit code %@"
+          }
+        }
+      }
+    },
+    "释放" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release"
+          }
+        }
+      }
+    },
+    "释放全部隔离舱？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release all vaults?"
+          }
+        }
+      }
+    },
+    "重构低价值缓存（波形/缩略图）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuild Low-Value Caches (Waveforms / Thumbnails)"
+          }
+        }
+      }
+    },
+    "（仅列出前 200 项）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(First 200 items only)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

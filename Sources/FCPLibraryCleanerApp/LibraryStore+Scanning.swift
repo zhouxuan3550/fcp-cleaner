@@ -92,7 +92,7 @@ extension LibraryStore {
 
                 var checkpoint: FSEventsCheckpoint?
 
-                if !request.force, let live = await scanCache.loadWithLiveEvents(libraryURL: record.url, control: control, onChange: { [weak self, weak record] in
+                if !request.force, let live = await scanCache.loadWithLiveEvents(libraryURL: record.url, control: control, lowValueCacheEnabled: lowValueCacheSplitEnabled, onChange: { [weak self, weak record] in
 
                     Task { @MainActor [weak self, weak record] in
 

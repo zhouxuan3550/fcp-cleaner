@@ -67,8 +67,11 @@ enum LibrarySizeTrend {
             // UserDefaults 本身线程安全，仅为跨过 Sendable 边界做一次轻包装。
             let target = UncheckedSendable(defaults)
             let key = storageKey
+            // var all 直接入闭包会触发 Swift 6 SendableClosureCaptures 警告；
+            // 先固化为不可变快照再交给串行队列。
+            let snapshot = all
             persistQueue.async {
-                if let data = try? JSONEncoder().encode(all) {
+                if let data = try? JSONEncoder().encode(snapshot) {
                     target.value.set(data, forKey: key)
                 }
             }

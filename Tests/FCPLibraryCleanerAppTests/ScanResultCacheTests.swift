@@ -135,4 +135,49 @@ struct ScanResultCacheTests {
         print("FCP_BENCHMARK_CACHE " + String(decoding: result, as: UTF8.self))
         await cache.removeCache(for: library)
     }
+
+    @Test("lowValueCacheEnabled isolates both loadWithLiveEvents and loadIfCurrent caches")
+    func lowValueCacheModeIsolation() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let library = root.appendingPathComponent("SplitCache.fcpbundle", isDirectory: true)
+        let event = library.appendingPathComponent("Event One", isDirectory: true)
+        let peaks = event.appendingPathComponent("Render Files/Peaks Data", isDirectory: true)
+        try fm.createDirectory(at: peaks, withIntermediateDirectories: true)
+        try Data("db".utf8).write(to: library.appendingPathComponent("CurrentVersion.flexolibrary"))
+        try Data("ev".utf8).write(to: event.appendingPathComponent("CurrentVersion.fcpevent"))
+        try Data(repeating: 0x50, count: 4096).write(to: peaks.appendingPathComponent("peaks.data"))
+        let cache = ScanResultCache()
+        defer { try? fm.removeItem(at: root) }
+
+        try await Task.sleep(for: .seconds(1))
+        let checkpoint = try #require(FSEventsCheckpoint.capture(libraryURL: library))
+        let splitScan = try await LibraryScanner().scan(
+            libraryURL: library,
+            control: ScanControl(),
+            onProgress: { _ in },
+            lowValueCacheEnabled: true
+        )
+        await cache.save(splitScan, checkpoint: checkpoint, lowValueCacheEnabled: true)
+
+        // 反向模式（false）无论走 Live Cache 还是指纹校验都必须未命中
+        let wrongLive = await cache.loadWithLiveEvents(
+            libraryURL: library,
+            control: ScanControl(),
+            lowValueCacheEnabled: false,
+            onChange: {}
+        )
+        #expect(wrongLive == nil)
+        let wrongToken = await cache.loadIfCurrent(libraryURL: library, lowValueCacheEnabled: false)
+        #expect(wrongToken == nil)
+
+        // 同模式（true）必须命中 loadIfCurrent（验证 changeToken 贯通与 save 保留标志）
+        let matched = await cache.loadIfCurrent(libraryURL: library, lowValueCacheEnabled: true)
+        #expect(matched != nil)
+        #expect(matched?.cacheItems.contains(where: { $0.ruleID == "event.peaks-data" }) == true)
+        // 升级 checkpoint 后再次验证同模式仍命中（未把 lowValueCacheEnabled 覆写回 false）
+        let matchedAgain = await cache.loadIfCurrent(libraryURL: library, lowValueCacheEnabled: true)
+        #expect(matchedAgain != nil)
+        await cache.removeCache(for: library)
+    }
 }

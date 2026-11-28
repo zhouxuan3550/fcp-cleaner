@@ -11,6 +11,11 @@ struct CleanupNoticeView: View {
 
     let dismiss: () -> Void
 
+    /// WP-1：单库清理成功且产生隔离舱批次时的「原位还原」快捷入口。
+    var restore: ((UUID) -> Void)? = nil
+
+    var restoreBusy = false
+
     @ScaledMetric(relativeTo: .title2) private var noticeIconSize: CGFloat = 22
 
     var body: some View {
@@ -62,6 +67,24 @@ struct CleanupNoticeView: View {
                         .lineLimit(1)
 
                 }
+
+            }
+
+            if let entryID = notice.undoHistoryEntryID, let restore {
+
+                Button(String(localized: "原位还原")) {
+
+                    restore(entryID)
+
+                }
+
+                .buttonStyle(.bordered)
+
+                .controlSize(.small)
+
+                .disabled(restoreBusy)
+
+                .help(String(localized: "把本次清理的文件从隔离舱按原路径移回"))
 
             }
 
@@ -117,7 +140,7 @@ struct CleanupNoticeView: View {
 
     private var categorySummary: String {
 
-        CacheCategory.cleanableCases
+        CacheCategory.displayCases(in: Array(notice.categories))
 
             .filter { notice.categories.contains($0) }
 

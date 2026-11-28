@@ -327,10 +327,19 @@ struct ScanResultsView: View {
                         EventBreakdownCard(library: library, result: result, store: store)
                     case .details:
                         if result.externalCleanableSize > 0 {
-                            Label(String(format: String(localized: "包含外置缓存 %@"), String(FormatHelpers.bytes(result.externalCleanableSize))), systemImage: "externaldrive.fill")
+                            HStack(spacing: 10) {
+                                Label(String(format: String(localized: "包含外置缓存 %@"), String(FormatHelpers.bytes(result.externalCleanableSize))), systemImage: "externaldrive.fill")
+                                    .font(AppFont.small(.medium))
+                                    .foregroundStyle(AppColor.accent)
+                                Spacer(minLength: 0)
+                                Button(String(localized: "在 Finder 中定位")) {
+                                    locateExternalCacheRoot(for: library.url)
+                                }
+                                .buttonStyle(.borderless)
                                 .font(AppFont.small(.medium))
-                                .foregroundStyle(AppColor.accent)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .help(String(localized: "在 Finder 中显示外置缓存目录"))
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         CleanupList(result: result, scannedAt: library.lastScanned)
                     case .records:
@@ -357,6 +366,18 @@ struct ScanResultsView: View {
 
         }
 
+    }
+
+    /// WP-4：外置缓存根目录解析（lstat 软链接）在后台执行，主线程只做 Finder 跳转。
+    private func locateExternalCacheRoot(for libraryURL: URL) {
+        Task {
+            let root = await Task.detached(priority: .userInitiated) {
+                FCPStructureRules.externalCacheRoot(for: libraryURL)
+            }.value
+            if let root {
+                NSWorkspace.shared.activateFileViewerSelecting([root])
+            }
+        }
     }
 
 }

@@ -12,6 +12,12 @@ struct AppSettings: View {
 
     @Bindable var store: LibraryStore
 
+    @State private var vaultSummary: VaultSummary?
+
+    @State private var showsPurgeAllConfirmation = false
+
+    @State private var isPurgingAllVaults = false
+
     var body: some View {
 
         VStack(alignment: .leading, spacing: 14) {
@@ -265,6 +271,24 @@ struct AppSettings: View {
                 .font(AppFont.caption(.medium))
                 .foregroundStyle(AppColor.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
+            if let vaultSummary {
+                HStack(spacing: 10) {
+                    Text(vaultSummary.batchCount > 0
+                         ? String(format: String(localized: "当前隔离舱：%@ 个批次 · 约 %@"), String(vaultSummary.batchCount), String(FormatHelpers.bytes(vaultSummary.estimatedBytes)))
+                         : String(localized: "当前隔离舱：空"))
+                        .font(AppFont.callout(.medium))
+                        .foregroundStyle(AppColor.secondaryText)
+                    Spacer(minLength: 0)
+                    if vaultSummary.batchCount > 0 {
+                        Button(isPurgingAllVaults ? String(localized: "正在释放…") : String(localized: "立即释放全部隔离舱")) {
+                            showsPurgeAllConfirmation = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(isPurgingAllVaults)
+                    }
+                }
+            }
             Text("内置卷清理前自动创建本地快照，误删可整体回滚；快照由系统按需自动回收。外置卷的系统机制不可用，仍以废纸篓为回滚保障。")
 
                 .font(AppFont.caption(.medium))
@@ -321,6 +345,38 @@ struct AppSettings: View {
 
         .frame(maxWidth: .infinity)
 
+        .task { await refreshVaultSummary() }
+
+        .alert(String(localized: "释放全部隔离舱？"), isPresented: $showsPurgeAllConfirmation) {
+            Button(String(localized: "释放"), role: .destructive) {
+                Task { await purgeAllVaults() }
+            }
+            Button(String(localized: "取消"), role: .cancel) {}
+        } message: {
+            Text("将永久删除所有隔离舱克隆，清理历史保留但不再支持原位还原。此操作不可撤销。")
+        }
+
+    }
+
+    /// 舱位解析（resourceValues）与目录汇总全部后台执行（G3）。
+    private func refreshVaultSummary() async {
+        let libraryURLs = store.libraries.map(\.url)
+        let roots = await Task.detached(priority: .utility) {
+            VaultManager.allVaultRoots(for: libraryURLs)
+        }.value
+        vaultSummary = await VaultManager.summary(in: roots)
+    }
+
+    private func purgeAllVaults() async {
+        isPurgingAllVaults = true
+        defer { isPurgingAllVaults = false }
+        let libraryURLs = store.libraries.map(\.url)
+        let roots = await Task.detached(priority: .utility) {
+            VaultManager.allVaultRoots(for: libraryURLs)
+        }.value
+        _ = await VaultManager.purgeAllSnapshots(in: roots)
+        store.cleanupHistory.clearAllVaultAssociations()
+        await refreshVaultSummary()
     }
 
     private func workDirectoryStatusText(_ status: WorkDirectoryStatus) -> String {

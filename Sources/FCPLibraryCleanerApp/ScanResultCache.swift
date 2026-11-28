@@ -27,10 +27,13 @@ struct ScanResultCache: Sendable {
     }
 
     func loadWithLiveEvents(libraryURL: URL, control: ScanControl,
+                            lowValueCacheEnabled: Bool = false,
                             onChange: @escaping @Sendable () -> Void) async -> LiveResult? {
         let interval = Self.signposter.beginInterval("IncrementalLiveCache")
         defer { Self.signposter.endInterval("IncrementalLiveCache", interval) }
-        guard let entry = await load(libraryURL: libraryURL), entry.schemaVersion == Self.schemaVersion,
+        guard let entry = await load(libraryURL: libraryURL),
+              entry.schemaVersion == Self.schemaVersion,
+              entry.lowValueCacheEnabled == lowValueCacheEnabled,
               let checkpoint = entry.checkpoint, !control.isCancelled,
               let lease = await FSEventsLiveLease.open(checkpoint: checkpoint, libraryURL: libraryURL, onChange: onChange),
               !control.isCancelled else { return nil }
@@ -49,9 +52,15 @@ struct ScanResultCache: Sendable {
             FSEventsCheckpoint.capture(libraryURL: libraryURL)
         }.value
         guard !control.isCancelled,
-              let currentToken = try? await LibraryScanner().changeToken(libraryURL: libraryURL, control: control),
+              let currentToken = try? await LibraryScanner().changeToken(
+                libraryURL: libraryURL,
+                control: control,
+                lowValueCacheEnabled: lowValueCacheEnabled
+              ),
               !control.isCancelled, currentToken == entry.token else { return nil }
-        if let checkpoint { await save(entry.result, checkpoint: checkpoint) }
+        if let checkpoint {
+            await save(entry.result, checkpoint: checkpoint, lowValueCacheEnabled: lowValueCacheEnabled)
+        }
         guard !control.isCancelled else { return nil }
         return entry.result
     }

@@ -365,6 +365,8 @@ struct CleanupActionBar: View {
 
     var body: some View {
 
+        VStack(alignment: .leading, spacing: 6) {
+
         HStack(spacing: 16) {
 
             VStack(alignment: .leading, spacing: 3) {
@@ -412,6 +414,12 @@ struct CleanupActionBar: View {
             .disabled(isBelowThreshold || store.isPreflighting || store.isCleaning)
 
             .help(actionHelp)
+
+        }
+
+        if let summary = result.externalOriginalMedia {
+            ExternalOriginalMediaHint(summary: summary)
+        }
 
         }
 
@@ -493,6 +501,32 @@ struct CleanupActionBar: View {
 
     }
 
+}
+
+/// WP-3：库外链接原片的只读提示。仅在存在库外软链接时显示一行，
+/// 不进入清理计划，也不改变任何删除决策。
+struct ExternalOriginalMediaHint: View {
+    let summary: ExternalOriginalMediaSummary
+
+    var body: some View {
+        if summary.externalSymlinkCount > 0 {
+            Label(hintText, systemImage: "link")
+                .font(AppFont.caption(.medium))
+                .foregroundStyle(AppColor.warning)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .help(hintText)
+        }
+    }
+
+    private var hintText: String {
+        if summary.brokenSymlinkCount > 0 {
+            return String(format: String(localized: "含 %@ 个库外链接原片（%@ 个目标离线），归档前请先核对媒体"),
+                          String(summary.externalSymlinkCount), String(summary.brokenSymlinkCount))
+        }
+        return String(format: String(localized: "含 %@ 个库外链接原片，归档移盘前建议先在 FCP 中合并媒体"),
+                      String(summary.externalSymlinkCount))
+    }
 }
 
 struct CleanupStatus: View {

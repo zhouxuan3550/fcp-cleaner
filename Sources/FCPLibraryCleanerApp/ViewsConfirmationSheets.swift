@@ -96,6 +96,10 @@ struct SingleCleanConfirmationSheet: View {
 
                 .foregroundStyle(AppColor.tertiaryText)
 
+            if let summary = confirmation.record.scanResult?.externalOriginalMedia {
+                ExternalOriginalMediaHint(summary: summary)
+            }
+
             ScrollView {
 
                 VStack(spacing: 0) {

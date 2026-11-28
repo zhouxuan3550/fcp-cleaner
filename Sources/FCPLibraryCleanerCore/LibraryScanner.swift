@@ -58,13 +58,22 @@ public struct LibraryScanner: Sendable {
 
     /// Builds the validation token used by the app-level scan cache without traversing original
     /// media. Recognized generated directories are fingerprinted recursively.
-    public func changeToken(libraryURL: URL, control: ScanControl = ScanControl()) async throws -> LibraryChangeToken {
+    public func changeToken(
+        libraryURL: URL,
+        control: ScanControl = ScanControl(),
+        lowValueCacheEnabled: Bool = false
+    ) async throws -> LibraryChangeToken {
         let standardizedURL = libraryURL.standardizedFileURL
         let limit = maximumConcurrentFingerprints
         let task = Task.detached(priority: .utility) {
             let interval = Self.signposter.beginInterval("ChangeToken")
             defer { Self.signposter.endInterval("ChangeToken", interval) }
-            return try await Self.makeChangeToken(libraryURL: standardizedURL, control: control, fingerprintLimit: limit)
+            return try await Self.makeChangeToken(
+                libraryURL: standardizedURL,
+                control: control,
+                lowValueCacheEnabled: lowValueCacheEnabled,
+                fingerprintLimit: limit
+            )
         }
         return try await withTaskCancellationHandler {
             try await task.value
@@ -106,6 +115,7 @@ public struct LibraryScanner: Sendable {
         var protectedItems = [ProtectedItem(url: libraryDatabaseURL, reason: .libraryDatabase)]
         var pending: [PendingFingerprint] = []
         var eventNames: [String] = []
+        var eventURLs: [URL] = []
         var eventModifiedDates: [String: Date] = [:]
         let classifier = CacheClassifier()
 
@@ -132,6 +142,7 @@ public struct LibraryScanner: Sendable {
 
             if isEventDirectory(child, fileManager: fileManager) {
                 eventNames.append(child.lastPathComponent)
+                eventURLs.append(child)
                 if let modified = try? child.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
                     eventModifiedDates[child.lastPathComponent] = modified
                 }
@@ -255,6 +266,10 @@ public struct LibraryScanner: Sendable {
         let elapsedMs = Int(elapsed.components.seconds) * 1000
             + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
         logger.info("Scan finished: \(totals.files) files / \(totals.directories) dirs / \(totals.allocated) bytes in \(elapsedMs)ms")
+        // 外链原片只读审计：复用已验证 Event 列表，仅 lstat 级探测，开销极低。
+        let externalOriginalMedia = OriginalMediaLinkAudit.audit(
+            libraryURL: libraryURL, eventURLs: eventURLs, fileManager: fileManager
+        )
         // issues 恒为空：结构化问题清单的字段保留是为了缓存 schema 稳定（v4）。
         return LibraryScanResult(
             libraryURL: libraryURL,
@@ -266,7 +281,8 @@ public struct LibraryScanner: Sendable {
             protectedItems: protectedItems.sorted { $0.url.path < $1.url.path },
             issues: [],
             changeToken: precomputedToken,
-            eventModifiedDates: eventModifiedDates
+            eventModifiedDates: eventModifiedDates,
+            externalOriginalMedia: externalOriginalMedia
         )
     }
 
@@ -295,7 +311,8 @@ public struct LibraryScanner: Sendable {
             ))
             generatedURLs.append(contentsOf: classifier.confirmedCandidates(
                 inEvent: child,
-                fileManager: fileManager
+                fileManager: fileManager,
+                lowValueCacheEnabled: lowValueCacheEnabled
             ).map(\.1))
             generatedURLs.append(contentsOf: classifier.observedProtectedDirectories(
                 inEvent: child,
