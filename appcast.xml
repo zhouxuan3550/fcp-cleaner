@@ -3,6 +3,17 @@
     <channel>
         <title>FCP Cleaner</title>
         <item>
+            <title>4.5.0</title>
+            <pubDate>Sat, 28 Nov 2026 15:01:01 +0800</pubDate>
+            <sparkle:version>451</sparkle:version>
+            <sparkle:shortVersionString>4.5.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.5.0/FCP-Cleaner-4.5.0-universal.dmg" length="8920860" type="application/octet-stream" sparkle:edSignature="xICWQyUVrJ787uWr6Gb5qnTeTXsuKEbgAqsOe2iEmDx/4NGpHfcNWVjL0QsnyS+cDDCakiU7yUwxKqFnMlu4BQ=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.5.0/FCP.Cleaner451-431.delta" sparkle:deltaFrom="431" length="1221334" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="fl5fCZHl6FEhLh4SzsYU6GT+Ioz7+cYbJos3EbgMJd1FgfvQ3xmyodHqSUlyJ+q6TCAUw21SIuEEbt/gRpG7Cw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>4.3.1</title>
             <pubDate>Mon, 16 Nov 2026 13:32:39 +0800</pubDate>
             <sparkle:version>431</sparkle:version>
