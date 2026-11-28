@@ -653,7 +653,8 @@ extension LibraryStore {
                 cleanedItemCount: 0,
                 categories: [],
                 errorCount: restored ? 0 : 1,
-                errorMessage: restored ? nil : message
+                errorMessage: restored ? nil : message,
+                customSummary: restored ? message : ""
             ))
         }
     }

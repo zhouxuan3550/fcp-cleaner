@@ -26,6 +26,7 @@ public enum OriginalMediaLinkAudit {
         fileManager: FileManager = .default
     ) -> ExternalOriginalMediaSummary {
         let libraryPath = libraryURL.standardizedFileURL.path
+        let canonicalLibraryPath = libraryURL.resolvingSymlinksInPath().standardizedFileURL.path
         var externalCount = 0
         var brokenCount = 0
         var mediaRoots = eventURLs.map {
@@ -39,7 +40,7 @@ public enum OriginalMediaLinkAudit {
             // 计为一条外链后绝不进入目标目录遍历。
             if let values = try? root.resourceValues(forKeys: [.isSymbolicLinkKey]),
                values.isSymbolicLink == true {
-                if let broken = externalLink(root, libraryPath: libraryPath, fileManager: fileManager) {
+                if let broken = externalLink(root, libraryPath: libraryPath, canonicalLibraryPath: canonicalLibraryPath, fileManager: fileManager) {
                     externalCount += 1
                     if broken { brokenCount += 1 }
                 }
@@ -55,7 +56,7 @@ public enum OriginalMediaLinkAudit {
                       values.isSymbolicLink == true else { continue }
                 // 目录符号链接：禁止穿透，只审计链接本身。
                 if values.isDirectory == true { enumerator.skipDescendants() }
-                if let broken = externalLink(url, libraryPath: libraryPath, fileManager: fileManager) {
+                if let broken = externalLink(url, libraryPath: libraryPath, canonicalLibraryPath: canonicalLibraryPath, fileManager: fileManager) {
                     externalCount += 1
                     if broken { brokenCount += 1 }
                 }
@@ -71,11 +72,16 @@ public enum OriginalMediaLinkAudit {
     private static func externalLink(
         _ url: URL,
         libraryPath: String,
+        canonicalLibraryPath: String,
         fileManager: FileManager
     ) -> Bool? {
         guard let destination = try? fileManager.destinationOfSymbolicLink(atPath: url.path) else { return nil }
-        let resolved = URL(fileURLWithPath: destination, relativeTo: url.deletingLastPathComponent()).standardizedFileURL
-        let insideLibrary = resolved.path == libraryPath || resolved.path.hasPrefix(libraryPath + "/")
+        let baseDir = url.deletingLastPathComponent().resolvingSymlinksInPath()
+        let resolved = URL(fileURLWithPath: destination, relativeTo: baseDir).standardizedFileURL
+        let insideLibrary = resolved.path == libraryPath
+            || resolved.path.hasPrefix(libraryPath + "/")
+            || resolved.path == canonicalLibraryPath
+            || resolved.path.hasPrefix(canonicalLibraryPath + "/")
         guard !insideLibrary else { return nil }
         return !fileManager.fileExists(atPath: resolved.path)
     }

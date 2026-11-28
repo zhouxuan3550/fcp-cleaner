@@ -135,6 +135,8 @@ struct CleanupNotice: Identifiable {
     let errorMessage: String?
     /// 单库清理成功且产生隔离舱批次时填充：通知浮层提供「原位还原」快捷入口。
     var undoHistoryEntryID: UUID? = nil
+    /// 非清理类反馈（如原位还原结果）的自定义副标题，避免拼出「移入废纸篓 0 KB」。
+    var customSummary: String? = nil
 }
 
 struct ScanHealthSummary: Sendable {

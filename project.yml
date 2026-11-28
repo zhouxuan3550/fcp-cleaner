@@ -46,7 +46,7 @@ targets:
         PRODUCT_NAME: FCP-Cleaner-Workflow
         PRODUCT_MODULE_NAME: FCPCleanerWorkflow
         MARKETING_VERSION: "4.5.0"
-        CURRENT_PROJECT_VERSION: "450"
+        CURRENT_PROJECT_VERSION: "451"
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         MACH_O_TYPE: mh_execute
@@ -80,7 +80,7 @@ targets:
       base:
         PRODUCT_NAME: fcp-library-scanner
         MARKETING_VERSION: "4.5.0"
-        CURRENT_PROJECT_VERSION: "450"
+        CURRENT_PROJECT_VERSION: "451"
 
   FCP-Cleaner:
     type: application
@@ -110,7 +110,7 @@ targets:
         PRODUCT_MODULE_NAME: FCPLibraryCleanerApp
         ASSETCATALOG_COMPILER_APPICON_NAME: ''
         MARKETING_VERSION: "4.5.0"
-        CURRENT_PROJECT_VERSION: "450"
+        CURRENT_PROJECT_VERSION: "451"
         LD_RUNPATH_SEARCH_PATHS:
           - $(inherited)
           - '@executable_path/../Frameworks'

@@ -36,13 +36,17 @@ struct CleanupNoticeView: View {
 
                     .lineLimit(1)
 
-                Text(summary)
+                if !summary.isEmpty {
 
-                    .font(AppFont.small(.medium))
+                    Text(summary)
 
-                    .foregroundStyle(AppColor.secondaryText)
+                        .font(AppFont.small(.medium))
 
-                    .lineLimit(1)
+                        .foregroundStyle(AppColor.secondaryText)
+
+                        .lineLimit(1)
+
+                }
 
                 if let errorMessage = notice.errorMessage {
 
@@ -127,6 +131,8 @@ struct CleanupNoticeView: View {
     }
 
     private var summary: String {
+
+        if let customSummary = notice.customSummary { return customSummary }
 
         var parts = [String(format: String(localized: "移入废纸篓 %@"), String(FormatHelpers.bytes(notice.freedSize))), String(format: String(localized: "%@ 项"), String(notice.cleanedItemCount))]
 

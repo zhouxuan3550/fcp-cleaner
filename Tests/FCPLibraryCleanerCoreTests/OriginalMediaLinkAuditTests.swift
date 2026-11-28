@@ -34,9 +34,10 @@ struct OriginalMediaLinkAuditTests {
         try symlink(at: original.appendingPathComponent("valid-external.mov"), to: externalDir.appendingPathComponent("ext.mov").path)
         // 库外断链
         try symlink(at: original.appendingPathComponent("broken-external.mov"), to: base.appendingPathComponent("offline.mov").path)
-        // 库内链接（绝对路径与相对路径两种形态）：不计
+        // 库内链接（绝对路径、相对路径及 /private/var 规范化路径）：均不计
         try symlink(at: original.appendingPathComponent("inside-absolute.mov"), to: original.appendingPathComponent("real.mov").path)
         try symlink(at: original.appendingPathComponent("inside-relative.mov"), to: "real.mov")
+        try symlink(at: original.appendingPathComponent("inside-canonical.mov"), to: original.appendingPathComponent("real.mov").resolvingSymlinksInPath().path)
 
         let summary = OriginalMediaLinkAudit.audit(libraryURL: library, eventURLs: [event])
         #expect(summary.externalSymlinkCount == 2)

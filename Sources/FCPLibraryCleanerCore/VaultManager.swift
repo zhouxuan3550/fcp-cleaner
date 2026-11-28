@@ -328,11 +328,7 @@ public enum VaultManager {
             for root in roots {
                 for record in allRecords(in: root, fileManager: fileManager) {
                     freed += record.entries.reduce(0) { $0 + $1.fingerprint.allocatedSize }
-                    // 批次目录 = manifest 的父目录（单层或双层结构均成立）。
-                    let batchDirectory = record.entries.first?.vaultURL.deletingLastPathComponent().deletingLastPathComponent()
-                    if let batchDirectory {
-                        try? fileManager.removeItem(at: batchDirectory)
-                    }
+                    removeBatch(id: record.id, in: root, fileManager: fileManager)
                 }
                 let remaining = (try? fileManager.contentsOfDirectory(
                     at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
