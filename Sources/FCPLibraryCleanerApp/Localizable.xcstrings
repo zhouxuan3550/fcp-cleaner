@@ -3710,6 +3710,36 @@
           }
         }
       }
+    },
+    "批量清理构成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batch Breakdown"
+          }
+        }
+      }
+    },
+    "所选资源库暂无候选" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No candidates in selected libraries"
+          }
+        }
+      }
+    },
+    "移除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

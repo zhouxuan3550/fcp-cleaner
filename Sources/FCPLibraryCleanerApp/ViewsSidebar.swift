@@ -1017,6 +1017,7 @@ struct LibraryRow: View {
 
 
 struct BatchActionBar: View {
+    @State private var showsInspector = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1039,6 +1040,13 @@ struct BatchActionBar: View {
                 Text(String(format: String(localized: "已选 %@ 个资源库"), String(store.batchSelectedIDs.count)))
 
                     .font(AppFont.callout(.semibold))
+
+            .contentShape(Rectangle())
+            .onTapGesture { showsInspector = true }
+            .popover(isPresented: $showsInspector, arrowEdge: .bottom) {
+                BatchInspectorPopover(store: store)
+                    .frame(width: 300)
+            }
 
             }
 
@@ -1141,6 +1149,73 @@ struct BatchActionBar: View {
 }
 
 
+
+/// v5.0 5.1：批量清理迷你检视卡——多库合并存储构成 + 就地取消个别库。
+struct BatchInspectorPopover: View {
+    let store: LibraryStore
+
+    private var selectedRecords: [LibraryRecord] {
+        store.libraries.filter { store.batchSelectedIDs.contains($0.id) }
+    }
+
+    private var mergedByCategory: [(CacheCategory, Int64)] {
+        let items = selectedRecords.compactMap(\.scanResult).flatMap(\.cacheItems)
+        var totals: [CacheCategory: Int64] = [:]
+        for item in items {
+            totals[item.category, default: 0] += item.allocatedSize
+        }
+        return totals.sorted { $0.value > $1.value }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("批量清理构成")
+                .font(AppFont.title(.semibold, design: .rounded))
+            if mergedByCategory.isEmpty {
+                Text("所选资源库暂无候选")
+                    .font(AppFont.callout(.medium))
+                    .foregroundStyle(AppColor.tertiaryText)
+            } else {
+                ForEach(mergedByCategory, id: \.0) { category, size in
+                    HStack {
+                        Image(systemName: category.iconName)
+                            .font(AppFont.small(.medium))
+                            .foregroundStyle(AppColor.accent)
+                            .frame(width: 18)
+                        Text(category.chineseName)
+                            .font(AppFont.callout(.medium))
+                        Spacer()
+                        Text(FormatHelpers.bytes(size))
+                            .font(AppFont.small(.semibold, design: .monospaced))
+                            .foregroundStyle(AppColor.secondaryText)
+                            .monospacedDigit()
+                    }
+                }
+            }
+            Divider().overlay(AppColor.border)
+            ForEach(selectedRecords) { record in
+                HStack {
+                    Text(record.displayName)
+                        .font(AppFont.small(.medium))
+                        .lineLimit(1)
+                    Spacer()
+                    Text(FormatHelpers.bytes(record.spaceToFree))
+                        .font(AppFont.caption(.medium, design: .monospaced))
+                        .foregroundStyle(AppColor.secondaryText)
+                    Button("移除") {
+                        store.toggleBatchSelection(record)
+                    }
+                    .buttonStyle(.borderless)
+                    .font(AppFont.caption(.medium))
+                    .foregroundStyle(AppColor.danger)
+                }
+            }
+        }
+        .padding(14)
+        .background(AppColor.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
 
 struct NoCleanupView: View {
 

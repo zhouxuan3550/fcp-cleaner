@@ -200,7 +200,8 @@ struct FCPLibraryCleanerApp: App {
 
 
 
-        MenuBarExtra("FCP Cleaner", systemImage: "sparkles") {
+        // v5.0 4.3：存在低空间预警时图标切换为警示态（雷达图 + 微光）。
+        MenuBarExtra("FCP Cleaner", systemImage: LibraryStore.shared.lowSpaceWarnings.isEmpty ? "sparkles" : "exclamationmark.triangle.fill") {
 
             MenuBarPanel(store: LibraryStore.shared)
 

@@ -4,6 +4,7 @@
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import Foundation
 
+import AppKit
 import FCPLibraryCleanerCore
 
 
@@ -598,6 +599,9 @@ extension LibraryStore {
 
             )
 
+            // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+
             NotificationController.shared.cleanupFinished(
 
                 freedSize: freedSize,
@@ -712,7 +716,10 @@ extension LibraryStore {
 
                 scan(record, preserveLastCleanup: true, force: true)
 
-                NotificationController.shared.cleanupFinished(
+                // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+
+            NotificationController.shared.cleanupFinished(
 
                     freedSize: result.freedAllocatedSize,
 
@@ -750,7 +757,10 @@ extension LibraryStore {
 
                 ))
 
-                NotificationController.shared.cleanupFinished(
+                // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+
+            NotificationController.shared.cleanupFinished(
 
                     freedSize: 0,
 
