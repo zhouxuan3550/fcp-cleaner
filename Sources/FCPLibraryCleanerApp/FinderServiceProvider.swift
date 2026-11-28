@@ -80,11 +80,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
 
-        let libraryURLs = urls.compactMap(Self.libraryURL(from:))
+        let callbackResults = urls.compactMap(Self.workflowCallback(from:))
+
+        let libraryURLs = callbackResults.map(\.libraryURL)
 
         if !libraryURLs.isEmpty {
 
             LibraryStore.shared.add(libraryURLs: libraryURLs)
+
+        }
+
+        // v5.0 4.2：Workflow Extension「归档就绪」意图——扫描完成后自动进入
+        // 确认弹窗（绝不绕过预检，用户仍需手动确认）。
+
+        if let archive = callbackResults.first(where: \.archiveIntent)?.libraryURL {
+
+            LibraryStore.shared.pendingArchiveIntent = archive
 
         }
 
@@ -94,7 +105,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 
 
-    nonisolated static func libraryURL(from callbackURL: URL) -> URL? {
+    struct WorkflowCallback: Sendable, Equatable {
+        let libraryURL: URL
+        let archiveIntent: Bool
+    }
+
+    nonisolated static func workflowCallback(from callbackURL: URL) -> WorkflowCallback? {
 
         guard callbackURL.scheme == "fcp-cleaner",
 
@@ -110,7 +126,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let url = URL(fileURLWithPath: path).standardizedFileURL
 
-        return url.pathExtension.lowercased() == "fcpbundle" ? url : nil
+        guard url.pathExtension.lowercased() == "fcpbundle" else { return nil }
+
+        let archive = components.queryItems?.first(where: { $0.name == "archive" })?.value == "1"
+
+        return WorkflowCallback(libraryURL: url, archiveIntent: archive)
 
     }
 

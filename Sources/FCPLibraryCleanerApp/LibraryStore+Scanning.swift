@@ -243,6 +243,13 @@ extension LibraryStore {
 
                 record.pendingFreedSize = 0
 
+                // v5.0 4.2：Workflow Extension「归档就绪」——扫描完成后进入
+                // 确认弹窗（Event 预选不适用，全库预检，绝不绕过预检）。
+                if pendingArchiveIntent == record.url {
+                    pendingArchiveIntent = nil
+                    requestClean(record)
+                }
+
             } catch is CancellationError {
 
                 record.scanError = nil

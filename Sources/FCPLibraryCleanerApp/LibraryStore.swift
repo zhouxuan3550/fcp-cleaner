@@ -485,6 +485,8 @@ final class LibraryStore: NSObject {
     var cleanupNotice: CleanupNotice?
 
     var pendingCleanupNotices: [CleanupNotice] = []
+    /// Workflow Extension「归档就绪」意图：等该库首次扫描完成后自动进入确认弹窗。
+    var pendingArchiveIntent: URL?
 
     var singleCleanupCompleted = 0
 

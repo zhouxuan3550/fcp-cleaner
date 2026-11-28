@@ -87,12 +87,15 @@ final class WorkflowExtensionViewController: NSViewController {
         super.viewWillDisappear()
     }
 
-    private func openContainingApp() {
+    private func openContainingApp(archiveIntent: Bool = false) {
         var components = URLComponents()
         components.scheme = "fcp-cleaner"
         components.host = model.libraryURL == nil ? "open" : "library"
         if let libraryURL = model.libraryURL {
             components.queryItems = [URLQueryItem(name: "path", value: libraryURL.path)]
+            if archiveIntent {
+                components.queryItems.append(URLQueryItem(name: "archive", value: "1"))
+            }
         }
         guard let url = components.url else { return }
         extensionContext?.open(url)
@@ -163,6 +166,18 @@ private struct WorkflowExtensionView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Color(red: 0.50, green: 0.27, blue: 0.94))
                 .disabled(model.libraryURL == nil)
+
+                // v5.0 4.2：归档就绪交接——跳转主 App 并预选当前库。
+                // 扩展受 API 限制不执行清理；主 App 仍走完整预检 + 确认弹窗。
+                Button(action: { openApp(archiveIntent: true) }) {
+                    Label("归档就绪：剥离渲染与代理", systemImage: "archivebox")
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .disabled(model.libraryURL == nil)
+                .help("打开 FCP Cleaner 并预选当前库的完整清理")
             }
             .padding(20)
         }
