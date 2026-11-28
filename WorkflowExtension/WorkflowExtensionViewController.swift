@@ -73,9 +73,9 @@ final class WorkflowExtensionViewController: NSViewController {
     private let model = WorkflowExtensionModel()
 
     override func loadView() {
-        view = NSHostingView(rootView: WorkflowExtensionView(model: model) { [weak self] in
-            self?.openContainingApp()
-        })
+        view = NSHostingView(rootView: WorkflowExtensionView(model: model, openApp: { [weak self] archiveIntent in
+            self?.openContainingApp(archiveIntent: archiveIntent)
+        }))
     }
 
     override func viewDidAppear() {
@@ -94,7 +94,7 @@ final class WorkflowExtensionViewController: NSViewController {
         if let libraryURL = model.libraryURL {
             components.queryItems = [URLQueryItem(name: "path", value: libraryURL.path)]
             if archiveIntent {
-                components.queryItems.append(URLQueryItem(name: "archive", value: "1"))
+                components.queryItems?.append(URLQueryItem(name: "archive", value: "1"))
             }
         }
         guard let url = components.url else { return }
@@ -104,7 +104,7 @@ final class WorkflowExtensionViewController: NSViewController {
 
 private struct WorkflowExtensionView: View {
     @ObservedObject var model: WorkflowExtensionModel
-    let openApp: () -> Void
+    let openApp: (Bool) -> Void
 
     var body: some View {
         ZStack {
@@ -158,7 +158,7 @@ private struct WorkflowExtensionView: View {
                 .background(.white.opacity(0.06))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                Button(action: openApp) {
+                Button(action: { openApp(false) }) {
                     Label("在 FCP Cleaner 中打开", systemImage: "arrow.up.forward.app.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(maxWidth: .infinity)
@@ -169,7 +169,7 @@ private struct WorkflowExtensionView: View {
 
                 // v5.0 4.2：归档就绪交接——跳转主 App 并预选当前库。
                 // 扩展受 API 限制不执行清理；主 App 仍走完整预检 + 确认弹窗。
-                Button(action: { openApp(archiveIntent: true) }) {
+                Button(action: { openApp(true) }) {
                     Label("归档就绪：剥离渲染与代理", systemImage: "archivebox")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(maxWidth: .infinity)
