@@ -2,37 +2,114 @@
   "sourceLanguage" : "zh-Hans",
   "strings" : {
     "概览" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Overview" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overview"
+          }
+        }
+      }
     },
     "明细" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Details" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
     },
     "资源库内容" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Library Sections" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library Sections"
+          }
+        }
+      }
     },
     "打开完整记录" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Full History" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Full History"
+          }
+        }
+      }
     },
     "全部时间" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "All Time" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Time"
+          }
+        }
+      }
     },
     "已验证" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Verified" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified"
+          }
+        }
+      }
     },
     "1 项" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "1 item" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 item"
+          }
+        }
+      }
     },
     "1 个文件" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "1 file" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file"
+          }
+        }
+      }
     },
     "%@：可清理 %@" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@ cleanable" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ cleanable"
+          }
+        }
+      }
     },
     "%@：无候选" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@: no candidates" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: no candidates"
+          }
+        }
+      }
     },
     "%@：展开查看明细" : {
-      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@: expand details" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: expand details"
+          }
+        }
+      }
     },
     "选择此 Event 清理" : {
       "localizations" : {
@@ -1580,16 +1657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@/%2$@ selected"
-          }
-        }
-      }
-    },
-    "已验证" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verified"
           }
         }
       }
@@ -3530,6 +3597,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "(No log entries in the last %1$@ minutes)"
+          }
+        }
+      }
+    },
+    "原位还原" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore in Place"
+          }
+        }
+      }
+    },
+    "隔离舱保留期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vault Retention"
+          }
+        }
+      }
+    },
+    "不保留" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never keep"
+          }
+        }
+      }
+    },
+    "1 天" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        }
+      }
+    },
+    "3 天" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 days"
+          }
+        }
+      }
+    },
+    "7 天" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 days"
+          }
+        }
+      }
+    },
+    "该记录没有隔离舱批次" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vault batch for this record"
+          }
+        }
+      }
+    },
+    "原位还原未完成：原路径已被占用或内容校验未通过" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore incomplete — the original path is occupied or failed verification"
+          }
+        }
+      }
+    },
+    "隔离舱批次已过期清退，无法原位还原" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vault batch has expired and cannot be restored"
+          }
+        }
+      }
+    },
+    "已原位还原 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored in place: %@"
+          }
+        }
+      }
+    },
+    "清理前对候选目录做同卷 APFS 克隆（零额外占用），支持一键原位还原；到期自动清退。外置卷库的舱位在该卷根目录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before cleaning, candidates are cloned within the same APFS volume (zero extra space) and can be restored in place; expired batches are purged automatically. For libraries on external disks the vault lives at that volume's root."
           }
         }
       }

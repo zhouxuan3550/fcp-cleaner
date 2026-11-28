@@ -507,6 +507,7 @@ final class LibraryStore: NSObject {
             UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
 
             NotificationController.shared.requestAuthorizationIfNeeded(enabled: notificationsEnabled)
+        cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
 
         }
 
@@ -514,6 +515,12 @@ final class LibraryStore: NSObject {
 
     /// 清理前对内置卷创建 APFS 本地快照（外置卷系统机制不可用，自动跳过）。
 
+    /// 隔离舱原位还原保留天数（0 = 关闭）。clonefile 同卷零占用。
+    var vaultRetentionDays = UserDefaults.standard.object(forKey: "vaultRetentionDays") as? Int ?? 3 {
+        didSet {
+            UserDefaults.standard.set(vaultRetentionDays, forKey: "vaultRetentionDays")
+        }
+    }
     var cleanupSnapshotsEnabled = UserDefaults.standard.object(forKey: "cleanupSnapshotsEnabled") as? Bool ?? true {
 
         didSet {
@@ -1000,6 +1007,7 @@ final class LibraryStore: NSObject {
         didBeginAutomaticDiscovery = true
 
         NotificationController.shared.requestAuthorizationIfNeeded(enabled: notificationsEnabled)
+        cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
 
         startSpaceMonitoring()
 

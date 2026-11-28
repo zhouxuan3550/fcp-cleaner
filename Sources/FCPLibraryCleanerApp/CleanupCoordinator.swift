@@ -11,6 +11,7 @@ final class CleanupCoordinator {
     private let check: @Sendable (CleanupPlan) async throws -> Void
     private let perform: @Sendable (CleanupPlan, @escaping @Sendable (Int, Int) -> Void) async throws -> CleanupResult
     private let prepareSnapshot: @MainActor (CleanupPlan) async -> Date?
+    private let prepareVault: @MainActor (CleanupPlan) -> VaultRecord?
     private let recordThroughput: @MainActor (String?, Int64, Double) -> Void
 
     init(
@@ -19,27 +20,33 @@ final class CleanupCoordinator {
             try await CleanupEngine().execute(plan: plan, onProgress: progress)
         },
         prepareSnapshot: @escaping @MainActor (CleanupPlan) async -> Date? = { await APFSSnapshotGuard.prepareSnapshot(for: $0) },
+        prepareVault: @escaping @MainActor (CleanupPlan) -> VaultRecord? = { VaultManager.createVaultSnapshot(for: $0, vaultRoot: VaultManager.vaultRoot(for: $0.libraryURL)) },
         recordThroughput: @escaping @MainActor (String?, Int64, Double) -> Void = { CleanupThroughputStore.record(volumeID: $0, bytes: $1, seconds: $2) }
     ) {
         self.check = check
         self.perform = perform
         self.prepareSnapshot = prepareSnapshot
+        self.prepareVault = prepareVault
         self.recordThroughput = recordThroughput
     }
 
     func preflight(_ plan: CleanupPlan) async throws { try await check(plan) }
 
     func execute(_ plan: CleanupPlan, volumeID: String?, snapshotEnabled: Bool = false,
+                 vaultEnabled: Bool = false,
                  onProgress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }) async throws -> CleanupResult {
-        // 快照必须在移动条目之前创建——它保护的是「清理动作」本身。
+        // 快照与隔离舱都必须在移动条目之前创建——它们保护的是「清理动作」本身。
         var snapshotDate: Date?
         if snapshotEnabled { snapshotDate = await prepareSnapshot(plan) }
+        var vaultRecord: VaultRecord?
+        if vaultEnabled { vaultRecord = prepareVault(plan) }
         let start = ContinuousClock.now
         var result = try await perform(plan, onProgress)
         let elapsed = ContinuousClock.now - start
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         result.elapsedSeconds = seconds
         result.snapshotDate = snapshotDate
+        result.vaultID = vaultRecord?.id
         recordThroughput(volumeID, result.freedAllocatedSize, seconds)
         return result
     }

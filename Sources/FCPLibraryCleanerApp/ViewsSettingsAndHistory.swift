@@ -264,6 +264,17 @@ struct AppSettings: View {
 
                 .toggleStyle(.switch)
 
+            Picker("隔离舱保留期", selection: $store.vaultRetentionDays) {
+                Text("不保留").tag(0)
+                Text("1 天").tag(1)
+                Text("3 天").tag(3)
+                Text("7 天").tag(7)
+            }
+            .pickerStyle(.segmented)
+            Text("清理前对候选目录做同卷 APFS 克隆（零额外占用），支持一键原位还原；到期自动清退。外置卷库的舱位在该卷根目录。")
+                .font(AppFont.caption(.medium))
+                .foregroundStyle(AppColor.tertiaryText)
+                .fixedSize(horizontal: false, vertical: true)
             Text("内置卷清理前自动创建本地快照，误删可整体回滚；快照由系统按需自动回收。外置卷的系统机制不可用，仍以废纸篓为回滚保障。")
 
                 .font(AppFont.caption(.medium))
@@ -512,9 +523,29 @@ struct CleanupHistoryView: View {
 
                                     }
 
+                                    if entry.vaultID != nil {
+
+                                        Button("原位还原") {
+
+                                            guard !isRestoring else { return }
+
+                                            isRestoring = true
+
+                                            Task {
+
+                                                restoreMessage = await store.restoreFromVault(entry)
+
+                                                isRestoring = false
+
+                                            }
+
+                                    }
+
                                     .buttonStyle(.borderless)
 
                                     .disabled(isRestoring || store.isBusy)
+
+                                    }
 
                                     Button("废纸篓") { store.showInTrash(entry) }
 

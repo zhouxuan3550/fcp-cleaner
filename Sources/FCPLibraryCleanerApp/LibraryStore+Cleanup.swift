@@ -462,7 +462,7 @@ extension LibraryStore {
 
                 do {
 
-                    let result = try await cleanupCoordinator.execute(entry.plan, volumeID: entry.record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled)
+                    let result = try await cleanupCoordinator.execute(entry.plan, volumeID: entry.record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled, vaultEnabled: vaultRetentionDays > 0)
 
                     record.lastCleanup = result
 
@@ -664,6 +664,7 @@ extension LibraryStore {
 
                 let result = try await cleanupCoordinator.execute(
                     confirmation.plan, volumeID: record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled,
+                    vaultEnabled: vaultRetentionDays > 0,
                     onProgress: { completed, total in
                         Task { @MainActor in
                             guard self.cleaningLibraryID == recordID else { return }

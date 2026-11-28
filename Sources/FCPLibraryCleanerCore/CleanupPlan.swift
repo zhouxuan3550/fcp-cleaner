@@ -296,6 +296,8 @@ public struct CleanupResult: Sendable {
     public var snapshotDate: Date?
     /// 引擎执行耗时（不含预检与快照）；由协调器在计时后回填。
     public var elapsedSeconds: Double?
+    /// 清理前创建的隔离舱批次（APFS clonefile 原位还原用）。
+    public var vaultID: UUID?
 
     public init(
         movedToTrash: [URL],
@@ -303,7 +305,8 @@ public struct CleanupResult: Sendable {
         freedAllocatedSize: Int64,
         errors: [CleanupError],
         snapshotDate: Date? = nil,
-        elapsedSeconds: Double? = nil
+        elapsedSeconds: Double? = nil,
+        vaultID: UUID? = nil
     ) {
         self.movedToTrash = movedToTrash
         self.trashedItems = trashedItems
@@ -311,5 +314,6 @@ public struct CleanupResult: Sendable {
         self.errors = errors
         self.snapshotDate = snapshotDate
         self.elapsedSeconds = elapsedSeconds
+        self.vaultID = vaultID
     }
 }

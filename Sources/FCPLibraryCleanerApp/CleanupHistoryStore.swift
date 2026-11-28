@@ -92,6 +92,10 @@ struct CleanupHistoryEntry: Codable, Identifiable, Sendable {
 
     var volumeName: String? = nil
 
+    /// 清理前创建的隔离舱批次（可原位还原）；过期清退后历史仍在、按钮自动消失。
+
+    var vaultID: UUID? = nil
+
 }
 
 
@@ -214,7 +218,9 @@ final class CleanupHistoryStore {
 
             elapsedSeconds: result.elapsedSeconds,
 
-            volumeName: volumeName
+            volumeName: volumeName,
+
+            vaultID: result.vaultID
 
         )
 
@@ -259,6 +265,68 @@ final class CleanupHistoryStore {
     }
 
 
+
+    /// 一键原位还原：隔离舱克隆经指纹核验后按原路径移回。
+
+    func restoreFromVault(_ entry: CleanupHistoryEntry) async -> String {
+
+        guard let vaultID = entry.vaultID else { return String(localized: "该记录没有隔离舱批次") }
+
+        guard !isBusy else { return String(localized: "正在处理其他项目") }
+
+        let libraryURL = entry.libraryURL
+
+        let outcome = await Task.detached(priority: .userInitiated) {
+
+            guard let record = VaultManager.loadRecord(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL)) else {
+
+                return VaultRestoreResult(restored: [], conflicts: [], integrityFailures: [])
+
+            }
+
+            return VaultManager.restoreSnapshot(record)
+
+        }.value
+
+        if outcome.restored.isEmpty {
+
+            if !outcome.conflicts.isEmpty || !outcome.integrityFailures.isEmpty {
+
+                return String(localized: "原位还原未完成：原路径已被占用或内容校验未通过")
+
+            }
+
+            return String(localized: "隔离舱批次已过期清退，无法原位还原")
+
+        }
+
+        return String(format: String(localized: "已原位还原 %@"), FormatHelpers.bytes(entry.freedSize))
+
+    }
+
+
+
+    /// 启动与清理后清退过期隔离舱批次（按各卷舱位 + 家目录舱位）。
+
+    func purgeExpiredVaults(keeping libraryURLs: [URL], retentionDays: Int) {
+
+        guard retentionDays > 0 else { return }
+
+        let interval = TimeInterval(retentionDays) * 86_400
+
+        let roots = [VaultManager.homeVaultRoot()] + libraryURLs.compactMap {
+
+            VaultManager.vaultRoot(for: $0)
+
+        }
+
+        for root in Set(roots) {
+
+            VaultManager.purgeExpiredSnapshots(in: root, olderThan: interval)
+
+        }
+
+    }
 
     func showInTrash(_ entry: CleanupHistoryEntry) {
 
