@@ -305,7 +305,8 @@ struct ScanResultsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(maxWidth: 360)
+                .fixedSize()
+                .tint(AppColor.accent)
                 .accessibilityLabel("资源库内容")
                 Spacer()
             }
@@ -314,7 +315,11 @@ struct ScanResultsView: View {
             .padding(.bottom, 4)
 
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 16) {
+                    if section != .records,
+                       library.lastCleanup != nil || library.cleanupError != nil || library.failedCleanupPlan != nil {
+                        CleanupStatus(library: library, store: store)
+                    }
                     switch section {
                     case .overview:
                         HStack(spacing: 14) {
@@ -341,12 +346,13 @@ struct ScanResultsView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        if let summary = result.externalOriginalMedia, summary.externalSymlinkCount > 0 {
+                            ExternalOriginalMediaHint(summary: summary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         CleanupList(result: result, scannedAt: library.lastScanned)
                     case .records:
                         LibraryHistoryPanel(library: library, store: store)
-                    }
-                    if section != .records {
-                        CleanupStatus(library: library, store: store)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)

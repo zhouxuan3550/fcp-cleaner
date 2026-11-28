@@ -151,6 +151,8 @@ struct LibrarySidebar: View {
 
             .focusable()
 
+            .focusEffectDisabled()
+
             .focused($isListFocused)
 
             .onMoveCommand { direction in

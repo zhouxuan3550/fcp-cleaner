@@ -24,35 +24,17 @@ struct ContentView: View {
 
     var body: some View {
 
-        if #available(macOS 26.0, *) {
-
-            GlassEffectContainer { appContent }
-
-        } else {
-
-            appContent
-
-        }
-
-    }
-
-    private var appContent: some View {
-
         ZStack {
 
-            VStack(spacing: 0) {
+            if #available(macOS 26.0, *) {
 
-                AppHeader(store: store)
+                GlassEffectContainer { appContent }
 
-                MainWorkspace(store: store, isDropTargeted: isDropTargeted, searchFocused: $isSearchFocused)
+            } else {
 
-                    .padding(.horizontal, LayoutMetrics.contentHorizontalPadding)
-
-                    .padding(.bottom, LayoutMetrics.contentBottomPadding)
+                appContent
 
             }
-
-            .frame(minWidth: LayoutMetrics.windowMinWidth, minHeight: LayoutMetrics.windowMinHeight)
 
             if let notice = store.cleanupNotice {
 
@@ -67,27 +49,16 @@ struct ContentView: View {
                     restoreBusy: store.cleanupHistory.isBusy
                 )
 
-                // 批量操作条同住右下角：通知上移到它的正上方垂直堆叠，
+                // 通知独立于 GlassEffectContainer 之外，固定在窗口右上角（顶栏正下方），
+                // 既不会与底层面板产生 Liquid Glass 融合透字，也与底部操作栏完全隔离。
 
-                // 右缘对齐，避免浮层压住操作卡与批量条。
+                .padding(.top, LayoutMetrics.headerTopPadding + LayoutMetrics.headerHeight + LayoutMetrics.headerBottomPadding + 10)
 
-                .padding(.top, LayoutMetrics.noticeEdgeInset)
+                .padding(.trailing, LayoutMetrics.contentHorizontalPadding + 12)
 
-                .padding(.leading, LayoutMetrics.noticeEdgeInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
 
-                .padding(.trailing, store.batchSelectedIDs.isEmpty
-
-                    ? LayoutMetrics.noticeEdgeInset : LayoutMetrics.noticeTrailingWithBatchBar)
-
-                .padding(.bottom, store.batchSelectedIDs.isEmpty
-
-                    ? LayoutMetrics.noticeEdgeInset : LayoutMetrics.noticeBottomWithBatchBar)
-
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-
-                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: store.batchSelectedIDs.isEmpty)
+                .transition(.move(edge: .top).combined(with: .opacity))
 
                 .zIndex(999)
 
@@ -97,11 +68,29 @@ struct ContentView: View {
 
         .frame(minWidth: LayoutMetrics.windowMinWidth, minHeight: LayoutMetrics.windowMinHeight)
 
-        .background(Color.clear.ignoresSafeArea())
-
         .preferredColorScheme(store.appearanceMode.colorScheme)
 
         .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: store.cleanupNotice?.id)
+
+    }
+
+    private var appContent: some View {
+
+        VStack(spacing: 0) {
+
+            AppHeader(store: store)
+
+            MainWorkspace(store: store, isDropTargeted: isDropTargeted, searchFocused: $isSearchFocused)
+
+                .padding(.horizontal, LayoutMetrics.contentHorizontalPadding)
+
+                .padding(.bottom, LayoutMetrics.contentBottomPadding)
+
+        }
+
+        .frame(minWidth: LayoutMetrics.windowMinWidth, minHeight: LayoutMetrics.windowMinHeight)
+
+        .background(Color.clear.ignoresSafeArea())
 
         .onKeyPress(.space) {
 

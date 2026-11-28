@@ -17,7 +17,7 @@ struct LibraryStatusBadge: View {
 
             Circle()
 
-                .fill(library.accessReport?.mounted == false || library.scanError != nil ? AppColor.danger : AppColor.success)
+                .fill(statusDotColor)
 
                 .frame(width: 7, height: 7)
 
@@ -53,6 +53,16 @@ struct LibraryStatusBadge: View {
 
         .clipShape(Capsule())
 
+    }
+
+    private var statusDotColor: Color {
+        if library.accessReport?.mounted == false || library.scanError != nil || library.cleanupError != nil {
+            return AppColor.danger
+        }
+        if library.isQueued || library.isScanning {
+            return AppColor.accent
+        }
+        return AppColor.success
     }
 
 }

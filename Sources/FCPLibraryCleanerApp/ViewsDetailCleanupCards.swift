@@ -365,23 +365,25 @@ struct CleanupActionBar: View {
 
     var body: some View {
 
-        VStack(alignment: .leading, spacing: 6) {
-
         HStack(spacing: 16) {
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
 
-                Text("可清理空间")
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
 
-                    .font(AppFont.small(.medium))
+                    Text("可清理空间")
 
-                    .foregroundStyle(AppColor.secondaryText)
+                        .font(AppFont.small(.medium))
 
-                Text(FormatHelpers.bytes(library.spaceToFree))
+                        .foregroundStyle(AppColor.secondaryText)
 
-                    .font(AppFont.heading(.bold, design: .rounded))
+                    Text(FormatHelpers.bytes(library.spaceToFree))
 
-                    .monospacedDigit()
+                        .font(AppFont.heading(.bold, design: .rounded))
+
+                        .monospacedDigit()
+
+                }
 
                 if library.pendingFreedSize == 0, let estimate = result.reclaimableEstimate {
 
@@ -414,12 +416,6 @@ struct CleanupActionBar: View {
             .disabled(isBelowThreshold || store.isPreflighting || store.isCleaning)
 
             .help(actionHelp)
-
-        }
-
-        if let summary = result.externalOriginalMedia {
-            ExternalOriginalMediaHint(summary: summary)
-        }
 
         }
 
@@ -565,13 +561,21 @@ struct CleanupStatus: View {
 
                 } else if let error = library.cleanupError {
 
-                    Text(error)
+                    HStack(spacing: 8) {
 
-                        .foregroundStyle(AppColor.danger)
+                        Image(systemName: "exclamationmark.triangle.fill")
 
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                            .foregroundStyle(AppColor.danger)
 
-                        .textSelection(.enabled)
+                        Text(error)
+
+                            .foregroundStyle(AppColor.danger)
+
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            .textSelection(.enabled)
+
+                    }
 
                 }
 
@@ -601,11 +605,29 @@ struct CleanupStatus: View {
 
                 .foregroundStyle(AppColor.accent)
 
-            .disabled(store.isPreflighting || store.isCleaning)
+                .disabled(store.isPreflighting || store.isCleaning)
 
             }
 
         }
+
+        .padding(.horizontal, 14)
+
+        .padding(.vertical, 10)
+
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        .background((library.cleanupError != nil && library.lastCleanup == nil) ? AppColor.danger.opacity(0.10) : AppColor.panel)
+
+        .overlay(
+
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+                .stroke((library.cleanupError != nil && library.lastCleanup == nil) ? AppColor.danger.opacity(0.28) : AppColor.border.opacity(0.6), lineWidth: 1)
+
+        )
+
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
     }
 

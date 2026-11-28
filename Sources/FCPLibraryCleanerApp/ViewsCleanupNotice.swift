@@ -74,6 +74,8 @@ struct CleanupNoticeView: View {
 
             }
 
+            Spacer(minLength: 4)
+
             if let entryID = notice.undoHistoryEntryID, let restore {
 
                 Button(String(localized: "原位还原")) {
@@ -118,21 +120,44 @@ struct CleanupNoticeView: View {
 
         .frame(width: LayoutMetrics.noticeWidth, alignment: .leading)
 
-        .compatibleGlassEffect(
+        // 浮层通知压在主面板之上：不得使用 .glassEffect，否则在 macOS 26
+        // GlassEffectContainer 内会与底层面板玻璃融并且近乎全透，导致底层按钮透字。
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(.ultraThickMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(AppColor.panel.opacity(0.94))
+                )
+        }
 
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous),
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-            fallbackColor: AppColor.panel
+        .overlay(
+
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+                .stroke(
+                    notice.errorCount > 0
+                        ? AppColor.danger.opacity(0.45)
+                        : AppColor.border.opacity(0.85),
+                    lineWidth: 1
+                )
 
         )
 
-        .shadow(color: .black.opacity(0.28), radius: 18, y: 8)
+        .shadow(color: .black.opacity(0.45), radius: 22, y: 10)
 
     }
 
     private var summary: String {
 
         if let customSummary = notice.customSummary { return customSummary }
+
+        // 预检拦截或未实际移入废纸篓的失败通知：不显示「移入废纸篓 0 KB · 0 项」噪音行。
+        if notice.errorCount > 0 && notice.cleanedItemCount == 0 && notice.freedSize == 0 {
+            return ""
+        }
 
         var parts = [String(format: String(localized: "移入废纸篓 %@"), String(FormatHelpers.bytes(notice.freedSize))), String(format: String(localized: "%@ 项"), String(notice.cleanedItemCount))]
 
