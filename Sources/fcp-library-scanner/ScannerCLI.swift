@@ -12,6 +12,24 @@ struct FCPLibraryScannerCLI {
 
         let arguments = Array(CommandLine.arguments.dropFirst())
 
+        // v5.0 4.1：子命令路由。无子命令时保持向后兼容（裸路径 = 只读扫描）。
+
+        if arguments.first == "clean" {
+
+            await runClean(Array(arguments.dropFirst()))
+
+            return
+
+        }
+
+        await runScan(arguments)
+
+    }
+
+    // MARK: - 只读扫描（向后兼容）
+
+    static func runScan(_ arguments: [String]) async {
+
         guard let path = arguments.first, !["--help", "-h"].contains(path) else {
 
             print(String(localized: "用法：fcp-library-scanner <资源库.fcpbundle> [--json] [--plan]"))
@@ -63,6 +81,194 @@ struct FCPLibraryScannerCLI {
         } catch {
 
             fputs(String(format: String(localized: "错误：%@\n"), String(error.localizedDescription)), stderr)
+
+            Foundation.exit(1)
+
+        }
+
+    }
+
+    // MARK: - v5.0 4.1 演播室清理子命令
+
+    //
+
+    // 默认 Dry-Run（绝不落盘）；--force 才执行真实清理，且照常走完整预检
+
+    // （FCP 占用检测 + 逐项指纹复核）。--keep-days 跳过最近修改的候选。
+
+    // 退出码：0 成功 / 2 用法错误 / 3 预检失败 / 4 部分失败。
+
+    static func runClean(_ arguments: [String]) async {
+
+        var path: String?
+
+        var force = false
+
+        var keepDays = 0
+
+        var json = false
+
+        var index = 0
+
+        while index < arguments.count {
+
+            switch arguments[index] {
+
+            case "--path":
+
+                index += 1
+
+                path = index < arguments.count ? arguments[index] : nil
+
+            case "--force": force = true
+
+            case "--json": json = true
+
+            case "--keep-days":
+
+                index += 1
+
+                keepDays = Int(arguments[index]) ?? -1
+
+                if keepDays < 0 {
+
+                    fputs("错误：--keep-days 需要非负整数\n", stderr)
+
+                    Foundation.exit(2)
+
+                }
+
+            case "--help", "-h":
+
+                print("用法：fcp-library-scanner clean --path <资源库.fcpbundle> [--keep-days N] [--force] [--json]")
+
+                print("默认 Dry-Run：仅输出计划，绝不落盘。--force 执行真实清理（含完整预检与逐项指纹复核）。")
+
+                Foundation.exit(0)
+
+            default:
+
+                fputs("错误：未知参数 \(arguments[index])\n", stderr)
+
+                Foundation.exit(2)
+
+            }
+
+            index += 1
+
+        }
+
+        guard let path else {
+
+            fputs("错误：clean 需要 --path <资源库.fcpbundle>\n", stderr)
+
+            Foundation.exit(2)
+
+        }
+
+        do {
+
+            let libraryURL = URL(fileURLWithPath: path)
+
+            let result = try await LibraryScanner().scan(libraryURL: libraryURL)
+
+            var plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+
+            // --keep-days：候选目录在 N 天内有修改则跳过（保护进行中工程）。
+
+            if keepDays > 0 {
+
+                let cutoff = Date().addingTimeInterval(-Double(keepDays) * 86_400)
+
+                plan = plan.filtering(keeping: Set(plan.entries.compactMap { entry in
+
+                    let modified = (try? entry.item.url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+
+                    return modified < cutoff ? entry.item.url : nil
+
+                }))
+
+            }
+
+            guard !plan.entries.isEmpty else {
+
+                if json {
+
+                    print("{\"entries\": [], \"status\": \"nothing-to-clean\"}")
+
+                } else {
+
+                    print("没有可清理的候选目录。")
+
+                }
+
+                Foundation.exit(0)
+
+            }
+
+            // 无 --force 一律 Dry-Run。
+
+            if !force {
+
+                if json {
+
+                    let encoder = JSONEncoder()
+
+                    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+
+                    encoder.dateEncodingStrategy = .iso8601
+
+                    print(String(decoding: try encoder.encode(DryRunReport(scan: result, plan: plan)), as: UTF8.self))
+
+                } else {
+
+                    print(HumanReport.render(result, plan: plan))
+
+                    print("Dry-Run：以上为计划。加 --force 执行真实清理。")
+
+                }
+
+                Foundation.exit(0)
+
+            }
+
+            // --force：完整预检（结构校验 + 逐项指纹）后执行。
+
+            let engine = CleanupEngine()  // 默认 init：真实 lsof 占用检测（T-SAFE-04）
+
+            _ = try await engine.preflight(plan: plan, verifyContents: true)
+
+            let outcome = try await engine.execute(plan: plan)
+
+            let jsonSummary = "{\"moved\": \(outcome.movedToTrash.count), \"freedBytes\": \(outcome.freedAllocatedSize), \"errors\": \(outcome.errors.count)}"
+
+            if json {
+
+                print(jsonSummary)
+
+            } else {
+
+                print("移入废纸篓 \(outcome.movedToTrash.count) 项，释放 \(outcome.freedAllocatedSize) 字节，\(outcome.errors.count) 项失败。")
+
+                for error in outcome.errors {
+
+                    fputs("失败：\(error.localizedDescription)\n", stderr)
+
+                }
+
+            }
+
+            Foundation.exit(outcome.errors.isEmpty ? 0 : 4)
+
+        } catch let error as CleanupError {
+
+            fputs("预检失败：\(error.localizedDescription)\n", stderr)
+
+            Foundation.exit(3)
+
+        } catch {
+
+            fputs("错误：\(error.localizedDescription)\n", stderr)
 
             Foundation.exit(1)
 

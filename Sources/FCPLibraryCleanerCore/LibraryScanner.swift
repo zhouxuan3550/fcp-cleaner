@@ -106,6 +106,7 @@ public struct LibraryScanner: Sendable {
         var protectedItems = [ProtectedItem(url: libraryDatabaseURL, reason: .libraryDatabase)]
         var pending: [PendingFingerprint] = []
         var eventNames: [String] = []
+        var eventModifiedDates: [String: Date] = [:]
         let classifier = CacheClassifier()
 
         for (rule, candidateURL) in classifier.confirmedSharedCandidates(inLibrary: libraryURL, fileManager: fileManager) {
@@ -131,6 +132,9 @@ public struct LibraryScanner: Sendable {
 
             if isEventDirectory(child, fileManager: fileManager) {
                 eventNames.append(child.lastPathComponent)
+                if let modified = try? child.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
+                    eventModifiedDates[child.lastPathComponent] = modified
+                }
                 let eventDatabaseURL = child.appendingPathComponent(FCPStructureRules.eventDatabaseName)
                 coreDataSnapshots.append(try coreDataSnapshot(for: eventDatabaseURL, fileManager: fileManager))
                 protectedItems.append(ProtectedItem(
@@ -260,7 +264,8 @@ public struct LibraryScanner: Sendable {
             observedCacheItems: observedCacheItems.sorted { $0.url.path < $1.url.path },
             protectedItems: protectedItems.sorted { $0.url.path < $1.url.path },
             issues: [],
-            changeToken: precomputedToken
+            changeToken: precomputedToken,
+            eventModifiedDates: eventModifiedDates
         )
     }
 
@@ -460,6 +465,7 @@ public struct LibraryScanner: Sendable {
                     .totalFileAllocatedSizeKey,
                     .fileSizeKey,
                     .totalFileSizeKey,
+                    .contentModificationDateKey,
                 ],
                 options: []
             )

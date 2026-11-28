@@ -1263,7 +1263,7 @@ struct EventBreakdownCard: View {
                         Button {
                             store.requestClean(library, selectedEventName: eventName)
                         } label: {
-                            sliceRow(slice, maximum: maxSlice)
+                            sliceRow(slice, maximum: maxSlice, modified: result.eventModifiedDates?[eventName])
                         }
                         .buttonStyle(.plain)
                         .disabled(store.isPreflighting || store.isCleaning || library.spaceToFree < LibraryStore.minimumCleanableSize)
@@ -1287,8 +1287,8 @@ struct EventBreakdownCard: View {
 
     }
 
-    private func sliceRow(_ slice: Slice, maximum: Int64) -> some View {
-        HStack(spacing: 10) {
+    private func sliceRow(_ slice: Slice, maximum: Int64, modified: Date? = nil) -> some View {
+        HStack(spacing: 8) {
             Text(slice.title)
                 .font(AppFont.callout(.medium))
                 .foregroundStyle(AppColor.primaryText)
@@ -1296,6 +1296,16 @@ struct EventBreakdownCard: View {
                 .truncationMode(.tail)
                 .frame(minWidth: 80, idealWidth: 132, maxWidth: 180, alignment: .leading)
                 .help(slice.title)
+            if let modified, Date().timeIntervalSince(modified) < 86_400 {
+                Text("剪辑中")
+                    .font(AppFont.caption(.semibold))
+                    .foregroundStyle(AppColor.warning)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(AppColor.warning.opacity(0.14))
+                    .clipShape(Capsule())
+                    .help("该 Event 目录 24 小时内有修改，渲染缓存可能正在生成——建议保留")
+            }
             GeometryReader { proxy in
                 let fraction = maximum > 0 ? Double(slice.size) / Double(maximum) : 0
                 ZStack(alignment: .leading) {

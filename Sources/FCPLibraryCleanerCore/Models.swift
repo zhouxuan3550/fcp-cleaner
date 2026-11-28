@@ -436,6 +436,10 @@ public struct LibraryScanResult: Codable, Sendable {
 
     public let changeToken: LibraryChangeToken?
 
+    /// Event 目录名 → 最近修改时间（用于“剪辑进行中”徽章；路径级元数据，
+    /// 不解析 FCP 私有模型格式）。旧缓存缺字段按 nil 解码。
+    public var eventModifiedDates: [String: Date]? = nil
+
 
 
     public init(
@@ -456,7 +460,8 @@ public struct LibraryScanResult: Codable, Sendable {
 
         issues: [ScanIssue],
 
-        changeToken: LibraryChangeToken? = nil
+        changeToken: LibraryChangeToken? = nil,
+        eventModifiedDates: [String: Date]? = nil
 
     ) {
 
@@ -477,6 +482,7 @@ public struct LibraryScanResult: Codable, Sendable {
         self.issues = issues
 
         self.changeToken = changeToken
+        self.eventModifiedDates = eventModifiedDates
 
     }
 
