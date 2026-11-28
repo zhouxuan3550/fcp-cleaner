@@ -3,6 +3,18 @@
     <channel>
         <title>FCP Cleaner</title>
         <item>
+            <title>4.5.1</title>
+            <pubDate>Sat, 28 Nov 2026 16:00:30 +0800</pubDate>
+            <sparkle:version>453</sparkle:version>
+            <sparkle:shortVersionString>4.5.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.5.1/FCP-Cleaner-4.5.1-universal.dmg" length="8940407" type="application/octet-stream" sparkle:edSignature="4W3ckLsH08ZikyNET3pEHYZVsSypM2jCJ/lJTg0fMZAG4tO910TQ4wUmlHX0wGfYziNfsntJB4IabzcjOvwbAQ=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.5.1/FCP.Cleaner453-451.delta" sparkle:deltaFrom="451" length="553082" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="/gWigRKXFpMlmiyzvqJfDL7bs+u4Enhg7SYtK8G/EW8ohvAeGYO+caLV8YUC87HU1XkdDOX1V1Giba2c5pgaAw=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v4.5.1/FCP.Cleaner453-431.delta" sparkle:deltaFrom="431" length="1266238" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="+FMwZPtgQrwlcze4WCrMFeJwD3g2G+PJjti+Puv6dFKalbiaqjAvXvZnUt2+ufXqLq+/fX7Y6VROmlD98GPSBw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>4.5.0</title>
             <pubDate>Sat, 28 Nov 2026 15:01:01 +0800</pubDate>
             <sparkle:version>451</sparkle:version>
