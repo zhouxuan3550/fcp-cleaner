@@ -8,8 +8,6 @@ import SwiftUI
 
 import FCPLibraryCleanerCore
 
-
-
 struct MainWorkspace: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,8 +17,6 @@ struct MainWorkspace: View {
     let isDropTargeted: Bool
 
     var searchFocused: FocusState<Bool>.Binding
-
-
 
     var body: some View {
 
@@ -37,8 +33,6 @@ struct MainWorkspace: View {
                 LibrarySidebar(store: store, searchFocused: searchFocused)
 
                     .frame(width: LayoutMetrics.sidebarWidth)
-
-
 
                 ZStack(alignment: .bottomTrailing) {
 
@@ -61,8 +55,6 @@ struct MainWorkspace: View {
                     }
 
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-
 
                     if !store.batchSelectedIDs.isEmpty {
 
@@ -100,8 +92,6 @@ struct MainWorkspace: View {
 
 }
 
-
-
 struct LibrarySidebar: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -111,8 +101,6 @@ struct LibrarySidebar: View {
     @Bindable var store: LibraryStore
 
     var searchFocused: FocusState<Bool>.Binding
-
-
 
     var body: some View {
 
@@ -195,8 +183,6 @@ struct LibrarySidebar: View {
 
             }
 
-
-
             Divider().overlay(AppColor.border)
 
             scanHealthFooter
@@ -214,8 +200,6 @@ struct LibrarySidebar: View {
         )
 
     }
-
-
 
     private var scanHealthFooter: some View {
 
@@ -262,8 +246,6 @@ struct LibrarySidebar: View {
         .padding(.vertical, 8)
 
     }
-
-
 
     private var controls: some View {
 
@@ -349,8 +331,6 @@ struct LibrarySidebar: View {
 
             .clipShape(Capsule())
 
-
-
             HStack(spacing: 6) {
 
                 HStack(spacing: 6) {
@@ -419,8 +399,6 @@ struct LibrarySidebar: View {
 
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-
-
                 Menu {
 
                     ForEach(LibrarySort.allCases) { sort in
@@ -468,8 +446,6 @@ struct LibrarySidebar: View {
                 .fixedSize()
 
                 .help(String(format: String(localized: "排序：%@"), String(store.librarySort.title)))
-
-
 
                 Menu {
 
@@ -519,8 +495,6 @@ struct LibrarySidebar: View {
 
                 .help(store.inactivityFilter.title)
 
-
-
                 if store.libraryFilter == .waiting {
 
                     Button {
@@ -565,8 +539,6 @@ struct LibrarySidebar: View {
 
     }
 
-
-
     private var sections: [SidebarSection] {
 
         let grouped = Dictionary(grouping: store.filteredLibraries, by: \.volumeURL)
@@ -601,16 +573,6 @@ struct LibrarySidebar: View {
 
 }
 
-
-
-
-
-
-
-
-
-
-
 /// v5.0 5.1：批量清理迷你检视卡——多库合并存储构成 + 就地取消个别库。
 struct NoCleanupView: View {
 
@@ -619,8 +581,6 @@ struct NoCleanupView: View {
     @ScaledMetric(relativeTo: .title2) private var emptyIconSize: CGFloat = 36
 
     @ScaledMetric(relativeTo: .title2) private var emptyTitleSize: CGFloat = 19
-
-
 
     var body: some View {
 
@@ -660,8 +620,6 @@ struct NoCleanupView: View {
 
     }
 
-
-
     private var emptyIcon: String {
 
         switch store.libraryFilter {
@@ -678,8 +636,6 @@ struct NoCleanupView: View {
 
     }
 
-
-
     private var emptyTitle: String {
 
         switch store.libraryFilter {
@@ -695,8 +651,6 @@ struct NoCleanupView: View {
         }
 
     }
-
-
 
     private var emptySubtitle: String {
 
@@ -716,8 +670,6 @@ struct NoCleanupView: View {
 
 }
 
-
-
 struct EmptyDropZone: View {
 
     let store: LibraryStore
@@ -727,8 +679,6 @@ struct EmptyDropZone: View {
     @ScaledMetric(relativeTo: .largeTitle) private var dropIconSize: CGFloat = 39
 
     @ScaledMetric(relativeTo: .title2) private var dropTitleSize: CGFloat = 20
-
-
 
     var body: some View {
 

@@ -2,8 +2,6 @@ import Foundation
 
 import FCPLibraryCleanerCore
 
-
-
 @main
 
 struct FCPLibraryScannerCLI {
@@ -59,8 +57,6 @@ struct FCPLibraryScannerCLI {
             return
 
         }
-
-
 
         do {
 
@@ -312,8 +308,6 @@ struct FCPLibraryScannerCLI {
 
 }
 
-
-
 private enum HumanReport {
 
     static func render(_ result: LibraryScanResult, plan: CleanupPlan?) -> String {
@@ -372,8 +366,6 @@ private enum HumanReport {
 
     }
 
-
-
     private static func format(_ bytes: Int64) -> String {
 
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
@@ -381,8 +373,6 @@ private enum HumanReport {
     }
 
 }
-
-
 
 /// 递归取子树最新 mtime；nil = 目录不可读。
 

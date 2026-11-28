@@ -8,8 +8,6 @@ import SwiftUI
 
 import FCPLibraryCleanerCore
 
-
-
 struct SingleCleanConfirmationSheet: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,15 +36,11 @@ struct SingleCleanConfirmationSheet: View {
 
     }
 
-
-
     private var includedURLs: Set<URL> {
 
         Set(confirmation.plan.entries.map(\.item.url)).subtracting(excluded)
 
     }
-
-
 
     /// 勾选裁剪后的实际执行计划；每一条仍走完整预检与指纹复核。
 
@@ -59,8 +53,6 @@ struct SingleCleanConfirmationSheet: View {
         confirmation.plan.filtering(keeping: includedURLs)
 
     }
-
-
 
     var body: some View {
 
@@ -98,15 +90,11 @@ struct SingleCleanConfirmationSheet: View {
 
             }
 
-
-
             Text("可按 Event 或共享目录取消勾选；确认后仅清理所选条目，全部仍逐项复核指纹")
 
                 .font(AppFont.caption(.medium))
 
                 .foregroundStyle(AppColor.tertiaryText)
-
-
 
             ScrollView {
 
@@ -187,7 +175,6 @@ struct SingleCleanConfirmationSheet: View {
                                         .font(AppFont.callout(design: .monospaced))
 
                                         .foregroundStyle(AppColor.secondaryText)
-
 
                                 }
 
@@ -273,11 +260,7 @@ struct SingleCleanConfirmationSheet: View {
 
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-
-
             SecurityPreflightFlowView()
-
-
 
             HStack(spacing: 10) {
 
@@ -325,8 +308,6 @@ struct SingleCleanConfirmationSheet: View {
 
     }
 
-
-
     /// 条目级勾选框：默认全选（实心），取消后变空心灰。
 
     private func entryCheckbox(_ url: URL) -> some View {
@@ -352,8 +333,6 @@ struct SingleCleanConfirmationSheet: View {
         .accessibilityLabel(isExcluded ? String(localized: "重新包含此项") : String(localized: "跳过此项"))
 
     }
-
-
 
     /// 类别级勾选：全选实心、全不选空心、部分选中半选；点击在"全选本类"与"全不选本类"间切换。
 
@@ -397,8 +376,6 @@ struct SingleCleanConfirmationSheet: View {
 
             .accessibilityLabel(allIncluded ? String(format: String(localized: "取消选择全部%@"), String(group.category.chineseName)) : String(format: String(localized: "选择全部%@"), String(group.category.chineseName)))
 
-
-
             Image(systemName: group.category.iconName)
 
                 .font(AppFont.callout(.semibold))
@@ -437,8 +414,6 @@ struct SingleCleanConfirmationSheet: View {
 
 }
 
-
-
 struct BatchCleanConfirmationSheet: View {
 
     let confirmation: BatchCleanConfirmation
@@ -448,8 +423,6 @@ struct BatchCleanConfirmationSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var expandedLibraryIDs: Set<UUID> = []
-
-
 
     var body: some View {
 
@@ -498,8 +471,6 @@ struct BatchCleanConfirmationSheet: View {
                 }
 
             }
-
-
 
             ScrollView {
 
@@ -619,11 +590,7 @@ struct BatchCleanConfirmationSheet: View {
 
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-
-
             SecurityPreflightFlowView()
-
-
 
             HStack(spacing: 10) {
 
@@ -659,8 +626,6 @@ struct BatchCleanConfirmationSheet: View {
 
 }
 
-
-
 struct CleanupSummarySheet: View {
 
     let summary: CleanupSummary
@@ -668,8 +633,6 @@ struct CleanupSummarySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @ScaledMetric(relativeTo: .title2) private var summaryIconSize: CGFloat = 23
-
-
 
     var body: some View {
 
@@ -698,8 +661,6 @@ struct CleanupSummarySheet: View {
                 }
 
             }
-
-
 
             ScrollView {
 
@@ -759,8 +720,6 @@ struct CleanupSummarySheet: View {
 
             .frame(maxHeight: 280)
 
-
-
             Button("完成") { dismiss() }
 
                 .buttonStyle(HeaderButtonStyle(emphasized: true))
@@ -776,12 +735,4 @@ struct CleanupSummarySheet: View {
     }
 
 }
-
-
-
-
-
-
-
-
 

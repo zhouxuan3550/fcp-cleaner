@@ -6,8 +6,6 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 // MARK: - 发现：Spotlight / 工作目录 / 手动添加与候选校验
 
 extension LibraryStore {
@@ -29,8 +27,6 @@ extension LibraryStore {
             NotificationCenter.default.removeObserver(self, name: .NSMetadataQueryDidUpdate, object: metadataQuery)
 
         }
-
-
 
         discoveryError = nil
 
@@ -116,8 +112,6 @@ extension LibraryStore {
 
         }
 
-
-
         let query = NSMetadataQuery()
 
         query.searchScopes = [NSMetadataQueryLocalComputerScope]
@@ -170,8 +164,6 @@ extension LibraryStore {
 
     }
 
-
-
     @objc private func metadataQueryDidFinish(_ notification: Notification) {
 
         ingestMetadataResults()
@@ -180,15 +172,11 @@ extension LibraryStore {
 
     }
 
-
-
     @objc private func metadataQueryDidUpdate(_ notification: Notification) {
 
         ingestMetadataResults()
 
     }
-
-
 
     private func ingestMetadataResults() {
 
@@ -209,8 +197,6 @@ extension LibraryStore {
         query.enableUpdates()
 
     }
-
-
 
     func openLibraryPanel() {
 
@@ -240,8 +226,6 @@ extension LibraryStore {
 
     }
 
-
-
     func openWorkDirectoryPanel() {
 
         let panel = NSOpenPanel()
@@ -268,8 +252,6 @@ extension LibraryStore {
 
     }
 
-
-
     func addWorkDirectories(_ urls: [URL]) {
 
         let existing = Set(workDirectories)
@@ -285,8 +267,6 @@ extension LibraryStore {
         discoverLibraries()
 
     }
-
-
 
     func removeWorkDirectory(_ url: URL) {
 
@@ -306,15 +286,11 @@ extension LibraryStore {
 
     }
 
-
-
     func add(libraryURLs: [URL]) {
 
         merge(libraryURLs: libraryURLs, selectNewest: true, source: .manualAdd)
 
     }
-
-
 
     private func merge(libraryURLs: [URL], selectNewest: Bool, source: DiscoverySource) {
 
@@ -358,8 +334,6 @@ extension LibraryStore {
 
     }
 
-
-
     /// internal 以便 App 测试直接验证发现层忽略闸门。
 
     nonisolated static func validateCandidates(
@@ -387,8 +361,6 @@ extension LibraryStore {
         ).map(\.url)
 
     }
-
-
 
     /// 校验 + 建档元数据一次取齐。卷信息查询与数据库 stat 都是文件系统调用，
 
@@ -468,8 +440,6 @@ extension LibraryStore {
 
     }
 
-
-
     nonisolated private static func prefetchRecordMetadata(
 
         for url: URL
@@ -489,8 +459,6 @@ extension LibraryStore {
         return (volumeURL, values?.volumeName ?? volumeURL.lastPathComponent, values?.volumeUUIDString, lastActivity)
 
     }
-
-
 
     @MainActor
 
@@ -532,8 +500,6 @@ extension LibraryStore {
 
         }
 
-
-
         libraries.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
 
         if selectedID == nil { selectedID = libraries.first?.id }
@@ -543,8 +509,6 @@ extension LibraryStore {
         if !newRecords.isEmpty { saveRecents() }
 
     }
-
-
 
     nonisolated static func findLibraries(
 
@@ -561,8 +525,6 @@ extension LibraryStore {
         var orphanCandidates = OrphanCacheDiscovery()
 
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey]
-
-
 
         for root in roots {
 
@@ -614,8 +576,6 @@ extension LibraryStore {
 
             }
 
-
-
             var found: [URL] = []
 
             for case let url as URL in enumerator {
@@ -652,8 +612,6 @@ extension LibraryStore {
 
     }
 
-
-
     nonisolated private static func isLibraryDirectory(_ url: URL, fileManager: FileManager) -> Bool {
 
         guard url.pathExtension.lowercased() == "fcpbundle",
@@ -667,8 +625,6 @@ extension LibraryStore {
         return values.isDirectory == true && values.isSymbolicLink != true
 
     }
-
-
 
     nonisolated private static func allowsSpotlightDiscovery(_ libraryURL: URL) -> Bool {
 
@@ -691,8 +647,6 @@ extension LibraryStore {
         )
 
     }
-
-
 
     /// Cheap structural validation before a candidate earns a scan slot.
 

@@ -8,13 +8,9 @@ import SwiftUI
 
 import FCPLibraryCleanerCore
 
-
-
 struct AppSettings: View {
 
     @Bindable var store: LibraryStore
-
-
 
     var body: some View {
 
@@ -23,8 +19,6 @@ struct AppSettings: View {
             Text("设置")
 
                 .font(AppFont.title(.semibold, design: .rounded))
-
-
 
             sectionHeader(String(localized: "扫描"))
 
@@ -41,8 +35,6 @@ struct AppSettings: View {
                     .buttonStyle(.borderless)
 
             }
-
-
 
             if store.workDirectories.isEmpty {
 
@@ -128,8 +120,6 @@ struct AppSettings: View {
 
             }
 
-
-
             if !store.possibleOrphanCaches.isEmpty {
 
                 DisclosureGroup(String(format: String(localized: "疑似孤立缓存（%@）"), String(store.possibleOrphanCaches.count))) {
@@ -182,8 +172,6 @@ struct AppSettings: View {
 
             }
 
-
-
             if !store.ignoredLibraryDirectories.isEmpty {
 
                 sectionHeader(String(localized: "已忽略目录（自动发现不再扫描）"))
@@ -230,8 +218,6 @@ struct AppSettings: View {
 
             }
 
-
-
             Picker("定时检查", selection: $store.scheduledCheckFrequency) {
 
                 ForEach(ScheduledCheckFrequency.allCases) { frequency in
@@ -253,8 +239,6 @@ struct AppSettings: View {
             Stepper(String(format: String(localized: "磁盘预警：%@ GB"), String(store.lowSpaceWarningGB)), value: $store.lowSpaceWarningGB, in: 10...500, step: 10)
 
                 .font(AppFont.callout(.medium))
-
-
 
             Divider()
 
@@ -289,8 +273,6 @@ struct AppSettings: View {
 
                 .fixedSize(horizontal: false, vertical: true)
 
-
-
             Divider()
 
             sectionHeader(String(localized: "通知与外观"))
@@ -310,8 +292,6 @@ struct AppSettings: View {
             }
 
             .pickerStyle(.segmented)
-
-
 
             Divider()
 
@@ -343,8 +323,6 @@ struct AppSettings: View {
 
     }
 
-
-
     private func workDirectoryStatusText(_ status: WorkDirectoryStatus) -> String {
 
         if status.failed { return String(localized: "无法访问（检查磁盘连接与权限）") }
@@ -356,8 +334,6 @@ struct AppSettings: View {
         return String(format: String(localized: "发现 %@ 个资源库 · %@"), String(status.discoveredCount), String(time))
 
     }
-
-
 
     private func sectionHeader(_ title: String) -> some View {
 
@@ -372,6 +348,4 @@ struct AppSettings: View {
     }
 
 }
-
-
 

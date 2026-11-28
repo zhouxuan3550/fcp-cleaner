@@ -22,3 +22,4 @@ VolumeScanProfile.swift: 按设备特征确定扫描额度。
 VolumeTraversalScheduler.swift: 按卷共享目录遍历并发预算。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
+- `VaultManager.swift` - APFS clonefile 隔离舱：批次克隆/原位还原/过期清退（同卷限定）。

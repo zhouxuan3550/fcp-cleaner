@@ -14,8 +14,6 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 enum DiscoverySource: String, Codable, Sendable {
 
     case manualAdd
@@ -23,8 +21,6 @@ enum DiscoverySource: String, Codable, Sendable {
     case workDirectory
 
     case spotlightSearch
-
-
 
     /// Sidebar-row suffix; manually added libraries stay unlabeled.
 
@@ -43,8 +39,6 @@ enum DiscoverySource: String, Codable, Sendable {
     }
 
 }
-
-
 
 @Observable @MainActor
 
@@ -124,8 +118,6 @@ final class LibraryRecord: Identifiable {
 
     @ObservationIgnored var eventRefreshPending = false
 
-
-
     init(url: URL, restored: RestoredLibrary? = nil, discoveredVia source: DiscoverySource? = nil, prefetched: ValidatedLibraryCandidate? = nil) {
 
         self.url = url
@@ -166,8 +158,6 @@ final class LibraryRecord: Identifiable {
 
     }
 
-
-
     /// 纯 stat 调用，无隔离状态；扫描收尾路径会从后台线程调用。
 
     nonisolated static func activityDate(for libraryURL: URL) -> Date? {
@@ -177,8 +167,6 @@ final class LibraryRecord: Identifiable {
         return (try? FileManager.default.attributesOfItem(atPath: database.path)[.modificationDate]) as? Date
 
     }
-
-
 
     var displayName: String { url.deletingPathExtension().lastPathComponent }
 
@@ -192,8 +180,6 @@ final class LibraryRecord: Identifiable {
 
     }
 
-
-
     func acceptLiveCacheChange(watchID: UUID) -> Bool {
 
         guard eventWatchID == watchID else { return false }
@@ -205,8 +191,6 @@ final class LibraryRecord: Identifiable {
         return true
 
     }
-
-
 
     var spaceToFree: Int64 {
 
@@ -222,8 +206,6 @@ final class LibraryRecord: Identifiable {
 
 }
 
-
-
 enum LibraryFilter: String, CaseIterable, Identifiable {
 
     case waiting
@@ -234,11 +216,7 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
 
     case ignored
 
-
-
     var id: Self { self }
-
-
 
     var title: String {
 
@@ -258,8 +236,6 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
 
 }
 
-
-
 enum InactivityFilter: Int, CaseIterable, Identifiable {
 
     case all = 0
@@ -270,15 +246,11 @@ enum InactivityFilter: Int, CaseIterable, Identifiable {
 
     case days180 = 180
 
-
-
     var id: Self { self }
 
     var title: String { self == .all ? String(localized: "全部时间") : String(format: String(localized: "%@ 天未使用"), String(rawValue)) }
 
 }
-
-
 
 enum LibrarySort: String, CaseIterable, Identifiable {
 
@@ -288,11 +260,7 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 
     case recentActivity
 
-
-
     var id: Self { self }
-
-
 
     var title: String {
 
@@ -310,8 +278,6 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 
 }
 
-
-
 enum AppearanceMode: Int, CaseIterable, Identifiable {
 
     case system = 0
@@ -320,11 +286,7 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
 
     case light = 2
 
-
-
     var id: Self { self }
-
-
 
     var title: String {
 
@@ -340,8 +302,6 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
 
     }
 
-
-
     var colorScheme: ColorScheme? {
 
         switch self {
@@ -355,8 +315,6 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
         }
 
     }
-
-
 
     var nsAppearance: NSAppearance? {
 
@@ -372,8 +330,6 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
 
     }
 
-
-
     @MainActor
 
     func applyToApplication() {
@@ -384,8 +340,6 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
 
 }
 
-
-
 @Observable @MainActor
 
 final class LibraryStore: NSObject {
@@ -393,8 +347,6 @@ final class LibraryStore: NSObject {
     static let shared = LibraryStore()
 
     nonisolated static let minimumCleanableSize: Int64 = 200 * 1_024 * 1_024
-
-
 
     var libraries: [LibraryRecord] = []
 
@@ -638,8 +590,6 @@ final class LibraryStore: NSObject {
 
     var isExportingDiagnostics: Bool { isExportingDiagnosticsInternal }
 
-
-
     /// 单例入口是 shared；internal init 供测试构造隔离实例
 
     /// （@testable 下可见），避免测试并发修改共享状态。
@@ -680,8 +630,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     var selectedLibrary: LibraryRecord? {
 
         if let selectedID,
@@ -695,8 +643,6 @@ final class LibraryStore: NSObject {
         return filteredLibraries.first
 
     }
-
-
 
     var waitingLibraries: [LibraryRecord] {
 
@@ -712,15 +658,11 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     var scanningLibraries: [LibraryRecord] {
 
         libraries.filter { $0.isScanning || $0.isQueued }
 
     }
-
-
 
     /// 还有排队或运行中的扫描（定时检查与 Shortcuts 意图据此等待静默）。
 
@@ -729,8 +671,6 @@ final class LibraryStore: NSObject {
         scanQueue.isPending
 
     }
-
-
 
     var skippedLibraries: [LibraryRecord] {
 
@@ -746,8 +686,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     var ignoredLibraries: [LibraryRecord] {
 
         libraries.filter { record in
@@ -757,8 +695,6 @@ final class LibraryStore: NSObject {
         }
 
     }
-
-
 
     var filteredLibraries: [LibraryRecord] {
 
@@ -808,8 +744,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     var batchCleanableLibraries: [LibraryRecord] {
 
         filteredLibraries.filter {
@@ -819,8 +753,6 @@ final class LibraryStore: NSObject {
         }
 
     }
-
-
 
     var countsByFilter: [LibraryFilter: Int] {
 
@@ -864,15 +796,11 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     func count(for filter: LibraryFilter) -> Int {
 
         countsByFilter[filter] ?? 0
 
     }
-
-
 
     func setInactivityFilter(_ filter: InactivityFilter) {
 
@@ -883,8 +811,6 @@ final class LibraryStore: NSObject {
         selectedID = filteredLibraries.first?.id
 
     }
-
-
 
     func setFilter(_ filter: LibraryFilter) {
 
@@ -897,8 +823,6 @@ final class LibraryStore: NSObject {
         showsDashboard = false
 
     }
-
-
 
     func selectVolume(_ volumeURL: URL) {
 
@@ -913,8 +837,6 @@ final class LibraryStore: NSObject {
         drainScanQueue()
 
     }
-
-
 
     func select(_ record: LibraryRecord) {
 
@@ -953,8 +875,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     var areAllCleanableLibrariesSelected: Bool {
 
         let cleanableIDs = Set(batchCleanableLibraries.map(\.id))
@@ -962,8 +882,6 @@ final class LibraryStore: NSObject {
         return !cleanableIDs.isEmpty && cleanableIDs.isSubset(of: batchSelectedIDs)
 
     }
-
-
 
     var selectedBatchSpace: Int64 {
 
@@ -974,8 +892,6 @@ final class LibraryStore: NSObject {
             .reduce(0) { $0 + $1.spaceToFree }
 
     }
-
-
 
     func toggleBatchSelection(_ record: LibraryRecord) {
 
@@ -997,8 +913,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     func toggleSelectAllCleanableLibraries() {
 
         let cleanableIDs = Set(batchCleanableLibraries.map(\.id))
@@ -1014,8 +928,6 @@ final class LibraryStore: NSObject {
         }
 
     }
-
-
 
     func beginAutomaticDiscovery() {
 
@@ -1046,8 +958,6 @@ final class LibraryStore: NSObject {
 
         scheduleSnoozeExpiryRefresh()
 
-
-
         for library in libraries where library.scanResult == nil && !library.isScanning && !isLibraryIgnored(library) {
 
             scan(library, force: false)
@@ -1058,8 +968,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     /// 按筛选档缓存的截止时刻：Calendar.date(byAdding:) 单次微秒级，但
 
     /// filteredLibraries/countsByFilter 每次渲染都会对全部记录各调一次，
@@ -1067,8 +975,6 @@ final class LibraryStore: NSObject {
     /// 截止值在渲染帧内不变，缓存后整轮只剩一次日历运算。
 
     @ObservationIgnored private var inactivityCutoffCache: (filter: InactivityFilter, cutoff: Date)?
-
-
 
     private func inactivityCutoff() -> Date? {
 
@@ -1094,8 +1000,6 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
     private func matchesInactivity(_ record: LibraryRecord) -> Bool {
 
         guard let cutoff = inactivityCutoff() else { return true }
@@ -1105,8 +1009,6 @@ final class LibraryStore: NSObject {
         return lastActivity <= cutoff
 
     }
-
-
 
     private func filter(for record: LibraryRecord) -> LibraryFilter {
 
@@ -1118,11 +1020,7 @@ final class LibraryStore: NSObject {
 
     }
 
-
-
 }
-
-
 
 /// 后台发现流程取齐的建档元数据；已入库 URL 的字段为 nil（复用现有记录，不再探测）。
 
@@ -1139,8 +1037,6 @@ struct ValidatedLibraryCandidate: Sendable {
     var lastActivity: Date? = nil
 
 }
-
-
 
 struct CleanupNotice: Identifiable {
 
@@ -1162,8 +1058,6 @@ struct CleanupNotice: Identifiable {
 
 }
 
-
-
 struct ScanHealthSummary: Sendable {
 
     let total: Int
@@ -1178,8 +1072,6 @@ struct ScanHealthSummary: Sendable {
 
 }
 
-
-
 struct WorkDirectoryStatus: Sendable {
 
     let discoveredCount: Int
@@ -1189,8 +1081,6 @@ struct WorkDirectoryStatus: Sendable {
     let updatedAt: Date
 
 }
-
-
 
 struct DiskSpaceWarning: Identifiable {
 
@@ -1205,8 +1095,6 @@ struct DiskSpaceWarning: Identifiable {
     let cleanableSize: Int64
 
 }
-
-
 
 struct VolumeAccessReport: Identifiable {
 
@@ -1224,8 +1112,6 @@ struct VolumeAccessReport: Identifiable {
 
 }
 
-
-
 @MainActor
 
 final class CleanConfirmation: Identifiable {
@@ -1239,8 +1125,6 @@ final class CleanConfirmation: Identifiable {
     let isRetry: Bool
 
     let initiallyIncludedURLs: Set<URL>?
-
-
 
     init(record: LibraryRecord, plan: CleanupPlan, isRetry: Bool = false, initiallyIncludedURLs: Set<URL>? = nil) {
 
@@ -1256,8 +1140,6 @@ final class CleanConfirmation: Identifiable {
 
 }
 
-
-
 @MainActor
 
 struct BatchCleanupEntry {
@@ -1268,8 +1150,6 @@ struct BatchCleanupEntry {
 
 }
 
-
-
 @MainActor
 
 final class BatchCleanConfirmation: Identifiable {
@@ -1278,15 +1158,11 @@ final class BatchCleanConfirmation: Identifiable {
 
     let entries: [BatchCleanupEntry]
 
-
-
     init(entries: [BatchCleanupEntry]) {
 
         self.entries = entries
 
     }
-
-
 
     var totalSpaceToFree: Int64 {
 

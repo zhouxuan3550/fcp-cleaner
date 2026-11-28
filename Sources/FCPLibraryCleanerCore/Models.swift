@@ -1,7 +1,5 @@
 import Foundation
 
-
-
 public enum CacheCategory: String, CaseIterable, Codable, Sendable {
 
     case renderFiles
@@ -22,11 +20,7 @@ public enum CacheCategory: String, CaseIterable, Codable, Sendable {
 
     case otherCache
 
-
-
     public static let cleanableCases: [CacheCategory] = [.renderFiles, .proxyMedia, .optimizedMedia]
-
-
 
     public var displayName: String {
 
@@ -56,8 +50,6 @@ public enum CacheCategory: String, CaseIterable, Codable, Sendable {
 
 }
 
-
-
 public enum DetectionConfidence: String, Codable, Sendable {
 
     case confirmed
@@ -68,8 +60,6 @@ public enum DetectionConfidence: String, Codable, Sendable {
 
 }
 
-
-
 public enum CacheStorage: String, Codable, Sendable {
 
     case library
@@ -77,8 +67,6 @@ public enum CacheStorage: String, Codable, Sendable {
     case external
 
 }
-
-
 
 public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
 
@@ -100,11 +88,7 @@ public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
 
     public let reclaimableEstimate: ReclaimableSpaceEstimate?
 
-
-
     public var id: URL { url }
-
-
 
     public init(
 
@@ -150,8 +134,6 @@ public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
 
 }
 
-
-
 public enum ProtectionReason: String, Codable, Sendable {
 
     case libraryDatabase
@@ -166,19 +148,13 @@ public enum ProtectionReason: String, Codable, Sendable {
 
 }
 
-
-
 public struct ProtectedItem: Codable, Hashable, Sendable, Identifiable {
 
     public let url: URL
 
     public let reason: ProtectionReason
 
-
-
     public var id: URL { url }
-
-
 
     public init(url: URL, reason: ProtectionReason) {
 
@@ -190,15 +166,11 @@ public struct ProtectedItem: Codable, Hashable, Sendable, Identifiable {
 
 }
 
-
-
 public enum ObservedCacheCategory: String, Codable, Sendable {
 
     case analysisFiles
 
 }
-
-
 
 /// A recognized generated-data location that remains excluded from every cleanup plan.
 
@@ -216,11 +188,7 @@ public struct ObservedCacheItem: Codable, Hashable, Sendable, Identifiable {
 
     public let ruleID: String
 
-
-
     public var id: URL { url }
-
-
 
     public init(
 
@@ -254,19 +222,13 @@ public struct ObservedCacheItem: Codable, Hashable, Sendable, Identifiable {
 
 }
 
-
-
 public struct ScanIssue: Codable, Hashable, Sendable, Identifiable {
 
     public let url: URL
 
     public let message: String
 
-
-
     public var id: String { "\(url.path):\(message)" }
-
-
 
     public init(url: URL, message: String) {
 
@@ -278,8 +240,6 @@ public struct ScanIssue: Codable, Hashable, Sendable, Identifiable {
 
 }
 
-
-
 public struct ScanProgress: Sendable, Equatable {
 
     public let files: Int
@@ -287,8 +247,6 @@ public struct ScanProgress: Sendable, Equatable {
     public let directories: Int
 
     public let allocatedBytes: Int64
-
-
 
     public init(files: Int, directories: Int, allocatedBytes: Int64) {
 
@@ -302,8 +260,6 @@ public struct ScanProgress: Sendable, Equatable {
 
 }
 
-
-
 /// Display-only totals collected from directories whose fingerprints completed.
 
 public struct ScanPartialResults: Sendable, Equatable {
@@ -313,8 +269,6 @@ public struct ScanPartialResults: Sendable, Equatable {
     public let totalDirectories: Int
 
     public let allocatedByCategory: [CacheCategory: Int64]
-
-
 
     public init(completedDirectories: Int, totalDirectories: Int, allocatedByCategory: [CacheCategory: Int64]) {
 
@@ -328,8 +282,6 @@ public struct ScanPartialResults: Sendable, Equatable {
 
 }
 
-
-
 /// Snapshot of FCP core data captured during a completed scan.
 
 public struct CoreDataSnapshot: Codable, Hashable, Sendable, Identifiable {
@@ -340,11 +292,7 @@ public struct CoreDataSnapshot: Codable, Hashable, Sendable, Identifiable {
 
     public let modificationTime: TimeInterval
 
-
-
     public var id: URL { url }
-
-
 
     public init(url: URL, size: Int64, modificationTime: TimeInterval) {
 
@@ -358,19 +306,13 @@ public struct CoreDataSnapshot: Codable, Hashable, Sendable, Identifiable {
 
 }
 
-
-
 public struct DirectoryChangeSnapshot: Codable, Hashable, Sendable, Identifiable {
 
     public let url: URL
 
     public let fingerprint: FileFingerprint
 
-
-
     public var id: URL { url }
-
-
 
     public init(url: URL, fingerprint: FileFingerprint) {
 
@@ -381,8 +323,6 @@ public struct DirectoryChangeSnapshot: Codable, Hashable, Sendable, Identifiable
     }
 
 }
-
-
 
 /// A lightweight validation token for reusing a completed scan. It intentionally tracks only
 
@@ -395,8 +335,6 @@ public struct LibraryChangeToken: Codable, Hashable, Sendable {
     public let coreDataSnapshots: [CoreDataSnapshot]
 
     public let generatedDirectories: [DirectoryChangeSnapshot]
-
-
 
     public init(
 
@@ -413,8 +351,6 @@ public struct LibraryChangeToken: Codable, Hashable, Sendable {
     }
 
 }
-
-
 
 public struct LibraryScanResult: Codable, Sendable {
 
@@ -439,8 +375,6 @@ public struct LibraryScanResult: Codable, Sendable {
     /// Event 目录名 → 最近修改时间（用于“剪辑进行中”徽章；路径级元数据，
     /// 不解析 FCP 私有模型格式）。旧缓存缺字段按 nil 解码。
     public var eventModifiedDates: [String: Date]? = nil
-
-
 
     public init(
 
@@ -486,8 +420,6 @@ public struct LibraryScanResult: Codable, Sendable {
 
     }
 
-
-
     public var confirmedCleanableSize: Int64 {
 
         cacheItems
@@ -497,8 +429,6 @@ public struct LibraryScanResult: Codable, Sendable {
             .reduce(0) { $0 + $1.allocatedSize }
 
     }
-
-
 
     /// A range for permanently deleting all confirmed cache items, when every
 
@@ -534,8 +464,6 @@ public struct LibraryScanResult: Codable, Sendable {
 
     }
 
-
-
     public var externalCleanableSize: Int64 {
 
         cacheItems
@@ -547,8 +475,6 @@ public struct LibraryScanResult: Codable, Sendable {
     }
 
 }
-
-
 
 public enum CleanupError: Error, LocalizedError, Sendable {
 
@@ -569,8 +495,6 @@ public enum CleanupError: Error, LocalizedError, Sendable {
     case scanIncomplete(URL)
 
     case trashFailed(URL, String)
-
-
 
     public var errorDescription: String? {
 

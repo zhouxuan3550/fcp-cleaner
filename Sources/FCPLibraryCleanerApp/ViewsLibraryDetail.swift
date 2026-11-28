@@ -10,8 +10,6 @@ import SwiftUI
 
 import FCPLibraryCleanerCore
 
-
-
 struct LibraryPanel: View {
 
     @Bindable var library: LibraryRecord
@@ -19,8 +17,6 @@ struct LibraryPanel: View {
     let store: LibraryStore
 
     @ScaledMetric(relativeTo: .body) private var headerIconSize: CGFloat = 20
-
-
 
     var body: some View {
 
@@ -39,8 +35,6 @@ struct LibraryPanel: View {
                     .background(AppColor.control)
 
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-
 
                 VStack(alignment: .leading, spacing: 3) {
 
@@ -110,8 +104,6 @@ struct LibraryPanel: View {
 
                 }
 
-
-
                 Menu {
 
                     Button {
@@ -144,11 +136,7 @@ struct LibraryPanel: View {
 
                     .disabled(library.isScanning || library.isQueued)
 
-
-
                     Divider()
-
-
 
                     if store.isLibraryIgnored(library) {
 
@@ -166,11 +154,7 @@ struct LibraryPanel: View {
 
                     }
 
-
-
                     Divider()
-
-
 
                     Button {
 
@@ -198,11 +182,7 @@ struct LibraryPanel: View {
 
                     }
 
-
-
                     Divider()
-
-
 
                     Button("在 Finder 中显示") {
 
@@ -218,11 +198,7 @@ struct LibraryPanel: View {
 
                     }
 
-
-
                     Divider()
-
-
 
                     Button("从列表移除", role: .destructive) { store.remove([library]) }
 
@@ -256,11 +232,7 @@ struct LibraryPanel: View {
 
             .padding(.vertical, 19)
 
-
-
             Divider().overlay(AppColor.border)
-
-
 
             Group {
 
@@ -299,18 +271,6 @@ struct LibraryPanel: View {
     }
 
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 struct ScanResultsView: View {
 
@@ -401,29 +361,15 @@ struct ScanResultsView: View {
 
 }
 
-
-
 /// 库体积历史曲线（数据来自 LibrarySizeTrend 的每日扫描采样，最多 90 天）。
 
 /// 采样不足两条时整体隐藏——没有趋势就不画趋势。
-
-
-
-
-
-
 
 /// 按 Event 拆分的缓存分布：数据与确认弹窗的 Event 勾选完全同源，
 
 /// 让用户在确认前就知道每个 Event 各占多少。
 
-
-
 /// 「为什么可清理」透明化：每个类目可展开为逐目录明细——
 
 /// 实际路径、命中的规则 ID、置信度与体积，全部来自扫描缓存的原始数据。
-
-
-
-
 

@@ -4,8 +4,6 @@ import FCPLibraryCleanerCore
 
 import Darwin
 
-
-
 struct TrashPurgeOutcome: Sendable {
 
     let removed: Set<CleanupHistoryFile>
@@ -24,8 +22,6 @@ struct TrashPurgeOutcome: Sendable {
 
 }
 
-
-
 enum TrashPurgeService {
 
     static func purge(_ items: [CleanupHistoryFile]) -> TrashPurgeOutcome {
@@ -39,8 +35,6 @@ enum TrashPurgeService {
         }, journalURL: TrashPurgeJournal.defaultURL)
 
     }
-
-
 
     /// The injectable root permits testing against disposable fixtures without
 
@@ -191,8 +185,6 @@ enum TrashPurgeService {
                                  availableSpaceChange: measured ? availableDelta : nil)
 
     }
-
-
 
     private static func availableCapacity(at root: URL) -> Int64? {
 

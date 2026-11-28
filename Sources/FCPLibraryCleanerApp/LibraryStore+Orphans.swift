@@ -6,15 +6,11 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 // MARK: - 忽略/稍后、孤儿缓存清理、健康摘要、诊断导出与存档
 
 extension LibraryStore {
 
     // MARK: 忽略与稍后（仅作用于发现/列表分层，绝不进入清理链路）
-
-
 
     private func ignoredDirectoryPrefixes() -> [String] {
 
@@ -38,8 +34,6 @@ extension LibraryStore {
 
     }
 
-
-
     func isLibraryIgnored(_ record: LibraryRecord) -> Bool {
 
         if LibraryIgnoreRules.isSnoozed(until: record.ignoredUntil) { return true }
@@ -51,8 +45,6 @@ extension LibraryStore {
         return ignoredDirectoryPrefixes().contains { path.hasPrefix($0) }
 
     }
-
-
 
     /// 行操作「7 天内不再提醒」：到期后自动回到原分层。
 
@@ -67,8 +59,6 @@ extension LibraryStore {
         scheduleSnoozeExpiryRefresh()
 
     }
-
-
 
     func resumeLibrary(_ record: LibraryRecord) {
 
@@ -96,8 +86,6 @@ extension LibraryStore {
 
     }
 
-
-
     func ignoreDirectory(_ url: URL) {
 
         let path = url.standardizedFileURL.path
@@ -112,8 +100,6 @@ extension LibraryStore {
 
     }
 
-
-
     func resumeDirectory(_ path: String) {
 
         ignoredLibraryDirectories.removeAll { $0 == path }
@@ -123,8 +109,6 @@ extension LibraryStore {
         saveRecents()
 
     }
-
-
 
     func scheduleSnoozeExpiryRefresh() {
 
@@ -164,8 +148,6 @@ extension LibraryStore {
 
     }
 
-
-
     /// 启动卫生：清扫已不在列表中的扫描缓存文件与体积趋势样本。
 
     /// 全部后台执行；键为路径哈希，只按集合差比对，绝不触碰现役条目。
@@ -185,8 +167,6 @@ extension LibraryStore {
         LibrarySizeTrend.prune(keepingKeys: Set(currentURLs.map { LibrarySizeTrend.key(for: $0) }))
 
     }
-
-
 
     /// 扫描健康度：让"自动扫描是否真正完成"不依赖日志即可判断。
 
@@ -210,8 +190,6 @@ extension LibraryStore {
 
     }
 
-
-
     var totalCleanableSize: Int64 {
 
         libraries.reduce(Int64(0)) { partial, record in
@@ -224,8 +202,6 @@ extension LibraryStore {
 
     }
 
-
-
     func showMainWindow() {
 
         NSApplication.shared.activate(ignoringOtherApps: true)
@@ -237,8 +213,6 @@ extension LibraryStore {
         }
 
     }
-
-
 
     func requestMenuBarCleanup() {
 
@@ -274,8 +248,6 @@ extension LibraryStore {
 
     }
 
-
-
     /// 诊断包：菜单项「导出诊断信息」→ 保存面板 → 后台收集打包。
 
     /// 内存态快照在主线程取值，日志、zip 等 I/O 全部后台执行。
@@ -295,8 +267,6 @@ extension LibraryStore {
         panel.canCreateDirectories = true
 
         guard panel.runModal() == .OK, let destination = panel.url else { return }
-
-
 
         isExportingDiagnosticsInternal = true
 
@@ -338,8 +308,6 @@ extension LibraryStore {
         let libraryCount = libraries.count
 
         let health = scanHealthSummary
-
-
 
         Task {
 
@@ -421,8 +389,6 @@ extension LibraryStore {
 
     }
 
-
-
     /// 扫描完成、清理落账、忽略切换都会触发存档，突发时可达每秒十余次；
 
     /// 防抖合并后每次状态风暴只做一次书签编码与 UserDefaults 写入，
@@ -445,8 +411,6 @@ extension LibraryStore {
 
     }
 
-
-
     private func saveRecentsNow() {
 
         saveRecentsTask?.cancel()
@@ -456,8 +420,6 @@ extension LibraryStore {
         bookmarks.save(currentRecentsMetadata())
 
     }
-
-
 
     /// 应用退出时把尚未落盘的元数据立即写入，避免防抖窗口内的变更丢失。
 
@@ -482,8 +444,6 @@ extension LibraryStore {
         }
 
     }
-
-
 
     func currentRecentsMetadata() -> [RecentLibraryMetadata] {
 

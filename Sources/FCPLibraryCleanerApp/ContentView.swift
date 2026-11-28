@@ -10,8 +10,6 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 struct ContentView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,8 +19,6 @@ struct ContentView: View {
     @State private var isDropTargeted = false
 
     @FocusState private var isSearchFocused: Bool
-
-
 
     @ViewBuilder
 
@@ -39,8 +35,6 @@ struct ContentView: View {
         }
 
     }
-
-
 
     private var appContent: some View {
 
@@ -59,8 +53,6 @@ struct ContentView: View {
             }
 
             .frame(minWidth: LayoutMetrics.windowMinWidth, minHeight: LayoutMetrics.windowMinHeight)
-
-
 
             if let notice = store.cleanupNotice {
 
@@ -184,8 +176,6 @@ struct ContentView: View {
 
 }
 
-
-
 func shortPath(_ url: URL, maxComponents: Int = 3) -> String {
 
     let components = url.pathComponents.filter { $0 != "/" }
@@ -195,8 +185,6 @@ func shortPath(_ url: URL, maxComponents: Int = 3) -> String {
     return ".../" + components.suffix(maxComponents).joined(separator: "/")
 
 }
-
-
 
 extension LibraryRecord {
 
@@ -211,8 +199,6 @@ extension LibraryRecord {
     }
 
 }
-
-
 
 extension CacheCategory {
     /// 界面展示的类目集：标准三类 + 扫描结果中实际出现的低价值类目。
@@ -252,8 +238,6 @@ extension CacheCategory {
         }
 
     }
-
-
 
     var iconName: String {
 

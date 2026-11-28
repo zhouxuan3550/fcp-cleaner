@@ -1,7 +1,5 @@
 import Foundation
 
-
-
 /// 定时检查频率。检查 = 自动发现 + 增量扫描 + 完成通知；
 
 /// 产品红线：定时路径绝不触发任何清理操作，清理永远需要用户确认。
@@ -14,11 +12,7 @@ enum ScheduledCheckFrequency: String, CaseIterable, Identifiable {
 
     case weekly
 
-
-
     var id: Self { self }
-
-
 
     var title: String {
 
@@ -33,8 +27,6 @@ enum ScheduledCheckFrequency: String, CaseIterable, Identifiable {
         }
 
     }
-
-
 
     var interval: TimeInterval? {
 
@@ -52,8 +44,6 @@ enum ScheduledCheckFrequency: String, CaseIterable, Identifiable {
 
 }
 
-
-
 /// 周期触发定时检查的后台循环。
 
 /// 错过周期（应用未运行）时下次启动立即补跑一轮；清理进行中则退避重试，不与清理抢磁盘 I/O。
@@ -70,15 +60,11 @@ final class ScheduledCheckController {
 
     static let retryDelay: TimeInterval = 300
 
-
-
     private weak var store: LibraryStore?
 
     private let defaults: UserDefaults
 
     private var task: Task<Void, Never>?
-
-
 
     init(store: LibraryStore, defaults: UserDefaults = .standard) {
 
@@ -87,8 +73,6 @@ final class ScheduledCheckController {
         self.defaults = defaults
 
     }
-
-
 
     /// 纯函数：下次应执行时刻。从未跑过（lastRun 为 nil）时首个周期从现在起算，
 
@@ -113,8 +97,6 @@ final class ScheduledCheckController {
         return due <= now ? now : due
 
     }
-
-
 
     func restart() {
 
@@ -154,8 +136,6 @@ final class ScheduledCheckController {
 
     }
 
-
-
     func stop() {
 
         task?.cancel()
@@ -163,8 +143,6 @@ final class ScheduledCheckController {
         task = nil
 
     }
-
-
 
     private func waitInterval() -> TimeInterval? {
 
@@ -183,8 +161,6 @@ final class ScheduledCheckController {
         return max(0, due.timeIntervalSinceNow)
 
     }
-
-
 
     private func runDueCheck() async -> Bool {
 

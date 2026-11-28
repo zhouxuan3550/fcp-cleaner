@@ -10,8 +10,6 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 // MARK: - 实时缓存失效、低空间监控、定时检查、通知与卷热插拔
 
 extension LibraryStore {
@@ -51,8 +49,6 @@ extension LibraryStore {
         }
 
     }
-
-
 
     /// 卷容量探测全部在后台执行——网络卷上这类调用可能阻塞数秒，绝不能上主线程。
 
@@ -112,8 +108,6 @@ extension LibraryStore {
 
     }
 
-
-
     nonisolated private static func probeVolumeAvailability(
 
         _ volumeURLs: [URL],
@@ -143,8 +137,6 @@ extension LibraryStore {
         }
 
     }
-
-
 
     private func applyLowSpaceResults(
 
@@ -202,8 +194,6 @@ extension LibraryStore {
 
     }
 
-
-
     func startSpaceMonitoring() {
 
         guard spaceMonitorTask == nil else { return }
@@ -242,8 +232,6 @@ extension LibraryStore {
 
     }
 
-
-
     /// 仪表盘：各卷压力（可用容量 + 可清理合计）。探测全部后台执行。
 
     struct VolumePressure: Identifiable {
@@ -257,8 +245,6 @@ extension LibraryStore {
         let cleanable: Int64
 
     }
-
-
 
     func volumePressures() async -> [VolumePressure] {
 
@@ -302,8 +288,6 @@ extension LibraryStore {
 
     }
 
-
-
     /// 仪表盘：最近 7 天释放总量（来自清理历史内存态）。
 
     var weeklyFreedSize: Int64 {
@@ -317,8 +301,6 @@ extension LibraryStore {
             .reduce(Int64(0)) { $0 + $1.freedSize }
 
     }
-
-
 
     /// 仪表盘：现在最值得清理的候选。
 
@@ -350,8 +332,6 @@ extension LibraryStore {
 
     }
 
-
-
     private func rank(_ record: LibraryRecord, availableByVolume: [URL: Int64]) -> Double {
 
         let size = Double(effectiveCleanableSize(for: record))
@@ -369,8 +349,6 @@ extension LibraryStore {
         return size * recency * pressure
 
     }
-
-
 
     /// 定时检查：自动发现 + 全库增量扫描 + 完成通知。
 
@@ -430,8 +408,6 @@ extension LibraryStore {
 
     }
 
-
-
     func dismissCleanupNotice() {
 
         noticeDismissalTask?.cancel()
@@ -441,8 +417,6 @@ extension LibraryStore {
         if let notice = cleanupNotice { scheduleNoticeDismissal(notice) }
 
     }
-
-
 
     func showCleanupNotice(_ notice: CleanupNotice) {
 
@@ -474,8 +448,6 @@ extension LibraryStore {
 
     }
 
-
-
     func diagnoseVolumeAccess(_ record: LibraryRecord) {
 
         guard !record.isDiagnosingVolume else { return }
@@ -504,8 +476,6 @@ extension LibraryStore {
 
     }
 
-
-
     nonisolated private static func probeVolumeAccess(_ url: URL) -> VolumeAccessReport {
 
         var isDirectory: ObjCBool = false
@@ -531,8 +501,6 @@ extension LibraryStore {
         )
 
     }
-
-
 
     /// 外置卷重新挂载：库内该卷资源库入队增量扫描（有效缓存直接复用），
 
@@ -575,8 +543,6 @@ extension LibraryStore {
         }
 
     }
-
-
 
     /// 外置卷卸载：保留记录与 lastKnownCleanableSize 兜底显示；取消排队/运行中的扫描，
 
@@ -621,8 +587,6 @@ extension LibraryStore {
         saveRecents()
 
     }
-
-
 
     /// Re-mints the security-scoped bookmark by having the user pick the same
 

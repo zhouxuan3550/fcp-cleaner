@@ -2,8 +2,6 @@ import Darwin
 
 import Foundation
 
-
-
 final class TrashPurgeLock: @unchecked Sendable {
 
     private let descriptor: Int32
@@ -11,8 +9,6 @@ final class TrashPurgeLock: @unchecked Sendable {
     private init(_ descriptor: Int32) { self.descriptor = descriptor }
 
     deinit { close(descriptor) }
-
-
 
     static func acquire(for journalURL: URL) -> TrashPurgeLock? {
 
@@ -34,8 +30,6 @@ final class TrashPurgeLock: @unchecked Sendable {
 
 }
 
-
-
 /// Single-item journal: written before a temporary rename and removed only
 
 /// after the item is deleted, restored, or its new location is persisted.
@@ -48,8 +42,6 @@ struct TrashPurgeJournal: Codable, Sendable, Equatable {
 
     let volumeUUID: String?
 
-
-
     init(item: CleanupHistoryFile, stagedURL: URL, volumeUUID: String? = nil) {
 
         self.item = item
@@ -60,8 +52,6 @@ struct TrashPurgeJournal: Codable, Sendable, Equatable {
 
     }
 
-
-
     static var defaultURL: URL {
 
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -71,8 +61,6 @@ struct TrashPurgeJournal: Codable, Sendable, Equatable {
             .appendingPathComponent("TrashPurgeJournal.json")
 
     }
-
-
 
     func save(to url: URL) throws {
 
@@ -118,11 +106,7 @@ struct TrashPurgeJournal: Codable, Sendable, Equatable {
 
     }
 
-
-
     static func clear(at url: URL) { try? FileManager.default.removeItem(at: url) }
-
-
 
     /// Never removes content. If the old name is occupied, the staged item
 

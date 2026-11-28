@@ -2,19 +2,13 @@ import Foundation
 
 import UserNotifications
 
-
-
 @MainActor
 
 final class NotificationController {
 
     static let shared = NotificationController()
 
-
-
     private init() {}
-
-
 
     func requestAuthorizationIfNeeded(enabled: Bool) {
 
@@ -23,8 +17,6 @@ final class NotificationController {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
 
     }
-
-
 
     func cleanupFinished(freedSize: Int64, libraryCount: Int, errorCount: Int, enabled: Bool) {
 
@@ -45,8 +37,6 @@ final class NotificationController {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
 
     }
-
-
 
     func lowSpace(volumeName: String, availableSize: Int64, cleanableSize: Int64, enabled: Bool) {
 
@@ -71,8 +61,6 @@ final class NotificationController {
         ))
 
     }
-
-
 
     /// 定时检查完成通知。只报告结果并请用户自行确认，绝不代为清理。
 

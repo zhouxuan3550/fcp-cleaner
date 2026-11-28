@@ -4,8 +4,6 @@ import FCPLibraryCleanerCore
 
 import os
 
-
-
 /// 清理前的 APFS 本地快照保护（设置可关，默认开）。
 
 ///
@@ -22,8 +20,6 @@ enum APFSSnapshotGuard {
 
     private static let logger = Logger(subsystem: "com.fcplibrarycleaner", category: "snapshot")
 
-
-
     private static let dateFormatter: DateFormatter = {
 
         let formatter = DateFormatter()
@@ -37,8 +33,6 @@ enum APFSSnapshotGuard {
         return formatter
 
     }()
-
-
 
     /// 对计划涉及的库创建本地快照；返回快照时间，失败/外置卷返回 nil。
 
@@ -56,8 +50,6 @@ enum APFSSnapshotGuard {
 
     }
 
-
-
     /// 内置卷判定：实测 /tmp、/var/folders、/Users 的 volumeURL 均为 "/"。
 
     static func isOnBootDataVolume(_ url: URL, fileManager: FileManager = .default) -> Bool {
@@ -69,8 +61,6 @@ enum APFSSnapshotGuard {
         return volumeURL.path == "/"
 
     }
-
-
 
     private static func run(tmutilPath: String) -> Date? {
 

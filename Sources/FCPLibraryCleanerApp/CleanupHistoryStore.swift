@@ -8,8 +8,6 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 struct CleanupHistoryFile: Codable, Hashable, Sendable {
 
     let originalURL: URL
@@ -17,8 +15,6 @@ struct CleanupHistoryFile: Codable, Hashable, Sendable {
     let trashURL: URL
 
     let snapshot: TrashItemSnapshot?
-
-
 
     init(originalURL: URL, trashURL: URL, snapshot: TrashItemSnapshot? = nil) {
 
@@ -32,8 +28,6 @@ struct CleanupHistoryFile: Codable, Hashable, Sendable {
 
 }
 
-
-
 private struct RestoreOutcome: Sendable {
 
     let restored: Set<CleanupHistoryFile>
@@ -44,8 +38,6 @@ private struct RestoreOutcome: Sendable {
 
 }
 
-
-
 enum HistoryExportFormat: String, CaseIterable, Identifiable {
 
     case csv, json
@@ -55,8 +47,6 @@ enum HistoryExportFormat: String, CaseIterable, Identifiable {
     var fileExtension: String { rawValue }
 
 }
-
-
 
 struct CleanupHistoryEntry: Codable, Identifiable, Sendable {
 
@@ -98,8 +88,6 @@ struct CleanupHistoryEntry: Codable, Identifiable, Sendable {
 
 }
 
-
-
 @Observable @MainActor
 
 final class CleanupHistoryStore {
@@ -119,8 +107,6 @@ final class CleanupHistoryStore {
     /// 快照按调用顺序入队，串行写保证末次落盘即最新状态。
 
     private static let persistQueue = DispatchQueue(label: "com.fcpcleaner.cleanup-history", qos: .utility)
-
-
 
     init() {
 
@@ -148,8 +134,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     func recoverPendingPurge() {
 
         guard !isBusy else { return }
@@ -173,8 +157,6 @@ final class CleanupHistoryStore {
         }
 
     }
-
-
 
     func append(
 
@@ -232,8 +214,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     func appendFailure(libraryName: String, libraryURL: URL, plan: CleanupPlan, error: Error) {
 
         let entry = CleanupHistoryEntry(
@@ -263,8 +243,6 @@ final class CleanupHistoryStore {
         persist()
 
     }
-
-
 
     /// 一键原位还原：隔离舱克隆经指纹核验后按原路径移回。
 
@@ -336,8 +314,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     /// 启动与清理后清退过期隔离舱批次（按各卷舱位 + 家目录舱位）。
 
     func purgeExpiredVaults(keeping libraryURLs: [URL], retentionDays: Int) {
@@ -375,8 +351,6 @@ final class CleanupHistoryStore {
         }
 
     }
-
-
 
     /// Called only after explicit confirmation in the history view.
 
@@ -462,8 +436,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     /// lsof 探测（FCP 运行时可达 10 秒超时）与逐项搬移全部后台执行，
 
     /// 主线程只在收尾时更新内存列表。
@@ -526,8 +498,6 @@ final class CleanupHistoryStore {
 
         }.value
 
-
-
         guard !outcome.libraryInUse else {
 
             return String(localized: "Final Cut Pro 正在使用此资源库")
@@ -547,8 +517,6 @@ final class CleanupHistoryStore {
         return outcome.failures == 0 ? String(format: String(localized: "已恢复 %@ 项"), String(outcome.restored.count)) : String(format: String(localized: "已恢复 %@ 项，%@ 项失败"), String(outcome.restored.count), String(outcome.failures))
 
     }
-
-
 
     func exportData(as format: HistoryExportFormat) -> Data {
 
@@ -594,8 +562,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     /// 诊断包用：最近带错误信息的记录（新 → 旧）。
 
     func recentFailures(limit: Int = 20) -> [DiagnosticsFailure] {
@@ -609,8 +575,6 @@ final class CleanupHistoryStore {
             .map { DiagnosticsFailure(date: $0.date, libraryName: $0.libraryName, errorMessages: $0.errorMessages) }
 
     }
-
-
 
     @discardableResult
 
@@ -646,8 +610,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     private func escapeCSV(_ field: String) -> String {
 
         if field.contains(",") || field.contains("\"") || field.contains("\n") {
@@ -660,8 +622,6 @@ final class CleanupHistoryStore {
 
     }
 
-
-
     func clear() {
 
         guard !isBusy else { return }
@@ -671,8 +631,6 @@ final class CleanupHistoryStore {
         persist()
 
     }
-
-
 
     private func persist() {
 
@@ -697,8 +655,6 @@ final class CleanupHistoryStore {
         }
 
     }
-
-
 
     private func persistImmediately() -> Bool {
 

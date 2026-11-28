@@ -1,7 +1,5 @@
 import SwiftUI
 
-
-
 /// 版本号与品牌链接（样式对齐 LUT Manager）：B 站 · GitHub · 小红书。
 
 /// 图标资源在 Assets/BrandLogos.xcassets，模板渲染跟随深浅色；
@@ -20,15 +18,11 @@ struct BrandLinksView: View {
 
     var repositoryName: String = String(localized: "GitHub 仓库")
 
-
-
     private var appVersion: String {
 
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
 
     }
-
-
 
     var body: some View {
 
@@ -54,8 +48,6 @@ struct BrandLinksView: View {
 
                 .accessibilityLabel("调色师手册开发，打开 B 站主页")
 
-
-
                 if let repositoryURL {
 
                     Link(destination: repositoryURL) {
@@ -69,8 +61,6 @@ struct BrandLinksView: View {
                     .accessibilityLabel(String(format: String(localized: "打开 %@ 的 GitHub 仓库"), String(repositoryName)))
 
                 }
-
-
 
                 Link(destination: URL(string: "https://xhslink.cn/o/4hskdSSr5RL")!) {
 
@@ -93,8 +83,6 @@ struct BrandLinksView: View {
         .font(AppFont.callout(.medium))
 
     }
-
-
 
     private func logo(_ name: String, size: CGFloat) -> some View {
 

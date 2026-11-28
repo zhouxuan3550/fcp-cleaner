@@ -11,8 +11,6 @@ struct LibraryStatusBadge: View {
 
     let library: LibraryRecord
 
-
-
     var body: some View {
 
         HStack(spacing: 6) {
@@ -69,8 +67,6 @@ struct QueuedScanView: View {
 
     @ScaledMetric(relativeTo: .title2) private var queuedTitleSize: CGFloat = 19
 
-
-
     var body: some View {
 
         VStack(spacing: 16) {
@@ -104,8 +100,6 @@ struct ScanningView: View {
     let store: LibraryStore
 
     @ScaledMetric(relativeTo: .title2) private var scanningTitleSize: CGFloat = 20
-
-
 
     var body: some View {
 
@@ -173,8 +167,6 @@ struct ScanCounter: View {
 
     let label: String
 
-
-
     var body: some View {
 
         VStack(spacing: 4) {
@@ -214,8 +206,6 @@ struct ScanErrorView: View {
     let store: LibraryStore
 
     @ScaledMetric(relativeTo: .largeTitle) private var errorIconSize: CGFloat = 30
-
-
 
     var body: some View {
 

@@ -12,8 +12,6 @@ struct BatchActionBar: View {
 
     let store: LibraryStore
 
-
-
     var body: some View {
 
         HStack(spacing: 12) {
@@ -66,15 +64,11 @@ struct BatchActionBar: View {
 
             }
 
-
-
             Divider()
 
                 .frame(height: 14)
 
                 .overlay(AppColor.border)
-
-
 
             Button("取消") {
 
@@ -91,8 +85,6 @@ struct BatchActionBar: View {
             .disabled(store.isBatchCleaning || store.isPreflighting)
 
             .accessibilityLabel("取消批量选择")
-
-
 
             Button {
 
@@ -123,8 +115,6 @@ struct BatchActionBar: View {
         .shadow(color: Color.black.opacity(0.28), radius: 16, y: 6)
 
     }
-
-
 
     private var batchActionTitle: String {
 

@@ -1,7 +1,5 @@
 import SwiftUI
 
-
-
 /// 语义字体令牌：全部界面文字经这些档位取字体，跟随系统
 
 /// 「辅助功能 → 显示 → 文字大小」设置缩放（Dynamic Type）。
@@ -20,8 +18,6 @@ enum AppFont {
 
     }
 
-
-
     /// 侧栏路径、次级标签（原 11pt）。
 
     static func small(_ weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
@@ -29,8 +25,6 @@ enum AppFont {
         .system(.subheadline, design: design).weight(weight)
 
     }
-
-
 
     /// 表格内容、按钮辅助文字（原 12pt）。
 
@@ -40,8 +34,6 @@ enum AppFont {
 
     }
 
-
-
     /// 正文、主要按钮（原 13pt）。
 
     static func body(_ weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
@@ -50,8 +42,6 @@ enum AppFont {
 
     }
 
-
-
     /// 区块标题（原 14/15pt）。
 
     static func heading(_ weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
@@ -59,8 +49,6 @@ enum AppFont {
         .system(.title3, design: design).weight(weight)
 
     }
-
-
 
     /// 卡片标题、资源库名（原 16/17/18pt）。
 
@@ -71,8 +59,6 @@ enum AppFont {
     }
 
 }
-
-
 
 private func dynamicColor(light: String, dark: String) -> Color {
 
@@ -97,8 +83,6 @@ private func dynamicColor(light: String, dark: String) -> Color {
     })
 
 }
-
-
 
 enum AppColor {
 
@@ -138,8 +122,6 @@ enum AppColor {
 
 }
 
-
-
 struct CompatibleGlassEffect<S: Shape>: ViewModifier {
 
     let shape: S
@@ -149,8 +131,6 @@ struct CompatibleGlassEffect<S: Shape>: ViewModifier {
     let tint: Color?
 
     let fallbackColor: Color
-
-
 
     @ViewBuilder
 
@@ -194,8 +174,6 @@ struct CompatibleGlassEffect<S: Shape>: ViewModifier {
 
 }
 
-
-
 extension View {
 
     func compatibleGlassEffect<S: Shape>(
@@ -226,8 +204,6 @@ extension View {
 
 }
 
-
-
 extension Color {
 
     init(hex: String) {
@@ -251,8 +227,6 @@ extension Color {
     }
 
 }
-
-
 
 enum LayoutMetrics {
 
@@ -318,8 +292,6 @@ enum LayoutMetrics {
 
 }
 
-
-
 enum FormatHelpers {
 
     /// ByteCountFormatter 的类方法每次调用都会新建 formatter 实例，而侧栏行、
@@ -341,8 +313,6 @@ enum FormatHelpers {
     }()
 
     private nonisolated(unsafe) static var byteStringCache: [Int64: String] = [:]
-
-
 
     static func bytes(_ bytes: Int64) -> String {
 
@@ -372,8 +342,6 @@ enum FormatHelpers {
 
     }
 
-
-
     static func estimatedTime(_ seconds: Double) -> String {
 
         if seconds < 60 { return String(localized: "1 分钟以内") }
@@ -389,8 +357,6 @@ enum FormatHelpers {
         return String(format: String(localized: "约 %@ 小时 %@ 分钟"), String(hours), String(remaining))
 
     }
-
-
 
     static func duration(_ seconds: Double) -> String {
 

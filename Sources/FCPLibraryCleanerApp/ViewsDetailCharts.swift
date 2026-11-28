@@ -11,15 +11,11 @@ struct SizeTrendCard: View {
 
     let samples: [LibrarySizeTrend.Sample]
 
-
-
     init(libraryURL: URL) {
 
         self.samples = LibrarySizeTrend.samples(for: libraryURL)
 
     }
-
-
 
     var body: some View {
 
@@ -201,8 +197,6 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
         return values
     }
 
-
-
     init(result: LibraryScanResult) {
 
         self.result = result
@@ -250,8 +244,6 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
         self.otherOrMediaSize = max(0, result.totalAllocatedSize - cleanable - protected)
 
     }
-
-
 
     var body: some View {
 
@@ -313,8 +305,6 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
 
             .frame(height: 7)
 
-
-
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     ForEach(legends) { legend in legendItem(legend) }
@@ -345,8 +335,6 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
 
     }
 
-
-
     private func segment(color: Color, width: CGFloat) -> some View {
 
         RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -356,8 +344,6 @@ struct StorageBreakdownBar: View {    let result: LibraryScanResult
             .frame(width: width, height: 7)
 
     }
-
-
 
     private func legendItem(_ legend: Legend) -> some View {
 
@@ -395,8 +381,6 @@ struct EventBreakdownCard: View {
 
     let store: LibraryStore
 
-
-
     private struct Slice: Identifiable {
 
         let id: String
@@ -408,8 +392,6 @@ struct EventBreakdownCard: View {
         let eventName: String?
 
     }
-
-
 
     private var slices: [Slice] {
 
@@ -449,8 +431,6 @@ struct EventBreakdownCard: View {
 
     }
 
-
-
     var body: some View {
 
         VStack(alignment: .leading, spacing: 10) {
@@ -486,7 +466,6 @@ struct EventBreakdownCard: View {
                     }
                 }
             }
-
 
         }
 

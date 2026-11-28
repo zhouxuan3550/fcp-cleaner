@@ -6,11 +6,7 @@ import UniformTypeIdentifiers
 
 import FCPLibraryCleanerCore
 
-
-
 // MARK: - 诊断数据模型
-
-
 
 struct VolumeDiagnosticsEntry: Codable, Sendable {
 
@@ -38,8 +34,6 @@ struct VolumeDiagnosticsEntry: Codable, Sendable {
 
 }
 
-
-
 struct BookmarkStatusReport: Codable, Sendable {
 
     let libraryBookmarkCount: Int
@@ -52,8 +46,6 @@ struct BookmarkStatusReport: Codable, Sendable {
 
 }
 
-
-
 struct DiagnosticsFailure: Codable, Sendable {
 
     let date: Date
@@ -64,8 +56,6 @@ struct DiagnosticsFailure: Codable, Sendable {
 
 }
 
-
-
 enum DiagnosticsOutcome: Sendable {
 
     case success
@@ -74,11 +64,7 @@ enum DiagnosticsOutcome: Sendable {
 
 }
 
-
-
 // MARK: - 打包器（无副作用纯流程，便于测试）
-
-
 
 enum DiagnosticsWriter {
 
@@ -94,8 +80,6 @@ enum DiagnosticsWriter {
 
     }
 
-
-
     static func suggestedFileName(now: Date = Date()) -> String {
 
         let formatter = DateFormatter()
@@ -105,8 +89,6 @@ enum DiagnosticsWriter {
         return "FCP-Cleaner-Diagnostics-\(formatter.string(from: now)).zip"
 
     }
-
-
 
     /// 组装诊断包：写文件 → /usr/bin/zip → 移动到用户选择的位置。全部在调用方提供的后台上下文执行。
 
@@ -142,15 +124,11 @@ enum DiagnosticsWriter {
 
             try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
 
-
-
             try redact(logText, homeDirectory: homeDirectory)
 
                 .data(using: .utf8)
 
                 .map { try $0.write(to: staging.appendingPathComponent("os-log.txt"), options: .atomic) }
-
-
 
             try encodeRedacted(volumeReports, homeDirectory: homeDirectory).map {
 
@@ -190,8 +168,6 @@ enum DiagnosticsWriter {
 
                 .map { try $0.write(to: staging.appendingPathComponent("system-info.txt"), options: .atomic) }
 
-
-
             let archive = staging.deletingLastPathComponent()
 
                 .appendingPathComponent("FCP-Cleaner-Diagnostics-\(UUID().uuidString).zip")
@@ -215,8 +191,6 @@ enum DiagnosticsWriter {
         }
 
     }
-
-
 
     /// 近 1 小时应用日志。subsystem 与 CleanupEngine/扫描心跳一致；路径脱敏已在打点时内建。
 
@@ -279,8 +253,6 @@ enum DiagnosticsWriter {
         }
 
     }
-
-
 
     /// v5.0 3.3：Original Media 只读清单（供用户在 FCP 内对照复查孤立媒体）。
     /// 引用关系无法从可读数据可靠推导——报告仅列出文件与体积，绝不判定孤立。
@@ -360,8 +332,6 @@ enum DiagnosticsWriter {
 
     }
 
-
-
     private static func encode<T: Encodable>(_ value: T) throws -> Data? {
 
         let encoder = JSONEncoder()
@@ -374,8 +344,6 @@ enum DiagnosticsWriter {
 
     }
 
-
-
     /// JSON 字符串字段同样执行主目录脱敏，避免资源库路径和错误信息泄露用户名。
 
     static func encodeRedacted<T: Encodable>(_ value: T, homeDirectory: String) throws -> Data? {
@@ -387,8 +355,6 @@ enum DiagnosticsWriter {
         return redact(json, homeDirectory: homeDirectory).data(using: .utf8)
 
     }
-
-
 
     private static func runZip(sourceDirectory: URL, outputURL: URL) throws {
 

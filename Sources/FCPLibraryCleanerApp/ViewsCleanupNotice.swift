@@ -13,8 +13,6 @@ struct CleanupNoticeView: View {
 
     @ScaledMetric(relativeTo: .title2) private var noticeIconSize: CGFloat = 22
 
-
-
     var body: some View {
 
         HStack(spacing: 13) {
@@ -105,8 +103,6 @@ struct CleanupNoticeView: View {
 
     }
 
-
-
     private var summary: String {
 
         var parts = [String(format: String(localized: "移入废纸篓 %@"), String(FormatHelpers.bytes(notice.freedSize))), String(format: String(localized: "%@ 项"), String(notice.cleanedItemCount))]
@@ -118,8 +114,6 @@ struct CleanupNoticeView: View {
         return parts.joined(separator: " · ")
 
     }
-
-
 
     private var categorySummary: String {
 

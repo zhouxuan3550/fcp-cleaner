@@ -15,8 +15,6 @@ struct SidebarSection: Identifiable {
 
     let totalCleanable: Int64
 
-
-
     var id: URL { volumeURL }
 
 }
@@ -27,13 +25,9 @@ struct SidebarDiskHeader: View {
 
     let store: LibraryStore
 
-
-
     private var isSelected: Bool { store.selectedVolumeURL == section.volumeURL }
 
     private var isLowSpace: Bool { store.lowSpaceWarnings.contains { $0.volumeURL == section.volumeURL } }
-
-
 
     var body: some View {
 
@@ -117,13 +111,9 @@ struct LibraryRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-
-
     private var isSelected: Bool { library.id == store.selectedID }
 
     private var isBatchSelected: Bool { store.batchSelectedIDs.contains(library.id) }
-
-
 
     var body: some View {
 
@@ -233,7 +223,6 @@ struct LibraryRow: View {
 
             .buttonStyle(.plain)
 
-
         }
 
         .padding(.horizontal, 9)
@@ -273,8 +262,6 @@ struct LibraryRow: View {
         }
 
     }
-
-
 
     @ViewBuilder
 
@@ -318,8 +305,6 @@ struct LibraryRow: View {
 
     }
 
-
-
     @ViewBuilder
 
     private var trailingDetail: some View {
@@ -345,8 +330,6 @@ struct LibraryRow: View {
         }
 
     }
-
-
 
     private var subtitle: String {
 

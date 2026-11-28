@@ -18,8 +18,6 @@ struct CleanupHistoryView: View {
 
     @State private var entryToPurge: CleanupHistoryEntry?
 
-
-
     var body: some View {
 
         VStack(alignment: .leading, spacing: 12) {
@@ -272,8 +270,6 @@ struct CleanupHistoryView: View {
 
     }
 
-
-
     /// 本月（当地时区）清理汇总：数据全部来自既有历史，无额外持久化。
 
     /// 历史洞察：按卷合计、按类目合计与平均耗时，全部由内存态条目聚合。
@@ -301,8 +297,6 @@ struct CleanupHistoryView: View {
             .sorted { $0.value > $1.value }
 
         let durations = store.entries.compactMap(\.elapsedSeconds)
-
-
 
         VStack(alignment: .leading, spacing: 6) {
 
@@ -360,8 +354,6 @@ struct CleanupHistoryView: View {
 
     }
 
-
-
     private var monthlySummary: (freed: Int64, count: Int)? {
 
         let calendar = Calendar.current
@@ -377,8 +369,6 @@ struct CleanupHistoryView: View {
         return (monthEntries.reduce(0) { $0 + $1.freedSize }, monthEntries.count)
 
     }
-
-
 
     /// 上次清理中断的待清计划入口：重建走普通确认流程，绝不自动清理。
 

@@ -21,8 +21,6 @@ struct MetricCard: View {
 
     @ScaledMetric(relativeTo: .title2) private var valueSize: CGFloat = 20
 
-
-
     var body: some View {
 
         HStack(spacing: 13) {
@@ -105,8 +103,6 @@ struct CleanupList: View {
 
     private let previewLimit = 10
 
-
-
     init(result: LibraryScanResult, scannedAt: Date?) {
 
         self.result = result
@@ -143,8 +139,6 @@ struct CleanupList: View {
 
     }
 
-
-
     var body: some View {
 
         VStack(alignment: .leading, spacing: 0) {
@@ -166,8 +160,6 @@ struct CleanupList: View {
                     .padding(.bottom, 8)
 
             }
-
-
 
             ForEach(CacheCategory.displayCases(for: result), id: \.self) { category in
 
@@ -365,15 +357,11 @@ struct CleanupActionBar: View {
 
     }
 
-
-
     private var isBelowThreshold: Bool {
 
         library.spaceToFree < LibraryStore.minimumCleanableSize
 
     }
-
-
 
     var body: some View {
 
@@ -425,8 +413,6 @@ struct CleanupActionBar: View {
 
             .help(actionHelp)
 
-
-
         }
 
         .padding(.horizontal, 22)
@@ -443,8 +429,6 @@ struct CleanupActionBar: View {
 
     }
 
-
-
     /// min==max 时显示单值，避免「2.46 GB–2.46 GB」这类同值范围。
 
     private func reclaimEstimateText(_ estimate: ReclaimableSpaceEstimate) -> String {
@@ -460,8 +444,6 @@ struct CleanupActionBar: View {
             : String(format: String(localized: "彻底删除后预计 %@–%@"), String(minText), String(maxText))
 
     }
-
-
 
     private var actionTitle: String {
 
@@ -518,8 +500,6 @@ struct CleanupStatus: View {
     let library: LibraryRecord
 
     let store: LibraryStore
-
-
 
     var body: some View {
 

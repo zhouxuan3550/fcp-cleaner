@@ -48,3 +48,13 @@ VolumeMountMonitor.swift: 监视挂载状态。
 WorkDirectoryMonitor.swift: 监视工作目录变化。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
+
+## 拆分视图（§6 ≤800 行）
+
+- `ViewsDetailScanState/Charts/CleanupCards/History.swift` - 详情面板按职责拆分
+- `ViewsSidebarRows/BatchControls.swift` - 侧栏行与批量控件
+- `ViewsCleanupHistory.swift` - 清理历史弹窗
+- `ViewsCleanupSupport/Notice.swift` - 确认弹窗支撑与通知
+- `APFSSnapshotGuard.swift` - 清理前 APFS 快照
+- `DashboardView.swift` - 总览仪表盘
+- `ScanResultCache.swift` - 缓存含 lowValueCacheEnabled 模式隔离

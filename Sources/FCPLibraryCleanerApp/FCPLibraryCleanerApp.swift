@@ -6,8 +6,6 @@ import AppKit
 
 import SwiftUI
 
-
-
 /// ⌘F 菜单项 → ContentView 聚焦侧栏搜索框的桥接（FocusState 无法跨场景直达）。
 
 extension Notification.Name {
@@ -20,15 +18,11 @@ enum AuxiliaryWindowID {
     static let history = "cleanup-history"
 }
 
-
-
 @main
 
 struct FCPLibraryCleanerApp: App {
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-
-
 
     init() {
 
@@ -37,8 +31,6 @@ struct FCPLibraryCleanerApp: App {
         UpdateController.shared.startIfConfigured()
 
     }
-
-
 
     var body: some Scene {
 
@@ -66,8 +58,6 @@ struct FCPLibraryCleanerApp: App {
 
                 .keyboardShortcut("o", modifiers: [.command])
 
-
-
                 Button("搜索资源库") {
 
                     NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
@@ -77,8 +67,6 @@ struct FCPLibraryCleanerApp: App {
                 .keyboardShortcut("f", modifiers: [.command])
 
                 .disabled(LibraryStore.shared.libraries.isEmpty)
-
-
 
                 Button("全选可清理资源库") {
 
@@ -102,8 +90,6 @@ struct FCPLibraryCleanerApp: App {
 
                 .disabled(!LibraryStore.shared.canToggleSelectedLibraryInBatch)
 
-
-
                 Button("清理") {
 
                     let store = LibraryStore.shared
@@ -123,8 +109,6 @@ struct FCPLibraryCleanerApp: App {
                 .keyboardShortcut(.delete, modifiers: [.command])
 
                 .disabled(!LibraryStore.shared.canRequestCleanupForSelection)
-
-
 
                 Button("重新扫描当前资源库") {
 
@@ -168,8 +152,6 @@ struct FCPLibraryCleanerApp: App {
 
                 .disabled(!UpdateController.shared.isConfigured)
 
-
-
                 Button("导出诊断信息…") {
 
                     LibraryStore.shared.exportDiagnostics()
@@ -198,8 +180,6 @@ struct FCPLibraryCleanerApp: App {
         }
         .defaultSize(width: 720, height: 560)
 
-
-
         // v5.0 4.3：存在低空间预警时图标切换为警示态（雷达图 + 微光）。
         MenuBarExtra("FCP Cleaner", systemImage: LibraryStore.shared.lowSpaceWarnings.isEmpty ? "sparkles" : "exclamationmark.triangle.fill") {
 
@@ -213,15 +193,11 @@ struct FCPLibraryCleanerApp: App {
 
 }
 
-
-
 private struct MenuBarPanel: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Bindable var store: LibraryStore
-
-
 
     var body: some View {
 
@@ -284,8 +260,6 @@ private struct MenuBarPanel: View {
     }
 
 }
-
-
 
 private struct CleanerMenuMark: View {
 

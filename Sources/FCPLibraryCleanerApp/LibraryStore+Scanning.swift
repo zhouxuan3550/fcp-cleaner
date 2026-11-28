@@ -2,8 +2,6 @@ import Foundation
 
 import FCPLibraryCleanerCore
 
-
-
 // MARK: - 扫描队列与执行
 
 extension LibraryStore {
@@ -18,8 +16,6 @@ extension LibraryStore {
 
     }
 
-
-
     func drainScanQueue() {
 
         while let request = scanQueue.takeNext(preferredID: selectedID) {
@@ -29,8 +25,6 @@ extension LibraryStore {
         }
 
     }
-
-
 
     private func startScan(_ request: ScanRequest) {
 
@@ -145,7 +139,6 @@ extension LibraryStore {
                         libraryURL: record.url,
 
                         control: control,
-
 
                         onProgress: { [weak record] progress in
 
@@ -290,8 +283,6 @@ extension LibraryStore {
 
     }
 
-
-
     func cancelScan(_ record: LibraryRecord) {
 
         if scanQueue.removePending(record) {
@@ -305,8 +296,6 @@ extension LibraryStore {
         record.scanControl?.cancel()
 
     }
-
-
 
     func inspect(_ record: LibraryRecord) {
 

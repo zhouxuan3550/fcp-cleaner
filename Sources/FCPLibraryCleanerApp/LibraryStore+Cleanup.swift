@@ -7,8 +7,6 @@ import Foundation
 import AppKit
 import FCPLibraryCleanerCore
 
-
-
 // MARK: - 清理请求、中断恢复、预检与执行
 
 extension LibraryStore {
@@ -53,8 +51,6 @@ extension LibraryStore {
 
     }
 
-
-
     var canRescanSelectedLibrary: Bool {
 
         guard let selected = selectedLibrary else { return false }
@@ -62,8 +58,6 @@ extension LibraryStore {
         return !selected.isScanning && !selected.isQueued
 
     }
-
-
 
     var canRequestCleanupForSelection: Bool {
 
@@ -81,15 +75,11 @@ extension LibraryStore {
 
     }
 
-
-
     var hasSelectableBatchCandidates: Bool {
 
         !batchCleanableLibraries.isEmpty && !isPreflighting && !isCleaning && !isBatchCleaning
 
     }
-
-
 
     func requestRetry(_ record: LibraryRecord) {
 
@@ -101,11 +91,7 @@ extension LibraryStore {
 
     }
 
-
-
     // MARK: 中断事务恢复（P4-7）
-
-
 
     /// 启动及每次清理收尾时对账：依据事务日志与清理历史的差集重建待清计划。
 
@@ -151,8 +137,6 @@ extension LibraryStore {
 
     }
 
-
-
     nonisolated private static func resolvePending(
 
         from plans: [CleanupPlan],
@@ -192,8 +176,6 @@ extension LibraryStore {
         return summaries
 
     }
-
-
 
     /// 历史页入口：重建的待清计划走与普通清理完全相同的预检 + 用户确认流程，
 
@@ -235,8 +217,6 @@ extension LibraryStore {
 
     }
 
-
-
     func discardInterruptedCleanup(_ summary: InterruptedCleanupSummary) {
 
         interruptedCleanups.removeAll { $0.id == summary.id }
@@ -246,8 +226,6 @@ extension LibraryStore {
         reconcileInterruptedCleanup()
 
     }
-
-
 
     func requestBatchClean() {
 
@@ -351,8 +329,6 @@ extension LibraryStore {
 
     }
 
-
-
     private func preflight(record: LibraryRecord, plan: CleanupPlan, isRetry: Bool, initiallyIncludedURLs: Set<URL>? = nil) {
 
         isPreflighting = true
@@ -387,8 +363,6 @@ extension LibraryStore {
 
     }
 
-
-
     private func showPreflightFailure(_ error: Error, record: LibraryRecord?) {
 
         let message = error.localizedDescription
@@ -414,8 +388,6 @@ extension LibraryStore {
         ))
 
     }
-
-
 
     func performConfirmedBatchCleanup(_ confirmation: BatchCleanConfirmation) {
 
@@ -626,8 +598,6 @@ extension LibraryStore {
 
     }
 
-
-
     func performConfirmedCleanup(_ confirmation: CleanConfirmation) {
 
         guard !isCleaning else { return }
@@ -800,8 +770,6 @@ extension LibraryStore {
 
     }
 
-
-
     func remove(_ records: [LibraryRecord]) {
 
         let ids = Set(records.map(\.id))
@@ -858,8 +826,6 @@ extension LibraryStore {
 
     }
 
-
-
     func reconcileFilteredLibraries() {
 
         let waitingIDs = Set(waitingLibraries.map(\.id))
@@ -874,8 +840,6 @@ extension LibraryStore {
 
     }
 
-
-
     func knownCleanableSize(for record: LibraryRecord) -> Int64 {
 
         if record.scanResult != nil { return record.spaceToFree }
@@ -883,8 +847,6 @@ extension LibraryStore {
         return record.lastKnownCleanableSize ?? 0
 
     }
-
-
 
     /// 待清理列表中周增长最大者（须为正增长），供列表突出显示。
 
@@ -912,8 +874,6 @@ extension LibraryStore {
 
     }
 
-
-
     func effectiveCleanableSize(for record: LibraryRecord) -> Int64 {
 
         let base = knownCleanableSize(for: record)
@@ -923,8 +883,6 @@ extension LibraryStore {
         return max(0, base - penalty)
 
     }
-
-
 
     func estimatedCleanupDuration(forBytes bytes: Int64, volumeID: String?) -> Double? {
 
@@ -937,8 +895,6 @@ extension LibraryStore {
         return Double(bytes) / bytesPerSecond
 
     }
-
-
 
     /// Batch ETA sums per-entry estimates; nil when any involved volume lacks history.
 
@@ -963,8 +919,6 @@ extension LibraryStore {
         return total
 
     }
-
-
 
     private func applyImmediateCleanupDelta(_ record: LibraryRecord, freed: Int64) {
 

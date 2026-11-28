@@ -2,8 +2,6 @@ import AppKit
 
 import Foundation
 
-
-
 @MainActor
 
 final class FinderServiceProvider: NSObject {
@@ -44,15 +42,11 @@ final class FinderServiceProvider: NSObject {
 
 }
 
-
-
 @MainActor
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let serviceProvider = FinderServiceProvider()
-
-
 
     func applicationDidFinishLaunching(_ notification: Notification) {
 
@@ -61,8 +55,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSUpdateDynamicServices()
 
     }
-
-
 
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
 
@@ -75,8 +67,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sender.reply(toOpenOrPrint: .success)
 
     }
-
-
 
     func application(_ application: NSApplication, open urls: [URL]) {
 
@@ -123,8 +113,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LibraryStore.shared.showMainWindow()
 
     }
-
-
 
     struct WorkflowCallback: Sendable, Equatable {
         let libraryURL: URL

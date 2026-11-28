@@ -8,8 +8,6 @@ import SwiftUI
 
 import FCPLibraryCleanerCore
 
-
-
 struct AppHeader: View {
 
     @Environment(\.openWindow) private var openWindow
@@ -20,8 +18,6 @@ struct AppHeader: View {
 
     @ScaledMetric(relativeTo: .largeTitle) private var appNameSize: CGFloat = 25
 
-
-
     var body: some View {
 
         HStack(spacing: 18) {
@@ -29,8 +25,6 @@ struct AppHeader: View {
             CleanerVectorMark()
 
                 .frame(width: 52, height: 52)
-
-
 
             VStack(alignment: .leading, spacing: 4) {
 
@@ -46,11 +40,7 @@ struct AppHeader: View {
 
             }
 
-
-
             Spacer(minLength: 18)
-
-
 
             Button {
 
@@ -74,8 +64,6 @@ struct AppHeader: View {
 
             .help("在 Finder 中显示当前资源库")
 
-
-
             Button {
 
                 store.showsDashboard.toggle()
@@ -91,8 +79,6 @@ struct AppHeader: View {
             .accessibilityLabel("总览")
 
             .help("总览：合计、各卷压力与推荐")
-
-
 
             Button {
 
@@ -142,8 +128,6 @@ struct AppHeader: View {
 
             .help("自动扫描资源库 (空格键)")
 
-
-
             Button(action: store.openLibraryPanel) {
 
                 Label("添加资源库", systemImage: "plus")
@@ -165,8 +149,6 @@ struct AppHeader: View {
     }
 
 }
-
-
 
 struct CleanerVectorMark: View {
 
@@ -207,8 +189,6 @@ struct CleanerVectorMark: View {
         .accessibilityHidden(true)
 
     }
-
-
 
     private var star: some View {
 
