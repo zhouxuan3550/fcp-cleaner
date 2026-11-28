@@ -523,7 +523,7 @@ struct BatchCleanConfirmationSheet: View {
 
                             VStack(spacing: 0) {
 
-                                ForEach(CacheCategory.cleanableCases, id: \.self) { category in
+                                ForEach(CacheCategory.displayCases(in: entry.plan.entries.map(\.item.category)), id: \.self) { category in
 
                                     let size = entry.plan.entries
 

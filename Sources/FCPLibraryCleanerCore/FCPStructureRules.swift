@@ -40,6 +40,28 @@ public enum FCPStructureRules {
         CandidateRule(id: "event.optimized-media", category: .optimizedMedia, relativePath: ["Optimized Media"]),
     ]
 
+    /// 低价值缓存子目录（实测目录名 2026-11-16）：位于 Render Files 内部，
+    /// 生成极快、可放心删除。仅在「低价值重构」开关开启时替代 render-files
+    /// 候选参与发现（高代价渲染文件随之保留）。
+    public static let eventLowValueCandidateRules: [CandidateRule] = [
+        CandidateRule(id: "event.peaks-data", category: .waveform, relativePath: ["Render Files", "Peaks Data"]),
+        CandidateRule(id: "event.thumbnail-media", category: .thumbnails, relativePath: ["Render Files", "Thumbnail Media"]),
+    ]
+
+    /// 发现用规则集：低价值开关开启时以 Peaks/Thumbnail 两个子目录候选
+    /// 替代整个 Render Files（嵌套候选会导致双重计数与嵌套清理事故）。
+    /// 发现用规则集：低价值开关开启时以 Peaks/Thumbnail 子目录候选
+    /// 替代整个 Render Files（嵌套候选会导致双重计数与嵌套清理事故）。
+    public static func eventCandidateRules(lowValueCacheEnabled: Bool) -> [CandidateRule] {
+        guard lowValueCacheEnabled else { return eventCandidateRules }
+        return eventCandidateRules.filter { $0.id != "event.render-files" } + eventLowValueCandidateRules
+    }
+
+    /// 清理复核与 Event 名推导用全量集：结构校验与渲染文件发现模式无关。
+    public static var allEventCandidateRules: [CandidateRule] {
+        eventCandidateRules + eventLowValueCandidateRules
+    }
+
     /// Shared generated media may live directly under a validated Library root.
     public static let libraryCandidateRules: [CandidateRule] = [
         CandidateRule(id: "library.shared-render-files", category: .renderFiles, relativePath: ["Shared Render Files"]),
@@ -65,7 +87,7 @@ public enum FCPStructureRules {
         if let rule = libraryCandidateRules.first(where: { $0.id == baseRuleID }) {
             return CandidateLocation(eventName: nil, categoryPath: rule.relativePath.joined(separator: " / "))
         }
-        guard let rule = eventCandidateRules.first(where: { $0.id == baseRuleID }) else { return nil }
+        guard let rule = allEventCandidateRules.first(where: { $0.id == baseRuleID }) else { return nil }
         var eventURL = url
         for _ in rule.relativePath { eventURL.deleteLastPathComponent() }
         return CandidateLocation(
@@ -86,7 +108,7 @@ public enum FCPStructureRules {
             if let rule = libraryCandidateRules.first(where: { $0.id == baseRuleID }) {
                 return candidateURL.standardizedFileURL == url(base: cacheRoot, components: rule.relativePath).standardizedFileURL
             }
-            guard let rule = eventCandidateRules.first(where: { $0.id == baseRuleID }) else { return false }
+            guard let rule = allEventCandidateRules.first(where: { $0.id == baseRuleID }) else { return false }
             var externalEventURL = candidateURL
             for _ in rule.relativePath { externalEventURL.deleteLastPathComponent() }
             let eventName = externalEventURL.lastPathComponent
@@ -101,7 +123,7 @@ public enum FCPStructureRules {
             return candidateURL.standardizedFileURL == url(base: libraryURL, components: rule.relativePath).standardizedFileURL
         }
 
-        guard let rule = eventCandidateRules.first(where: { $0.id == ruleID }) else { return false }
+        guard let rule = allEventCandidateRules.first(where: { $0.id == ruleID }) else { return false }
         var eventURL = candidateURL
         for _ in rule.relativePath { eventURL.deleteLastPathComponent() }
         // 内部 Event 必须锚定在 libraryURL 之内——与 library/external 分支一致，

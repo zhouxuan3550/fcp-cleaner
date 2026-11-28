@@ -5,9 +5,10 @@ public struct CacheClassifier: Sendable {
 
     public func confirmedCandidates(
         inEvent eventURL: URL,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        lowValueCacheEnabled: Bool = false
     ) -> [(FCPStructureRules.CandidateRule, URL)] {
-        candidates(baseURL: eventURL, rules: FCPStructureRules.eventCandidateRules, fileManager: fileManager)
+        candidates(baseURL: eventURL, rules: FCPStructureRules.eventCandidateRules(lowValueCacheEnabled: lowValueCacheEnabled), fileManager: fileManager)
     }
 
     public func confirmedSharedCandidates(
@@ -20,12 +21,13 @@ public struct CacheClassifier: Sendable {
     public func confirmedExternalCandidates(
         cacheRoot: URL,
         eventNames: [String],
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        lowValueCacheEnabled: Bool = false
     ) -> [(FCPStructureRules.CandidateRule, URL)] {
         var found = candidates(baseURL: cacheRoot, rules: FCPStructureRules.libraryCandidateRules, fileManager: fileManager)
         for eventName in eventNames {
             let eventRoot = cacheRoot.appendingPathComponent(eventName, isDirectory: true)
-            found.append(contentsOf: candidates(baseURL: eventRoot, rules: FCPStructureRules.eventCandidateRules, fileManager: fileManager))
+            found.append(contentsOf: candidates(baseURL: eventRoot, rules: FCPStructureRules.eventCandidateRules(lowValueCacheEnabled: lowValueCacheEnabled), fileManager: fileManager))
         }
         return found
     }

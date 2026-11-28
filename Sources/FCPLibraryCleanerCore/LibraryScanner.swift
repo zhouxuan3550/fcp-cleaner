@@ -40,13 +40,14 @@ public struct LibraryScanner: Sendable {
         libraryURL: URL,
         control: ScanControl,
         onProgress: @escaping @Sendable (ScanProgress) -> Void,
-        onPartialResults: @escaping @Sendable (ScanPartialResults) -> Void = { _ in }
+        onPartialResults: @escaping @Sendable (ScanPartialResults) -> Void = { _ in },
+        lowValueCacheEnabled: Bool = false
     ) async throws -> LibraryScanResult {
         let standardizedURL = libraryURL.standardizedFileURL
         let limit = maximumConcurrentFingerprints
         // detached 任务不继承调用方取消；显式接通到 ScanControl 与内部检查。
         let task = Task.detached(priority: .userInitiated) {
-            try await Self.performScan(libraryURL: standardizedURL, control: control, fingerprintLimit: limit, onProgress: onProgress, onPartialResults: onPartialResults)
+            try await Self.performScan(libraryURL: standardizedURL, control: control, lowValueCacheEnabled: lowValueCacheEnabled, fingerprintLimit: limit, onProgress: onProgress, onPartialResults: onPartialResults)
         }
         return try await withTaskCancellationHandler {
             try await task.value
@@ -89,6 +90,7 @@ public struct LibraryScanner: Sendable {
     private static func performScan(
         libraryURL: URL,
         control: ScanControl,
+        lowValueCacheEnabled: Bool = false,
         fingerprintLimit: Int,
         onProgress: @escaping @Sendable (ScanProgress) -> Void,
         onPartialResults: @escaping @Sendable (ScanPartialResults) -> Void
@@ -139,6 +141,7 @@ public struct LibraryScanner: Sendable {
                     eventURL: child,
                     classifier: classifier,
                     fileManager: fileManager,
+                    lowValueCacheEnabled: lowValueCacheEnabled,
                     pending: &pending,
                     protectedItems: &protectedItems
                 )
@@ -362,10 +365,11 @@ public struct LibraryScanner: Sendable {
         eventURL: URL,
         classifier: CacheClassifier,
         fileManager: FileManager,
+        lowValueCacheEnabled: Bool,
         pending: inout [PendingFingerprint],
         protectedItems: inout [ProtectedItem]
     ) throws {
-        for (rule, candidateURL) in classifier.confirmedCandidates(inEvent: eventURL, fileManager: fileManager) {
+        for (rule, candidateURL) in classifier.confirmedCandidates(inEvent: eventURL, fileManager: fileManager, lowValueCacheEnabled: lowValueCacheEnabled) {
             pending.append(.cacheItem(rule: rule, url: candidateURL, storage: .library, ruleID: nil))
         }
 

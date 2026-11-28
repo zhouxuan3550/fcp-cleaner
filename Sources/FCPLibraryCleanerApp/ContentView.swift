@@ -215,6 +215,17 @@ extension LibraryRecord {
 
 
 extension CacheCategory {
+    /// 界面展示的类目集：标准三类 + 扫描结果中实际出现的低价值类目。
+    static func displayCases(for result: LibraryScanResult?) -> [CacheCategory] {
+        displayCases(in: result?.cacheItems.map(\.category) ?? [])
+    }
+
+    static func displayCases(in present: [CacheCategory]) -> [CacheCategory] {
+        var categories = CacheCategory.cleanableCases
+        let presentSet = Set(present)
+        categories.append(contentsOf: presentSet.subtracting(categories).sorted { $0.rawValue < $1.rawValue })
+        return categories
+    }
 
     var chineseName: String {
 

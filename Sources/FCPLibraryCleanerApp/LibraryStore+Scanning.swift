@@ -146,6 +146,7 @@ extension LibraryStore {
 
                         control: control,
 
+
                         onProgress: { [weak record] progress in
 
                             if let merged = progressCoalescer.consume(progress) {
@@ -174,7 +175,9 @@ extension LibraryStore {
 
                             }
 
-                        }
+                        },
+
+                        lowValueCacheEnabled: lowValueCacheSplitEnabled
 
                     )
 

@@ -515,6 +515,22 @@ final class LibraryStore: NSObject {
 
     /// 清理前对内置卷创建 APFS 本地快照（外置卷系统机制不可用，自动跳过）。
 
+    /// 低价值缓存重构开关：开启后扫描将波形/缩略图从渲染文件中拆分为独立
+    /// 候选（高代价渲染文件随之保留），可单独清理。默认关闭。
+    var lowValueCacheSplitEnabled = UserDefaults.standard.bool(forKey: "lowValueCacheSplitEnabled") {
+        didSet {
+            UserDefaults.standard.set(lowValueCacheSplitEnabled, forKey: "lowValueCacheSplitEnabled")
+        }
+    }
+    /// requestClean 的计划类别：低价值重构开启时把波形/缩略图纳入可清理集。
+    var planCategories: Set<CacheCategory> {
+        var categories = Set(CacheCategory.cleanableCases)
+        if lowValueCacheSplitEnabled {
+            categories.formUnion([.waveform, .thumbnails])
+        }
+        return categories
+    }
+
     /// 隔离舱原位还原保留天数（0 = 关闭）。clonefile 同卷零占用。
     var vaultRetentionDays = UserDefaults.standard.object(forKey: "vaultRetentionDays") as? Int ?? 3 {
         didSet {

@@ -434,7 +434,7 @@ struct ScanningView: View {
 
                 HStack(spacing: 12) {
 
-                    ForEach(CacheCategory.cleanableCases, id: \.self) { category in
+                    ForEach(CacheCategory.displayCases(in: partial.allocatedByCategory.map(\.key)), id: \.self) { category in
 
                         ScanCounter(value: FormatHelpers.bytes(partial.allocatedByCategory[category, default: 0]), label: category.chineseName)
 
@@ -1407,7 +1407,7 @@ struct CleanupList: View {
 
 
 
-            ForEach(CacheCategory.cleanableCases, id: \.self) { category in
+            ForEach(CacheCategory.displayCases(for: result), id: \.self) { category in
 
                 let info = categorySummary[category] ?? (0, 0)
 

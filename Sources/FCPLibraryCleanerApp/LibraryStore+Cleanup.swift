@@ -22,7 +22,7 @@ extension LibraryStore {
 
         do {
 
-            let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+            let plan = try CleanupPlan(scanResult: result, categories: planCategories)
 
             guard !plan.entries.isEmpty else { return }
 
@@ -268,7 +268,7 @@ extension LibraryStore {
 
             do {
 
-                let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+                let plan = try CleanupPlan(scanResult: result, categories: planCategories)
 
                 if !plan.entries.isEmpty {
 
