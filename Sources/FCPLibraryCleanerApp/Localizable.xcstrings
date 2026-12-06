@@ -1,6 +1,11 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "（日志读取超时或被中止，以上为已获取的部分）" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "(Log reading timed out or was aborted; the text above is everything that was retrieved.)" } }
+      }
+    },
     "FCP Cleaner" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "FCP Cleaner" } }

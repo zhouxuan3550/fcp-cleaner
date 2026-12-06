@@ -1,6 +1,7 @@
 import AppKit
 import Darwin
 import Foundation
+import Synchronization
 
 /// Detects whether FCP currently has the given Library open.
 ///
@@ -44,63 +45,21 @@ public struct LibraryUseDetector: Sendable {
             return result
         }
 
-        final class LockedBuffer: @unchecked Sendable {
-            private let lock = NSLock()
-
-            private var data = Data()
-
-            func append(_ chunk: Data) {
-                lock.lock()
-                data.append(chunk)
-                lock.unlock()
-            }
-
-            var current: Data {
-                lock.lock()
-                defer { lock.unlock() }
-                return data
-            }
-        }
-
-        let process = Process()
-
-        let terminated = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in terminated.signal() }
-
-        let buffer = LockedBuffer()
-
-        let output = Pipe()
-        output.fileHandleForReading.readabilityHandler = { handle in
-            buffer.append(handle.availableData)
-        }
-        process.executableURL = URL(fileURLWithPath: lsofPath)
-        process.arguments = ["-a", "-p", String(processIdentifier), "-Fn"]
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
+        // 内核接口给不出完整答案时退回 lsof；任何失败（无法启动 / 超时 / 非零退出）一律按「占用」处理。
+        let runner = SubprocessRunner(
+            executable: lsofPath, arguments: ["-a", "-p", String(processIdentifier), "-Fn"],
+            timeout: .seconds(timeoutSeconds)
+        )
+        let output: SubprocessOutput
         do {
-            try process.run()
+            output = try runner.run()
         } catch {
             // 无法启动检查进程 = 状态不可知，宁可阻断本次清理。
             return true
         }
-
-        if terminated.wait(timeout: .now() + timeoutSeconds) == .timedOut {
-            // 超时同样按“占用”处理。
-            if process.isRunning { process.terminate() }
-            output.fileHandleForReading.readabilityHandler = nil
-            return true
-        }
-        output.fileHandleForReading.readabilityHandler = nil
-        buffer.append(output.fileHandleForReading.readDataToEndOfFile())
-
-        guard process.terminationStatus == 0,
-            let text = String(data: buffer.current, encoding: .utf8)
-        else {
-            return true
-        }
-
+        guard output.exitCode == 0 else { return true }
         let paths = [libraryPath, Self.canonicalPath(libraryPath)].compactMap { $0 }
-        return text.split(separator: "\n").contains(where: { line in
+        return output.standardOutputText.split(separator: "\n").contains(where: { line in
             guard line.first == "n" else { return false }
 
             let path = String(line.dropFirst())

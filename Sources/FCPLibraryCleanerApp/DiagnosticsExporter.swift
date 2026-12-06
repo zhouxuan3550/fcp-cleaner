@@ -106,38 +106,45 @@ enum DiagnosticsWriter {
     }
 
     /// 近 1 小时应用日志。subsystem 与 CleanupEngine/扫描心跳一致；路径脱敏已在打点时内建。
-    static func collectRecentLog(minutes: Int = 60, executablePath: String = "/usr/bin/log") -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executablePath)
-        process.arguments = [
-            "show", "--style", "compact", "--last", "\(minutes)m",
-            "--predicate", "subsystem == \"com.fcplibrarycleaner\"",
-        ]
-        let pipe = Pipe()
+    /// `log show` 在日志量大的机器上可能跑很久：120 秒上限，超时保留已取到的部分。
+    static let logShowTimeout: Duration = .seconds(120)
 
-        let errorPipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = errorPipe
+    /// 同步等待子进程——只允许在后台线程调用（导出流程在 detached 任务中执行）。
+    static func collectRecentLog(
+        minutes: Int = 60, executablePath: String = "/usr/bin/log", timeout: Duration = logShowTimeout
+    ) -> String {
+        let runner = SubprocessRunner(
+            executable: executablePath,
+            arguments: [
+                "show", "--style", "compact", "--last", "\(minutes)m",
+                "--predicate", "subsystem == \"com.fcplibrarycleaner\"",
+            ],
+            timeout: timeout
+        )
+        let output: SubprocessOutput
         do {
-            try process.run()
-            // stderr 必须与 stdout 并行排空：串行读取时 stderr 写满 64KB 管道
-            // 会令 log show 进程阻塞，stdout 永不 EOF，导出从此永久挂起。
-            let stderrData = DispatchQueue.global(qos: .utility).sync {
-                errorPipe.fileHandleForReading.readDataToEndOfFile()
-            }
-
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-
-            let output = String(data: data, encoding: .utf8) ?? ""
-            if process.terminationStatus != 0 {
-                let message = String(data: stderrData, encoding: .utf8) ?? String(localized: "未知错误")
-                return String(format: String(localized: "log show 失败（exit %@）：%@"), String(process.terminationStatus), String(message))
-            }
-            return output.isEmpty ? String(format: String(localized: "（近 %@ 分钟无日志）"), String(minutes)) : output
+            output = try runner.run()
         } catch {
-            return String(format: String(localized: "log show 无法启动：%@"), String(error.localizedDescription))
+            return String(format: String(localized: "log show 无法启动：%@"), String(launchFailureDescription(error)))
         }
+        let text = output.standardOutputText
+        switch output.outcome {
+        case .exited(0):
+            return text.isEmpty ? String(format: String(localized: "（近 %@ 分钟无日志）"), String(minutes)) : text
+        case .exited:
+            let stderr = output.standardErrorText
+            let message = stderr.isEmpty ? String(localized: "未知错误") : stderr
+            return String(format: String(localized: "log show 失败（exit %@）：%@"), String(output.terminationDescription), String(message))
+        case .signalled, .timedOut, .cancelled:
+            let note = String(localized: "（日志读取超时或被中止，以上为已获取的部分）")
+            return text.isEmpty ? note : text + "\n" + note
+        }
+    }
+
+    /// 子进程无法启动时取出可读原因（自定义错误的 localizedDescription 只有类型名）。
+    static func launchFailureDescription(_ error: Error) -> String {
+        if case SubprocessError.launchFailed(let reason) = error { return reason }
+        return error.localizedDescription
     }
 
     /// v5.0 3.3：Original Media 只读清单（供用户在 FCP 内对照复查孤立媒体）。
@@ -230,17 +237,26 @@ enum DiagnosticsWriter {
         return redact(json, homeDirectory: homeDirectory).data(using: .utf8)
     }
 
+    /// 诊断包通常只有几十 KB；60 秒仍未打完视为文件系统异常。
+    private static let zipTimeout: Duration = .seconds(60)
+
     private static func runZip(sourceDirectory: URL, outputURL: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
-        process.arguments = ["-qr", outputURL.path, "."]
-        process.currentDirectoryURL = sourceDirectory
-        let errorPipe = Pipe()
-        process.standardError = errorPipe
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            let message = String(data: errorPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? String(localized: "未知错误")
+        let runner = SubprocessRunner(
+            executable: "/usr/bin/zip", arguments: ["-qr", outputURL.path, "."],
+            timeout: zipTimeout, currentDirectory: sourceDirectory
+        )
+        let output: SubprocessOutput
+        do {
+            output = try runner.run()
+        } catch {
+            throw CleanupError.trashFailed(
+                outputURL, String(format: String(localized: "zip 打包失败：%@"), String(launchFailureDescription(error)))
+            )
+        }
+        guard output.exitCode == 0 else {
+            // stderr 为空时（如超时、被信号终止）用结束原因兜底。
+            let stderr = output.standardErrorText
+            let message = stderr.isEmpty ? output.terminationDescription : stderr
             throw CleanupError.trashFailed(outputURL, String(format: String(localized: "zip 打包失败：%@"), String(message)))
         }
     }
