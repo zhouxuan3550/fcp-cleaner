@@ -106,6 +106,12 @@ enum AppColor {
 
     static let accent = dynamicColor(light: "634CD9", dark: "634CD9")
 
+    /// accent/brand 实心填充之上的文字与图标色。
+    static let onAccent = Color.white
+
+    /// 浮层投影基色（使用时按需 .opacity）。
+    static let shadow = Color.black
+
     static let success = dynamicColor(light: "248A3D", dark: "35B85A")
 
     /// 状态警示（未到 danger 的程度）：周增长徽标、空间预警等。
@@ -238,10 +244,6 @@ enum LayoutMetrics {
 
     static let cleanupActionCardWidth: CGFloat = 270
 
-    static let settingsPopoverWidth: CGFloat = 340
-
-    static let historyPopoverWidth: CGFloat = 370
-
     static let singleConfirmSheetWidth: CGFloat = 400
 
     static let batchConfirmSheetWidth: CGFloat = 440
@@ -276,28 +278,19 @@ enum LayoutMetrics {
 
     static let headerBottomPadding: CGFloat = 14
 
-    /// 批量操作条与完成通知同住详情面板右下角；通知的右/下内边距须与
-
-    /// 批量条的 trailing/bottom 定位配对，保证两者右缘对齐且互不遮挡。
+    /// 批量操作条悬浮详情右下角；详情 ScrollView 以其 bottom inset 让位，
+    /// 保证滚动到底时最后一行不被胶囊遮挡。
 
     static let batchBarTrailingInset: CGFloat = 22
 
     static let batchBarBottomInset: CGFloat = 20
-
-    static let noticeTrailingWithBatchBar: CGFloat = 40
-
-    static let noticeBottomWithBatchBar: CGFloat = 88
-
-    static let noticeEdgeInset: CGFloat = 24
 
 }
 
 enum FormatHelpers {
 
     /// ByteCountFormatter 的类方法每次调用都会新建 formatter 实例，而侧栏行、
-
     /// 徽标、菜单栏面板每次渲染都会取字节串——共享实例 + 字节串缓存，
-
     /// 让重复渲染从「每次微秒级格式化」变成字典命中。
 
     private static let byteFormatterLock = NSLock()
@@ -314,7 +307,23 @@ enum FormatHelpers {
 
     private nonisolated(unsafe) static var byteStringCache: [Int64: String] = [:]
 
+    /// 系统 locale 变化（区域格式切换）时清空字节串缓存；
+    /// App 语言切换需重启进程，缓存随进程天然失效。
+    private nonisolated(unsafe) static let localeObserver: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main
+    ) { _ in
+        byteFormatterLock.lock()
+        byteStringCache.removeAll()
+        byteFormatterLock.unlock()
+    }
+
     static func bytes(_ bytes: Int64) -> String {
+
+        _ = localeObserver
+
+        // ByteCountFormatter 无 locale 入口且跟随系统语言：系统英文 + App 中文时
+        // 0 会输出英文 "Zero KB"。0 值走本地化文案，与界面语言保持一致。
+        if bytes == 0 { return String(localized: "0 字节") }
 
         byteFormatterLock.lock()
 

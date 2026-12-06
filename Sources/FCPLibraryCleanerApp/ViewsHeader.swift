@@ -14,6 +14,8 @@ struct AppHeader: View {
 
     @Environment(\.openSettings) private var openSettings
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @Bindable var store: LibraryStore
 
     @ScaledMetric(relativeTo: .largeTitle) private var appNameSize: CGFloat = 25
@@ -116,7 +118,7 @@ struct AppHeader: View {
 
                 Label(store.isDiscovering ? String(localized: "扫描中") : String(localized: "自动扫描"), systemImage: store.isDiscovering ? "hourglass" : "arrow.clockwise")
 
-                    .symbolEffect(.pulse, isActive: store.isDiscovering)
+                    .symbolEffect(.pulse, isActive: store.isDiscovering && !reduceMotion)
 
             }
 
@@ -134,7 +136,7 @@ struct AppHeader: View {
 
             }
 
-            .buttonStyle(HeaderButtonStyle(emphasized: true))
+            .buttonStyle(HeaderButtonStyle())
 
         }
 
@@ -196,7 +198,7 @@ struct CleanerVectorMark: View {
 
             .font(AppFont.small(.semibold))
 
-            .foregroundStyle(.white.opacity(0.88))
+            .foregroundStyle(AppColor.onAccent.opacity(0.88))
 
     }
 

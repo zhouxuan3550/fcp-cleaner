@@ -127,6 +127,10 @@ Event Name/Audio Analysis Files
 - FCP 是否正在使用目标资源库。
 - Library/Event 数据库是否发生变化。
 
+预检拦截后保留具体错误，详情页显示对应处理方式。资源库或缓存变化、磁盘重连等情况提供完整重新扫描；FCP 占用、只读或权限问题在用户处理后可重新检查。已有清理记录不得盖住新的错误。侧栏“清理受阻”悬停显示具体原因。预检不参与最终删除授权，执行每项前仍须复核。
+
+4.5.2 本地预检提示验收包：`Distribution/FCP-Cleaner-4.5.2-preflight-review-universal.dmg`（Build 454，ad-hoc 签名，未公证）。`swift test` 共 197 项通过（Core 101、App 96）；Debug 与 Release 构建成功。DMG 已通过校验和、只读挂载和包内签名检查，主程序与 Workflow 扩展均包含 arm64、x86_64，最低系统分别为 macOS 15.0、15.6。截图仅显示状态词，无法反推用户现场的具体拦截原因；真实资源库清理及 FCP 占用现场尚未验收。
+
 执行每个清理项目之前：
 
 - 再次检查磁盘和资源库状态。

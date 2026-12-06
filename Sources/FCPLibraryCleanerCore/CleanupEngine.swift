@@ -1,5 +1,5 @@
 // [INPUT]: 已确认的 CleanupPlan、磁盘状态及资源库占用检测。
-// [OUTPUT]: 逐项复核后移入废纸篓的 CleanupResult 与只读进度回调。
+// [OUTPUT]: 逐项复核后移入废纸篓的 CleanupResult 与只读进度回调；取消在条目边界停止并返回部分结果。
 // [POS]: Core 清理执行器；进度只作展示，不改变安全校验顺序。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import Foundation
@@ -86,9 +86,15 @@ public struct CleanupEngine: Sendable {
         var freedAllocatedSize: Int64 = 0
         var errors: [CleanupError] = []
         var validationThrottle = CleanupValidationThrottle()
+        var wasCancelled = false
 
         for (index, entry) in plan.entries.enumerated() {
-            try Task.checkCancellation()
+            // 协作式取消：在条目边界停止并返回已完成部分的结果，
+            // 已移入废纸篓的条目照常入账（历史/隔离舱/增量），不丢数据。
+            if Task.isCancelled {
+                wasCancelled = true
+                break
+            }
             if isLibraryInUse(plan.libraryURL) {
                 errors.append(.libraryInUse)
                 break
@@ -124,13 +130,15 @@ public struct CleanupEngine: Sendable {
         let elapsed = ContinuousClock.now - startedAt
         let elapsedMs = Int(elapsed.components.seconds) * 1000
             + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
-        logger.info("Cleanup finished: \(movedToTrash.count)/\(plan.entries.count) entries moved / \(freedAllocatedSize) bytes moved to Trash / \(errors.count) errors in \(elapsedMs)ms")
-        return CleanupResult(
+        logger.info("Cleanup finished: \(movedToTrash.count)/\(plan.entries.count) entries moved / \(freedAllocatedSize) bytes moved to Trash / \(errors.count) errors / cancelled=\(wasCancelled) in \(elapsedMs)ms")
+        var result = CleanupResult(
             movedToTrash: movedToTrash,
             trashedItems: trashedItems,
             freedAllocatedSize: freedAllocatedSize,
             errors: errors
         )
+        result.wasCancelled = wasCancelled
+        return result
     }
 
     private static func validatePreflight(

@@ -81,13 +81,15 @@ struct SidebarDiskHeader: View {
 
         }
 
+        .allowsHitTesting(store.libraryFilter == .waiting)
+
         .accessibilityElement(children: .ignore)
 
         .accessibilityLabel(String(format: String(localized: "%@，%@ 个资源库，可清理 %@"), String(section.name), String(section.libraries.count), String(FormatHelpers.bytes(section.totalCleanable))))
 
         .accessibilityHint(store.libraryFilter == .waiting ? String(localized: "点按只显示此磁盘的资源库") : "")
 
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(store.libraryFilter == .waiting ? .isButton : [])
 
         .help(store.libraryFilter == .waiting ? (isSelected ? String(localized: "显示全部磁盘") : String(localized: "只显示此磁盘")) : section.name)
 
@@ -177,6 +179,8 @@ struct LibraryRow: View {
 
                             .lineLimit(1)
 
+                            .help(library.cleanupError ?? "")
+
                         if library.isScanning {
 
                             let partial = library.scanPartialResults
@@ -223,6 +227,8 @@ struct LibraryRow: View {
 
             .buttonStyle(.plain)
 
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+
         }
 
         .padding(.horizontal, 9)
@@ -247,7 +253,7 @@ struct LibraryRow: View {
 
                     Text(String(format: String(localized: "已忽略至 %@"), String(until.formatted(date: .abbreviated, time: .shortened))))
 
-                        .font(.caption)
+                        .font(AppFont.caption())
 
                 }
 
@@ -289,9 +295,13 @@ struct LibraryRow: View {
 
             .buttonStyle(.plain)
 
-            .disabled(library.scanResult == nil || library.isScanning || library.spaceToFree < LibraryStore.minimumCleanableSize)
+            .disabled(library.scanResult == nil || library.isScanning || library.cleanableDisplaySize < LibraryStore.minimumCleanableSize)
 
             .help(isBatchSelected ? String(localized: "取消勾选") : String(localized: "加入批量清理"))
+
+            .accessibilityLabel(isBatchSelected ? String(localized: "取消勾选") : String(localized: "加入批量清理"))
+
+            .accessibilityAddTraits(isBatchSelected ? .isSelected : [])
 
         } else {
 
@@ -319,13 +329,19 @@ struct LibraryRow: View {
 
         } else {
 
-            Text(FormatHelpers.bytes(library.cleanableDisplaySize))
+            let isEstimate = library.scanResult == nil && library.lastKnownCleanableSize != nil
+
+            Text((isEstimate ? "≈ " : "") + FormatHelpers.bytes(library.cleanableDisplaySize))
 
                 .font(AppFont.small(.medium))
 
-                .foregroundStyle(AppColor.secondaryText)
+                .foregroundStyle(isEstimate ? AppColor.tertiaryText : AppColor.secondaryText)
 
                 .monospacedDigit()
+
+                .fixedSize(horizontal: true, vertical: false)
+
+                .help(isEstimate ? String(localized: "上次扫描估算，待重扫") : "")
 
         }
 
@@ -365,7 +381,7 @@ struct LibraryRow: View {
 
         } else if library.cleanupError != nil {
 
-            status = String(localized: "预检未通过")
+            status = String(localized: "清理受阻")
 
         } else if library.usedCachedScan && store.libraryFilter != .skipped {
 

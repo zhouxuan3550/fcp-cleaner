@@ -1,5 +1,5 @@
 // [INPUT]: LibraryStore 的批量勾选、Core 清理计划和 CleanupCoordinator。
-// [OUTPUT]: 批量清理的预检与逐库执行状态流。
+// [OUTPUT]: 批量清理的预检、逐库执行与协作式取消状态流。
 // [POS]: 自 LibraryStore+Cleanup.swift 拆分；单库链路见该文件。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import AppKit
@@ -14,8 +14,10 @@ extension LibraryStore {
         cleanupPreparationTotal = batchSelectedIDs.count
         var entries: [BatchCleanupEntry] = []
         for record in libraries where batchSelectedIDs.contains(record.id) {
+            record.cleanupError = nil
+            record.preflightFailure = nil
             guard let result = record.scanResult,
-                  record.spaceToFree >= Self.minimumCleanableSize else { continue }
+                  record.cleanableDisplaySize >= Self.minimumCleanableSize else { continue }
             do {
                 let plan = try CleanupPlan(scanResult: result, categories: planCategories)
                 if !plan.entries.isEmpty {
@@ -68,7 +70,7 @@ extension LibraryStore {
         batchCleanupTotal = confirmation.entries.count
         // 批量事务一并落盘，中断后按库分组重建
         cleanupJournal.begin(plans: confirmation.entries.map(\.plan))
-        Task {
+        cleanupTask = Task {
             let batchStart = ContinuousClock.now
             var freedSize: Int64 = 0
             var cleanedItemCount = 0
@@ -77,12 +79,21 @@ extension LibraryStore {
             var categories = Set<CacheCategory>()
             var recordsToRescan: [LibraryRecord] = []
             var summaryLibraries: [CleanupSummaryLibrary] = []
+            var cancelled = false
+            // 只有完整处理（成功或已记录失败）的库才结束事务；取消时剩余
+            // 条目保留在日志中，供中断重建入口继续。
+            var completedLibraryURLs: Set<URL> = []
             for entry in confirmation.entries {
+                if Task.isCancelled {
+                    cancelled = true
+                    break
+                }
                 let record = entry.record
                 record.cleanupBeforeSize = record.scanResult?.totalAllocatedSize
                 record.cleanupAfterSize = nil
                 do {
                     let result = try await cleanupCoordinator.execute(entry.plan, volumeID: entry.record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled, vaultEnabled: vaultRetentionDays > 0)
+                    if result.wasCancelled { cancelled = true }
                     record.lastCleanup = result
                     applyImmediateCleanupDelta(record, freed: result.freedAllocatedSize)
                     cleanupHistory.append(libraryName: record.displayName, libraryURL: record.url, plan: entry.plan, result: result, volumeName: record.volumeName)
@@ -105,6 +116,7 @@ extension LibraryStore {
                         errorMessage: result.errors.first?.localizedDescription,
                         succeeded: result.errors.isEmpty
                     ))
+                    if !result.wasCancelled { completedLibraryURLs.insert(entry.plan.libraryURL) }
                 } catch {
                     errorCount += 1
                     firstErrorMessage = firstErrorMessage ?? error.localizedDescription
@@ -118,8 +130,10 @@ extension LibraryStore {
                         errorMessage: error.localizedDescription,
                         succeeded: false
                     ))
+                    completedLibraryURLs.insert(entry.plan.libraryURL)
                 }
                 batchCleanupCompleted += 1
+                if cancelled { break }
             }
             let batchElapsed = ContinuousClock.now - batchStart
             let batchSeconds = Double(batchElapsed.components.seconds) + Double(batchElapsed.components.attoseconds) / 1e18
@@ -131,8 +145,9 @@ extension LibraryStore {
             for record in recordsToRescan {
                 scan(record, preserveLastCleanup: true, force: true)
             }
+            let outcomeTitle = cancelled ? String(localized: "批量清理已取消") : String(localized: "批量清理完成")
             showCleanupNotice(CleanupNotice(
-                title: String(localized: "批量清理完成"),
+                title: outcomeTitle,
                 libraryCount: confirmation.entries.count,
                 freedSize: freedSize,
                 cleanedItemCount: cleanedItemCount,
@@ -141,7 +156,7 @@ extension LibraryStore {
                 errorMessage: firstErrorMessage
             ))
             cleanupSummary = CleanupSummary(
-                title: String(localized: "批量清理完成"),
+                title: outcomeTitle,
                 libraryCount: confirmation.entries.count,
                 totalFreedSize: freedSize,
                 totalItemCount: cleanedItemCount,
@@ -150,18 +165,22 @@ extension LibraryStore {
                 elapsedSeconds: batchSeconds,
                 libraries: summaryLibraries
             )
-            // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
-            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
-            NotificationController.shared.cleanupFinished(
-                freedSize: freedSize,
-                libraryCount: confirmation.entries.count,
-                errorCount: errorCount,
-                enabled: notificationsEnabled
-            )
-            cleanupJournal.finish(libraryURLs: Set(confirmation.entries.map { $0.plan.libraryURL }))
+            // 取消不是成功也不是失败：不发成功触觉与系统通知，界面通知已说明。
+            if !cancelled {
+                // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                NotificationController.shared.cleanupFinished(
+                    freedSize: freedSize,
+                    libraryCount: confirmation.entries.count,
+                    errorCount: errorCount,
+                    enabled: notificationsEnabled
+                )
+            }
+            cleanupJournal.finish(libraryURLs: completedLibraryURLs)
             // 清理完成后清退过期隔离舱（P1-2：非通知开关路径）。
             cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
             reconcileInterruptedCleanup()
+            cleanupTask = nil
         }
     }
 }

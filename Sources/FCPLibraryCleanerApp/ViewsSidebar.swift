@@ -289,7 +289,7 @@ struct LibrarySidebar: View {
 
                                 .font(AppFont.caption(.semibold))
 
-                                .foregroundStyle(filter == store.libraryFilter ? Color.white.opacity(0.9) : AppColor.tertiaryText)
+                                .foregroundStyle(filter == store.libraryFilter ? AppColor.onAccent.opacity(0.9) : AppColor.tertiaryText)
 
                         }
 
@@ -317,7 +317,7 @@ struct LibrarySidebar: View {
 
                     .buttonStyle(.plain)
 
-                    .foregroundStyle(filter == store.libraryFilter ? Color.white : AppColor.secondaryText)
+                    .foregroundStyle(filter == store.libraryFilter ? AppColor.onAccent : AppColor.secondaryText)
 
                     .accessibilityLabel(String(format: String(localized: "%@，%@ 个资源库"), String(filter.title), String(count)))
 
@@ -718,7 +718,7 @@ struct EmptyDropZone: View {
 
                 Text(error)
 
-                    .font(.caption)
+                    .font(AppFont.caption())
 
                     .foregroundStyle(AppColor.danger)
 

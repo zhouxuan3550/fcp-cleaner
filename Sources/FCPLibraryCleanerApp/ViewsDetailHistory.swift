@@ -64,7 +64,6 @@ struct LibraryHistoryPanel: View {
                 }
             }
 
-            CleanupStatus(library: library, store: store)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

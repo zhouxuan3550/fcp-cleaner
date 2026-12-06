@@ -226,7 +226,7 @@ extension LibraryStore {
 
         let records = waitingLibraries.filter {
 
-            $0.scanResult != nil && $0.spaceToFree >= Self.minimumCleanableSize && !$0.isScanning
+            $0.scanResult != nil && $0.cleanableDisplaySize >= Self.minimumCleanableSize && !$0.isScanning
 
         }
 

@@ -459,7 +459,7 @@ struct EventBreakdownCard: View {
                             sliceRow(slice, maximum: maxSlice, modified: result.eventModifiedDates?[eventName])
                         }
                         .buttonStyle(.plain)
-                        .disabled(store.isPreflighting || store.isCleaning || library.spaceToFree < LibraryStore.minimumCleanableSize)
+                        .disabled(store.isPreflighting || store.isCleaning || library.cleanableDisplaySize < LibraryStore.minimumCleanableSize)
                         .help("选择此 Event 清理")
                     } else {
                         sliceRow(slice, maximum: maxSlice)

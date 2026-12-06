@@ -298,6 +298,8 @@ public struct CleanupResult: Sendable {
     public var elapsedSeconds: Double?
     /// 清理前创建的隔离舱批次（APFS clonefile 原位还原用）。
     public var vaultID: UUID?
+    /// 用户取消：引擎在条目边界停止，返回已完成部分的结果（非错误）。
+    public var wasCancelled = false
 
     public init(
         movedToTrash: [URL],

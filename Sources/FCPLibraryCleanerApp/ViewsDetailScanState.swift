@@ -31,7 +31,7 @@ struct LibraryStatusBadge: View {
 
                 library.scanError != nil ? String(localized: "扫描失败") :
 
-                library.cleanupError != nil ? String(localized: "预检未通过") :
+                library.cleanupError != nil ? String(localized: "清理受阻") :
 
                 library.usedCachedScan ? String(localized: "增量复用") :
 
@@ -52,6 +52,8 @@ struct LibraryStatusBadge: View {
         .background(AppColor.control)
 
         .clipShape(Capsule())
+
+        .help(library.cleanupError ?? "")
 
     }
 
@@ -125,7 +127,7 @@ struct ScanningView: View {
 
                 .font(.system(size: scanningTitleSize, weight: .semibold, design: .rounded))
 
-            HStack(spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 12)], spacing: 12) {
 
                 ScanCounter(value: library.scanProgress.files.formatted(), label: String(localized: "文件"))
 
@@ -137,7 +139,7 @@ struct ScanningView: View {
 
             if let partial = library.scanPartialResults {
 
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 12)], spacing: 12) {
 
                     ForEach(CacheCategory.displayCases(in: partial.allocatedByCategory.map(\.key)), id: \.self) { category in
 
@@ -193,13 +195,15 @@ struct ScanCounter: View {
 
             Text(label)
 
-                .font(.caption)
+                .font(AppFont.caption())
 
                 .foregroundStyle(AppColor.secondaryText)
 
         }
 
-        .frame(width: 94, height: 60)
+        .padding(.horizontal, 8)
+
+        .frame(minWidth: 94, minHeight: 60)
 
         .background(AppColor.panel)
 

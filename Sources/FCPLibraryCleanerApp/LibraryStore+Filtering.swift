@@ -117,7 +117,7 @@ extension LibraryStore {
 
     var batchCleanableLibraries: [LibraryRecord] {
         filteredLibraries.filter {
-            $0.scanResult != nil && $0.spaceToFree >= Self.minimumCleanableSize && !$0.isScanning
+            $0.scanResult != nil && $0.cleanableDisplaySize >= Self.minimumCleanableSize && !$0.isScanning
         }
     }
 
@@ -199,12 +199,12 @@ extension LibraryStore {
     var selectedBatchSpace: Int64 {
         batchCleanableLibraries
             .filter { batchSelectedIDs.contains($0.id) }
-            .reduce(0) { $0 + $1.spaceToFree }
+            .reduce(0) { $0 + $1.cleanableDisplaySize }
     }
 
     func toggleBatchSelection(_ record: LibraryRecord) {
         guard record.scanResult != nil,
-              record.spaceToFree >= Self.minimumCleanableSize,
+              record.cleanableDisplaySize >= Self.minimumCleanableSize,
               !record.isScanning else { return }
         if batchSelectedIDs.contains(record.id) {
             batchSelectedIDs.remove(record.id)

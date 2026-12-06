@@ -72,7 +72,7 @@ extension LibraryStore {
 
         let cleanableByVolume = Dictionary(grouping: libraries, by: \.volumeURL)
 
-            .mapValues { $0.reduce(Int64(0)) { $0 + $1.spaceToFree } }
+            .mapValues { $0.reduce(Int64(0)) { $0 + $1.cleanableDisplaySize } }
 
         Task { [weak self] in
 
@@ -278,7 +278,7 @@ extension LibraryStore {
 
             guard let name = names[url] else { return nil }
 
-            let cleanable = (grouped[url] ?? []).reduce(Int64(0)) { $0 + $1.spaceToFree }
+            let cleanable = (grouped[url] ?? []).reduce(Int64(0)) { $0 + $1.cleanableDisplaySize }
 
             return VolumePressure(id: url, name: name, available: available, cleanable: cleanable)
 
@@ -446,6 +446,15 @@ extension LibraryStore {
 
         }
 
+    }
+
+    /// 悬停通知时暂停自动消失；移开后重新计时，避免撤销入口过早消失。
+    func setCleanupNoticeHoverPaused(_ paused: Bool) {
+        if paused {
+            noticeDismissalTask?.cancel()
+        } else if let notice = cleanupNotice {
+            scheduleNoticeDismissal(notice)
+        }
     }
 
     func diagnoseVolumeAccess(_ record: LibraryRecord) {

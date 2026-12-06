@@ -43,7 +43,7 @@ struct DashboardView: View {
                             Text(pressure.name)
                                 .font(AppFont.body(.medium))
                             Spacer()
-                            Text(String(format: String(localized: "可用 %@ · 可清理 %@"), String(pressure.available.map(FormatHelpers.bytes) ?? "未知"), FormatHelpers.bytes(pressure.cleanable)))
+                            Text(String(format: String(localized: "可用 %@ · 可清理 %@"), String(pressure.available.map(FormatHelpers.bytes) ?? String(localized: "未知")), FormatHelpers.bytes(pressure.cleanable)))
                                 .font(AppFont.caption(.medium, design: .monospaced))
                                 .foregroundStyle(AppColor.secondaryText)
                         }
@@ -60,7 +60,7 @@ struct DashboardView: View {
                         .frame(height: 8)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(String(format: String(localized: "%@：可用 %@，可清理 %@"), String(pressure.name), String(pressure.available.map(FormatHelpers.bytes) ?? "未知"), FormatHelpers.bytes(pressure.cleanable)))
+                    .accessibilityLabel(String(format: String(localized: "%@：可用 %@，可清理 %@"), String(pressure.name), String(pressure.available.map(FormatHelpers.bytes) ?? String(localized: "未知")), FormatHelpers.bytes(pressure.cleanable)))
                 }
             }
         }
@@ -93,7 +93,7 @@ struct DashboardView: View {
                             Text(record.displayName)
                                 .font(AppFont.body(.medium))
                                 .lineLimit(1)
-                            Text("\(record.volumeName) · 最近使用 \(record.lastActivity.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "未知")")
+                            Text("\(record.volumeName) · 最近使用 \(record.lastActivity.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? String(localized: "未知"))")
                                 .font(AppFont.caption(.medium))
                                 .foregroundStyle(AppColor.secondaryText)
                         }

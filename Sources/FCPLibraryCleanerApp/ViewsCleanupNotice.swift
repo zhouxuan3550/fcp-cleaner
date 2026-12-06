@@ -16,6 +16,9 @@ struct CleanupNoticeView: View {
 
     var restoreBusy = false
 
+    /// 悬停时暂停自动消失计时，保住「原位还原」的黄金撤销窗口。
+    var onHover: ((Bool) -> Void)? = nil
+
     @ScaledMetric(relativeTo: .title2) private var noticeIconSize: CGFloat = 22
 
     var body: some View {
@@ -146,7 +149,11 @@ struct CleanupNoticeView: View {
 
         )
 
-        .shadow(color: .black.opacity(0.45), radius: 22, y: 10)
+        .shadow(color: AppColor.shadow.opacity(0.45), radius: 22, y: 10)
+
+        .onHover { hovering in
+            onHover?(hovering)
+        }
 
     }
 

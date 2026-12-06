@@ -1,5 +1,5 @@
 // [INPUT]: LibraryScanResult、LibraryRecord 与设计令牌。
-// [OUTPUT]: 详情面板的对应区块视图。
+// [OUTPUT]: 详情面板的图表、清理状态和预检失败处理入口。
 // [POS]: 自 ViewsLibraryDetail.swift 按职责拆分；详见该目录 AGENTS.md。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import AppKit
@@ -29,7 +29,7 @@ struct MetricCard: View {
 
                 .font(AppFont.title(.semibold))
 
-                .foregroundStyle(emphasized ? .white : AppColor.secondaryText)
+                .foregroundStyle(emphasized ? AppColor.onAccent : AppColor.secondaryText)
 
                 .frame(width: 38, height: 38)
 
@@ -50,6 +50,10 @@ struct MetricCard: View {
                     .font(.system(size: valueSize, weight: .bold, design: .rounded))
 
                     .monospacedDigit()
+
+                    .lineLimit(1)
+
+                    .minimumScaleFactor(0.7)
 
                     .contentTransition(.numericText())
 
@@ -265,7 +269,7 @@ struct CleanupList: View {
 
                                         .foregroundStyle(AppColor.accent)
 
-                                    Text(item.confidence == .confirmed ? String(localized: "已验证") : item.confidence.rawValue)
+                                    Text(item.confidence == .confirmed ? String(localized: "已验证") : (item.confidence == .likely ? String(localized: "疑似") : String(localized: "未验证")))
 
                                         .font(AppFont.caption(.medium))
 
@@ -359,8 +363,13 @@ struct CleanupActionBar: View {
 
     private var isBelowThreshold: Bool {
 
-        library.spaceToFree < LibraryStore.minimumCleanableSize
+        library.cleanableDisplaySize < LibraryStore.minimumCleanableSize
 
+    }
+
+    /// 本库正在单库清理中：按钮切换为「取消清理」，进度移到左侧文案区。
+    private var isCleaningThisLibrary: Bool {
+        store.isCleaning && !store.isBatchCleaning && store.cleaningLibraryID == library.id
     }
 
     var body: some View {
@@ -377,7 +386,7 @@ struct CleanupActionBar: View {
 
                         .foregroundStyle(AppColor.secondaryText)
 
-                    Text(FormatHelpers.bytes(library.spaceToFree))
+                    Text(FormatHelpers.bytes(library.cleanableDisplaySize))
 
                         .font(AppFont.heading(.bold, design: .rounded))
 
@@ -385,7 +394,17 @@ struct CleanupActionBar: View {
 
                 }
 
-                if library.pendingFreedSize == 0, let estimate = result.reclaimableEstimate {
+                if isCleaningThisLibrary {
+
+                    Text(actionTitle)
+
+                        .font(AppFont.caption(.medium))
+
+                        .foregroundStyle(AppColor.tertiaryText)
+
+                        .lineLimit(1)
+
+                } else if library.pendingFreedSize == 0, let estimate = result.reclaimableEstimate {
 
                     Text(reclaimEstimateText(estimate))
 
@@ -403,19 +422,39 @@ struct CleanupActionBar: View {
 
             Spacer(minLength: 0)
 
-            Button(actionTitle) {
+            if isCleaningThisLibrary {
 
-                store.requestClean(library)
+                Button(String(localized: "取消清理")) {
+
+                    store.cancelCleanup()
+
+                }
+
+                .buttonStyle(QueueActionButtonStyle(enabled: true))
+
+                .frame(width: LayoutMetrics.cleanupActionCardWidth)
+
+                .help(String(localized: "在当前条目完成后停止，已清理部分保留"))
+
+                .accessibilityLabel(String(localized: "取消清理"))
+
+            } else {
+
+                Button(actionTitle) {
+
+                    store.requestClean(library)
+
+                }
+
+                .buttonStyle(PrimaryActionButtonStyle(enabled: !isBelowThreshold && !store.isPreflighting && !store.isCleaning))
+
+                .frame(width: LayoutMetrics.cleanupActionCardWidth)
+
+                .disabled(isBelowThreshold || store.isPreflighting || store.isCleaning)
+
+                .help(actionHelp)
 
             }
-
-            .buttonStyle(PrimaryActionButtonStyle(enabled: !isBelowThreshold && !store.isPreflighting && !store.isCleaning))
-
-            .frame(width: LayoutMetrics.cleanupActionCardWidth)
-
-            .disabled(isBelowThreshold || store.isPreflighting || store.isCleaning)
-
-            .help(actionHelp)
 
         }
 
@@ -487,7 +526,7 @@ struct CleanupActionBar: View {
 
         }
 
-        if let seconds = store.estimatedCleanupDuration(forBytes: library.spaceToFree, volumeID: library.volumeID) {
+        if let seconds = store.estimatedCleanupDuration(forBytes: library.cleanableDisplaySize, volumeID: library.volumeID) {
 
             return String(format: String(localized: "预计耗时 %@"), String(FormatHelpers.estimatedTime(seconds)))
 
@@ -537,7 +576,25 @@ struct CleanupStatus: View {
 
             Group {
 
-                if let cleanup = library.lastCleanup {
+                if let error = library.cleanupError {
+
+                    HStack(spacing: 8) {
+
+                        Image(systemName: "exclamationmark.triangle.fill")
+
+                            .foregroundStyle(AppColor.danger)
+
+                        Text(error)
+
+                            .foregroundStyle(AppColor.danger)
+
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            .textSelection(.enabled)
+
+                    }
+
+                } else if let cleanup = library.lastCleanup {
 
                     HStack(spacing: 8) {
 
@@ -559,31 +616,38 @@ struct CleanupStatus: View {
 
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                } else if let error = library.cleanupError {
-
-                    HStack(spacing: 8) {
-
-                        Image(systemName: "exclamationmark.triangle.fill")
-
-                            .foregroundStyle(AppColor.danger)
-
-                        Text(error)
-
-                            .foregroundStyle(AppColor.danger)
-
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            .textSelection(.enabled)
-
-                    }
-
                 }
 
             }
 
             .font(AppFont.callout(.medium))
 
-            if let snapshotDate = library.lastCleanup?.snapshotDate {
+            if library.cleanupError != nil {
+
+                Text(recoveryAdvice)
+                    .font(AppFont.small(.medium))
+                    .foregroundStyle(AppColor.secondaryText)
+
+                if let failure = library.preflightFailure {
+
+                    Button(requiresRescan(failure) ? String(localized: "重新扫描") : String(localized: "重新检查")) {
+                        if requiresRescan(failure) {
+                            store.scan(library, force: true)
+                        } else if library.failedCleanupPlan != nil {
+                            store.requestRetry(library)
+                        } else {
+                            store.requestClean(library)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(AppColor.accent)
+                    .disabled(store.isPreflighting || store.isCleaning || library.isScanning || library.isQueued)
+
+                }
+
+            }
+
+            if library.cleanupError == nil, let snapshotDate = library.lastCleanup?.snapshotDate {
 
                 Label(String(format: String(localized: "已创建本地快照 %@，系统可按需自动回收"), String(snapshotDate.formatted(date: .omitted, time: .shortened))), systemImage: "camera.on.rectangle")
 
@@ -593,7 +657,7 @@ struct CleanupStatus: View {
 
             }
 
-            if let retryPlan = library.failedCleanupPlan {
+            if library.preflightFailure == nil, let retryPlan = library.failedCleanupPlan {
 
                 Button(String(format: String(localized: "重试失败项 %@"), String(retryPlan.entries.count))) {
 
@@ -617,18 +681,48 @@ struct CleanupStatus: View {
 
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        .background((library.cleanupError != nil && library.lastCleanup == nil) ? AppColor.danger.opacity(0.10) : AppColor.panel)
+        .background(library.cleanupError != nil ? AppColor.danger.opacity(0.10) : AppColor.panel)
 
         .overlay(
 
             RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-                .stroke((library.cleanupError != nil && library.lastCleanup == nil) ? AppColor.danger.opacity(0.28) : AppColor.border.opacity(0.6), lineWidth: 1)
+                .stroke(library.cleanupError != nil ? AppColor.danger.opacity(0.28) : AppColor.border.opacity(0.6), lineWidth: 1)
 
         )
 
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
+    }
+
+    private func requiresRescan(_ failure: PreflightFailure) -> Bool {
+        switch failure {
+        case .unknown, .known(.volumeOffline), .known(.invalidLibrary), .known(.unknownStructure),
+             .known(.fileChanged), .known(.scanIncomplete):
+            true
+        case .known(.libraryInUse), .known(.readOnlyVolume), .known(.permissionDenied), .known(.trashFailed):
+            false
+        }
+    }
+
+    private var recoveryAdvice: String {
+        guard case .some(.known(let error)) = library.preflightFailure else {
+            return String(localized: "检查资源库和磁盘状态，仍失败时请重新扫描。")
+        }
+        switch error {
+        case .libraryInUse:
+            return String(localized: "在 Final Cut Pro 中关闭此资源库；若仍受阻，退出 FCP 后重新检查。")
+        case .volumeOffline:
+            return String(localized: "连接原磁盘并确认已挂载，然后重新扫描。")
+        case .readOnlyVolume:
+            return String(localized: "检查磁盘只读状态和缓存目录的写入权限，再重新检查。")
+        case .permissionDenied:
+            return String(localized: "在 Finder 中检查资源库和缓存目录的访问权限，再重新检查。")
+        case .invalidLibrary, .unknownStructure, .fileChanged, .scanIncomplete:
+            return String(localized: "资源库或缓存已变化，请重新扫描后再清理。")
+        case .trashFailed:
+            return String(localized: "检查磁盘空间和废纸篓权限，再重新检查。")
+        }
     }
 
 }

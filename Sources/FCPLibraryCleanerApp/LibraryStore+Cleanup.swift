@@ -1,5 +1,5 @@
 // [INPUT]: LibraryStore 的选择状态、Core 清理计划和 CleanupCoordinator。
-// [OUTPUT]: 单库清理的预检、确认、执行与通知原位还原状态流。
+// [OUTPUT]: 单库清理的预检、可恢复错误、确认、执行、取消与通知原位还原状态流。
 // [POS]: App 清理入口；批量链路见 LibraryStore+BatchCleanup.swift。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import Foundation
@@ -17,7 +17,7 @@ extension LibraryStore {
 
         guard let result = record.scanResult,
 
-              record.spaceToFree >= Self.minimumCleanableSize else { return }
+              record.cleanableDisplaySize >= Self.minimumCleanableSize else { return }
 
         do {
 
@@ -69,7 +69,7 @@ extension LibraryStore {
 
         return selected.scanResult != nil
 
-            && selected.spaceToFree >= Self.minimumCleanableSize
+            && selected.cleanableDisplaySize >= Self.minimumCleanableSize
 
             && !selected.isScanning
 
@@ -231,6 +231,9 @@ extension LibraryStore {
 
         isPreflighting = true
 
+        record.cleanupError = nil
+        record.preflightFailure = nil
+
         Task {
 
             do {
@@ -266,6 +269,11 @@ extension LibraryStore {
         let message = error.localizedDescription
 
         record?.cleanupError = message
+        if let known = error as? CleanupError {
+            record?.preflightFailure = .known(known)
+        } else {
+            record?.preflightFailure = .unknown
+        }
 
         showCleanupNotice(CleanupNotice(
 
@@ -285,6 +293,12 @@ extension LibraryStore {
 
         ))
 
+    }
+
+    /// 取消正在执行的清理（单库/批量）。引擎在条目边界停止，已完成部分
+    /// 照常入账；剩余条目保留在事务日志中，可从历史页重建或经重试入口继续。
+    func cancelCleanup() {
+        cleanupTask?.cancel()
     }
 
     func performConfirmedCleanup(_ confirmation: CleanConfirmation) {
@@ -313,7 +327,7 @@ extension LibraryStore {
 
         cleanupJournal.begin(plans: [confirmation.plan])
 
-        Task {
+        cleanupTask = Task {
 
             // 单库清理同样不可被节流打断
 
@@ -326,6 +340,8 @@ extension LibraryStore {
             )
 
             defer { ProcessInfo.processInfo.endActivity(cleanActivity) }
+
+            var cancelled = false
 
             do {
 
@@ -343,11 +359,13 @@ extension LibraryStore {
 
                 record.lastCleanup = result
 
+                cancelled = result.wasCancelled
+
                 applyImmediateCleanupDelta(record, freed: result.freedAllocatedSize)
 
                 let historyEntryID = cleanupHistory.append(libraryName: record.displayName, libraryURL: record.url, plan: confirmation.plan, result: result, volumeName: record.volumeName)
 
-                record.failedCleanupPlan = result.errors.isEmpty
+                record.failedCleanupPlan = (result.errors.isEmpty && !result.wasCancelled)
 
                     ? nil
 
@@ -355,7 +373,7 @@ extension LibraryStore {
 
                 var notice = CleanupNotice(
 
-                    title: record.displayName,
+                    title: result.wasCancelled ? String(localized: "清理已取消") : record.displayName,
 
                     libraryCount: 1,
 
@@ -382,20 +400,25 @@ extension LibraryStore {
 
                 scan(record, preserveLastCleanup: true, force: true)
 
-                // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
-            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                // 取消不是成功也不是失败：不发成功触觉与系统通知，界面通知已说明。
+                if !result.wasCancelled {
 
-            NotificationController.shared.cleanupFinished(
+                    // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
+                    NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
 
-                    freedSize: result.freedAllocatedSize,
+                    NotificationController.shared.cleanupFinished(
 
-                    libraryCount: 1,
+                        freedSize: result.freedAllocatedSize,
 
-                    errorCount: result.errors.count,
+                        libraryCount: 1,
 
-                    enabled: notificationsEnabled
+                        errorCount: result.errors.count,
 
-                )
+                        enabled: notificationsEnabled
+
+                    )
+
+                }
 
             } catch {
 
@@ -440,9 +463,11 @@ extension LibraryStore {
 
             }
 
-            // 事务已有结局（成功或已记录的失败），日志使命完成
-
-            cleanupJournal.finish(libraryURLs: [confirmation.plan.libraryURL])
+            // 事务已有结局（成功或已记录的失败），日志使命完成；
+            // 取消时保留剩余条目，供中断重建/重试入口继续。
+            if !cancelled {
+                cleanupJournal.finish(libraryURLs: [confirmation.plan.libraryURL])
+            }
 
             // 清理完成后清退过期隔离舱（P1-2）。
 
@@ -457,6 +482,8 @@ extension LibraryStore {
             singleCleanupCompleted = 0
 
             singleCleanupTotal = 0
+
+            cleanupTask = nil
 
         }
 
@@ -534,9 +561,7 @@ extension LibraryStore {
 
     func knownCleanableSize(for record: LibraryRecord) -> Int64 {
 
-        if record.scanResult != nil { return record.spaceToFree }
-
-        return record.lastKnownCleanableSize ?? 0
+        record.cleanableDisplaySize
 
     }
 
@@ -568,11 +593,7 @@ extension LibraryStore {
 
     func effectiveCleanableSize(for record: LibraryRecord) -> Int64 {
 
-        let base = knownCleanableSize(for: record)
-
-        let penalty = record.scanResult != nil ? record.pendingFreedSize : 0
-
-        return max(0, base - penalty)
+        record.cleanableDisplaySize
 
     }
 
@@ -618,7 +639,8 @@ extension LibraryStore {
 
         record.pendingFreedSize += freed
 
-        let known = record.lastKnownCleanableSize ?? knownCleanableSize(for: record)
+        // 兜底基数取未扣 penalty 的原始值，避免与 cleanableDisplaySize 的扣减重复。
+        let known = record.lastKnownCleanableSize ?? record.scanResult?.confirmedCleanableSize ?? 0
 
         record.lastKnownCleanableSize = max(0, known - freed)
 

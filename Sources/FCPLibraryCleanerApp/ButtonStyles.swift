@@ -12,7 +12,7 @@ struct QueueActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(AppFont.callout(.semibold))
-            .foregroundStyle(emphasized ? Color.white : AppColor.primaryText)
+            .foregroundStyle(emphasized ? AppColor.onAccent : AppColor.primaryText)
             .padding(.horizontal, 11)
             .frame(height: LayoutMetrics.controlHeight)
             .compatibleGlassEffect(
@@ -30,11 +30,12 @@ struct QueueActionButtonStyle: ButtonStyle {
 struct HeaderButtonStyle: ButtonStyle {
     var emphasized = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(AppFont.body(.semibold))
-            .foregroundStyle(emphasized ? Color.white : AppColor.primaryText)
+            .foregroundStyle(emphasized ? AppColor.onAccent : AppColor.primaryText)
             .padding(.horizontal, 17)
             .frame(height: LayoutMetrics.headerHeight)
             .compatibleGlassEffect(
@@ -43,7 +44,8 @@ struct HeaderButtonStyle: ButtonStyle {
                 tint: emphasized ? AppColor.accent : nil,
                 fallbackColor: emphasized ? AppColor.accent : AppColor.control
             )
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1.0)
+            .scaleEffect(configuration.isPressed && isEnabled && !reduceMotion ? 0.96 : 1.0)
+            .opacity(isEnabled ? 1 : 0.45)
             .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: configuration.isPressed)
     }
 }
@@ -51,13 +53,16 @@ struct HeaderButtonStyle: ButtonStyle {
 struct PrimaryActionButtonStyle: ButtonStyle {
     var enabled = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .headline) private var buttonHeight: CGFloat = LayoutMetrics.primaryButtonHeight
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(AppFont.heading(.bold))
-            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .foregroundStyle(AppColor.onAccent)
             .frame(maxWidth: .infinity)
-            .frame(height: LayoutMetrics.primaryButtonHeight)
+            .frame(height: buttonHeight)
             .background(AppColor.accent)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: AppColor.accent.opacity(enabled ? 0.3 : 0), radius: 8, y: 3)
@@ -90,7 +95,7 @@ struct SheetDestructiveButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(AppFont.body(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(AppColor.onAccent)
             .frame(height: LayoutMetrics.sheetButtonHeight)
             .frame(maxWidth: .infinity)
             .background(AppColor.danger)

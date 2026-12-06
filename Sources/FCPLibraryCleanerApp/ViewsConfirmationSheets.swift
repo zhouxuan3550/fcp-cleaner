@@ -64,7 +64,7 @@ struct SingleCleanConfirmationSheet: View {
 
                     .font(AppFont.title(.semibold))
 
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppColor.onAccent)
 
                     .frame(width: 40, height: 40)
 
@@ -438,7 +438,7 @@ struct BatchCleanConfirmationSheet: View {
 
                     .font(AppFont.title(.semibold))
 
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppColor.onAccent)
 
                     .frame(width: 40, height: 40)
 

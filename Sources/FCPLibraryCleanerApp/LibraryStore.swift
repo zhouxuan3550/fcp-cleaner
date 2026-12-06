@@ -143,6 +143,8 @@ final class LibraryStore: NSObject {
     @ObservationIgnored var pendingMergeCount = 0
     @ObservationIgnored let scanQueue = LibraryScanQueue()
     @ObservationIgnored var noticeDismissalTask: Task<Void, Never>?
+    /// 当前清理执行任务（单库/批量共用）；cancelCleanup() 通过它协作式取消。
+    @ObservationIgnored var cleanupTask: Task<Void, Never>?
     @ObservationIgnored var lastLowSpaceNotification: [URL: Date] = [:]
     @ObservationIgnored var lastAutomaticLowSpaceScan: [URL: Date] = [:]
     @ObservationIgnored var spaceMonitorTask: Task<Void, Never>?

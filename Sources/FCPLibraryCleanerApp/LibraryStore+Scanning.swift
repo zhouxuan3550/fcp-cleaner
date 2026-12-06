@@ -64,6 +64,8 @@ extension LibraryStore {
 
             record.cleanupError = nil
 
+            record.preflightFailure = nil
+
         }
 
         record.inspectorReport = nil

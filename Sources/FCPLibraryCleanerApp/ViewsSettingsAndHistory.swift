@@ -46,7 +46,7 @@ struct AppSettings: View {
 
                 Text("未设置")
 
-                    .font(.caption)
+                    .font(AppFont.caption())
 
                     .foregroundStyle(AppColor.secondaryText)
 
@@ -142,9 +142,9 @@ struct AppSettings: View {
 
                                         Text(cache.url.lastPathComponent).lineLimit(1)
 
-                                        Text(cache.allocatedBytes.map { String(format: String(localized: "识别缓存 %@"), String(FormatHelpers.bytes($0))) } ?? "大小不可用")
+                                        Text(cache.allocatedBytes.map { String(format: String(localized: "识别缓存 %@"), String(FormatHelpers.bytes($0))) } ?? String(localized: "大小不可用"))
 
-                                            .font(.caption)
+                                            .font(AppFont.caption())
 
                                             .foregroundStyle(AppColor.secondaryText)
 

@@ -316,15 +316,14 @@ struct ScanResultsView: View {
 
             ScrollView {
                 VStack(spacing: 16) {
-                    if section != .records,
-                       library.lastCleanup != nil || library.cleanupError != nil || library.failedCleanupPlan != nil {
+                    if library.lastCleanup != nil || library.cleanupError != nil || library.failedCleanupPlan != nil {
                         CleanupStatus(library: library, store: store)
                     }
                     switch section {
                     case .overview:
                         HStack(spacing: 14) {
                             MetricCard(label: String(localized: "资源库大小"), value: FormatHelpers.bytes(result.totalAllocatedSize), icon: "internaldrive")
-                            MetricCard(label: String(localized: "可安全清理"), value: FormatHelpers.bytes(result.confirmedCleanableSize), icon: "sparkles", emphasized: true)
+                            MetricCard(label: String(localized: "可安全清理"), value: FormatHelpers.bytes(library.cleanableDisplaySize), icon: "sparkles", emphasized: true)
                             MetricCard(label: String(localized: "清理项目"), value: result.cacheItems.count.formatted(), icon: "folder.badge.minus")
                         }
                         SizeTrendCard(libraryURL: library.url)
@@ -359,6 +358,13 @@ struct ScanResultsView: View {
                 .padding(22)
             }
             .scrollIndicators(.hidden)
+            // 批量操作条悬浮右下角时为其预留底部空间，滚动到底不被遮挡。
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !store.batchSelectedIDs.isEmpty {
+                    Color.clear
+                        .frame(height: LayoutMetrics.batchBarBottomInset + LayoutMetrics.controlHeight + 16)
+                }
+            }
         }
         .onChange(of: library.id) { _, _ in section = .overview }
 

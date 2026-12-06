@@ -1,5 +1,5 @@
 // [INPUT]: Core 扫描/清理模型与发现流程元数据。
-// [OUTPUT]: 资源库记录、通知与确认弹窗的状态模型。
+// [OUTPUT]: 资源库记录（含预检错误类型）、通知与确认弹窗的状态模型。
 // [POS]: 自 LibraryStore.swift 拆分的纯状态模型；行为见同名扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import AppKit
@@ -23,6 +23,11 @@ enum DiscoverySource: String, Codable, Sendable {
     }
 }
 
+enum PreflightFailure {
+    case known(CleanupError)
+    case unknown
+}
+
 @Observable @MainActor
 final class LibraryRecord: Identifiable {
     let id = UUID()
@@ -43,6 +48,7 @@ final class LibraryRecord: Identifiable {
     var scanPartialResults: ScanPartialResults?
     var scanError: String?
     var cleanupError: String?
+    var preflightFailure: PreflightFailure?
     var lastCleanup: CleanupResult?
     var failedCleanupPlan: CleanupPlan?
     var cleanupBeforeSize: Int64?
@@ -107,11 +113,25 @@ final class LibraryRecord: Identifiable {
         return true
     }
 
+    /// 当前扫描中已确认（confirmed）候选的原始合计，不扣已清理量。
+    /// 与 Core 的 confirmedCleanableSize 同口径；展示与门槛一律用 cleanableDisplaySize。
     var spaceToFree: Int64 {
         if let cachedSpaceToFree { return cachedSpaceToFree }
-        let total = scanResult?.cacheItems.reduce(0) { $0 + $1.allocatedSize } ?? 0
+        let total = scanResult?.cacheItems
+            .filter { $0.confidence == .confirmed }
+            .reduce(0) { $0 + $1.allocatedSize } ?? 0
         cachedSpaceToFree = total
         return total
+    }
+
+    /// 全界面唯一的「可清理」展示口径：有扫描结果时取已确认候选并扣除
+    /// 已清理未重扫部分（pendingFreedSize）；无结果时回退上次扫描持久值
+    /// （该值在清理落账时已同步扣减，不再重复扣 penalty）。
+    /// 侧栏行、筛选计数、排序、详情概览/清理栏与批量门槛共用此属性。
+    var cleanableDisplaySize: Int64 {
+        let base = scanResult != nil ? spaceToFree : (lastKnownCleanableSize ?? 0)
+        let penalty = scanResult != nil ? pendingFreedSize : 0
+        return max(0, base - penalty)
     }
 }
 

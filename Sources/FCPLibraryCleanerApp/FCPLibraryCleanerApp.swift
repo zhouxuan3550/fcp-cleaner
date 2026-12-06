@@ -267,7 +267,7 @@ private struct CleanerMenuMark: View {
 
         Image(systemName: "paintbrush.pointed.fill")
 
-            .foregroundStyle(.white)
+            .foregroundStyle(AppColor.onAccent)
 
             .frame(width: 28, height: 28)
 

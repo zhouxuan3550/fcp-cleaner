@@ -1,6 +1,51 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "清理受阻" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup blocked" } }
+      }
+    },
+    "重新检查" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check again" } }
+      }
+    },
+    "检查资源库和磁盘状态，仍失败时请重新扫描。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the library and disk, then rescan if the problem persists." } }
+      }
+    },
+    "在 Final Cut Pro 中关闭此资源库；若仍受阻，退出 FCP 后重新检查。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close this library in Final Cut Pro. If it remains blocked, quit Final Cut Pro and check again." } }
+      }
+    },
+    "连接原磁盘并确认已挂载，然后重新扫描。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reconnect and mount the original disk, then rescan." } }
+      }
+    },
+    "检查磁盘只读状态和缓存目录的写入权限，再重新检查。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check whether the disk is read-only and whether the cache folder is writable, then check again." } }
+      }
+    },
+    "在 Finder 中检查资源库和缓存目录的访问权限，再重新检查。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check access to the library and cache folder in Finder, then check again." } }
+      }
+    },
+    "资源库或缓存已变化，请重新扫描后再清理。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The library or cache changed. Rescan before cleaning." } }
+      }
+    },
+    "检查磁盘空间和废纸篓权限，再重新检查。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check disk space and Trash permissions, then check again." } }
+      }
+    },
     "概览" : {
       "localizations" : {
         "en" : {
@@ -1107,6 +1152,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear Batch Selection"
+          }
+        }
+      }
+    },
+    "取消清理" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Cleanup"
+          }
+        }
+      }
+    },
+    "0 字节" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 bytes"
+          }
+        }
+      }
+    },
+    "疑似" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Likely"
+          }
+        }
+      }
+    },
+    "未验证" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unverified"
+          }
+        }
+      }
+    },
+    "上次扫描估算，待重扫" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimate from last scan; pending rescan"
+          }
+        }
+      }
+    },
+    "取消批量清理" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Batch Cleanup"
+          }
+        }
+      }
+    },
+    "清理已取消" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleanup Cancelled"
+          }
+        }
+      }
+    },
+    "批量清理已取消" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batch Cleanup Cancelled"
+          }
+        }
+      }
+    },
+    "在当前条目完成后停止，已清理部分保留" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops after the current item; already-cleaned items are kept"
           }
         }
       }

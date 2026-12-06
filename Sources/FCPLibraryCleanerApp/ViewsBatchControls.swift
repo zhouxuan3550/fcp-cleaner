@@ -70,21 +70,29 @@ struct BatchActionBar: View {
 
                 .overlay(AppColor.border)
 
-            Button("取消") {
+            Button(store.isBatchCleaning ? String(localized: "取消清理") : String(localized: "取消")) {
 
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                if store.isBatchCleaning {
 
-                    store.batchSelectedIDs.removeAll()
+                    store.cancelCleanup()
+
+                } else {
+
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+
+                        store.batchSelectedIDs.removeAll()
+
+                    }
 
                 }
 
             }
 
-            .buttonStyle(QueueActionButtonStyle(enabled: !store.isBatchCleaning && !store.isPreflighting))
+            .buttonStyle(QueueActionButtonStyle(enabled: store.isBatchCleaning || !store.isPreflighting))
 
-            .disabled(store.isBatchCleaning || store.isPreflighting)
+            .disabled(!store.isBatchCleaning && store.isPreflighting)
 
-            .accessibilityLabel("取消批量选择")
+            .accessibilityLabel(store.isBatchCleaning ? String(localized: "取消批量清理") : String(localized: "取消批量选择"))
 
             Button {
 
@@ -112,7 +120,7 @@ struct BatchActionBar: View {
 
         .compatibleGlassEffect(in: Capsule(), interactive: true, fallbackColor: AppColor.panel)
 
-        .shadow(color: Color.black.opacity(0.28), radius: 16, y: 6)
+        .shadow(color: AppColor.shadow.opacity(0.28), radius: 16, y: 6)
 
     }
 
@@ -188,7 +196,7 @@ struct BatchInspectorPopover: View {
                         .font(AppFont.small(.medium))
                         .lineLimit(1)
                     Spacer()
-                    Text(FormatHelpers.bytes(record.spaceToFree))
+                    Text(FormatHelpers.bytes(record.cleanableDisplaySize))
                         .font(AppFont.caption(.medium, design: .monospaced))
                         .foregroundStyle(AppColor.secondaryText)
                     Button("移除") {

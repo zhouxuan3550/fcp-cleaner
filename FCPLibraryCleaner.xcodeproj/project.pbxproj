@@ -25,6 +25,7 @@
 		1C55302AF276583907F2F25A /* CLIParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C1A9EE99CB63D0467B69D4D /* CLIParsing.swift */; };
 		1E8EF2D920EBE9C91513B2EA /* ViewsCleanupSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305FDF04DF8E9930A157695 /* ViewsCleanupSupport.swift */; };
 		224DAED5E9B883D8A9060AB9 /* UpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF33F12F44DAEA254BC3207 /* UpdateController.swift */; };
+		258339357C7CEC82FDDCF065 /* CleanableDisplaySizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF669E8096308463593C1A4 /* CleanableDisplaySizeTests.swift */; };
 		279908DD403D26FCFC762DD8 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = DED1D012EED61A02B78A73E2 /* Sparkle */; };
 		29203D3DA4FBA43831AE873F /* ViewsCleanupNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF955A97222CB2730CC4170 /* ViewsCleanupNotice.swift */; };
 		2A0E79EDF4C9E62454839069 /* FSEventsHistoryProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396BFAA139686C75DE11D4D3 /* FSEventsHistoryProbe.swift */; };
@@ -58,6 +59,7 @@
 		543EC17074291845241DB0C7 /* LibraryScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49107AD65176B62CFBC54EB /* LibraryScannerTests.swift */; };
 		56B76FA6C1F640635A046E14 /* VolumeHotPlugTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53719F70CFAF10DD47BAD0F4 /* VolumeHotPlugTests.swift */; };
 		58E2CA3281472131F0B9ED09 /* FCP-Cleaner-Workflow.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E6BD3337D1822E9FFA007134 /* FCP-Cleaner-Workflow.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		59045EA7080B28E32FAB908B /* CleanupCancellationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EA2FAD7D24B5A40F9166FC5 /* CleanupCancellationTests.swift */; };
 		5998BBE14AD7A84886CADBDC /* ScheduledCheckController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5180CB580168BACF645FE479 /* ScheduledCheckController.swift */; };
 		5D466E8EB2CC005ACB48D81A /* CleanupTransactionJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F797C3263736A1B2858FA606 /* CleanupTransactionJournal.swift */; };
 		605BE27354B3AA619CEFD62B /* CleanupTransactionJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A3FAA3F68F10F7C14C3297C /* CleanupTransactionJournalTests.swift */; };
@@ -211,6 +213,7 @@
 		258DADC1562E07C35AF921D6 /* LibraryScanQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryScanQueueTests.swift; sourceTree = "<group>"; };
 		2B9BBC9B025F90C7DCD54D58 /* FCP-Cleaner.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = "FCP-Cleaner.icns"; sourceTree = "<group>"; };
 		2C3569A5C7B65F27291AEFEE /* CleanupPlanRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanupPlanRecoveryTests.swift; sourceTree = "<group>"; };
+		2EA2FAD7D24B5A40F9166FC5 /* CleanupCancellationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanupCancellationTests.swift; sourceTree = "<group>"; };
 		3120C6460168CB870C02E13C /* TrashItemSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashItemSnapshotTests.swift; sourceTree = "<group>"; };
 		3189BC5DF66913D99AEB4260 /* WorkDirectoryMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkDirectoryMonitor.swift; sourceTree = "<group>"; };
 		31E1AEDD39F5E8B2D75A0F12 /* LibraryStore+BatchCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryStore+BatchCleanup.swift"; sourceTree = "<group>"; };
@@ -233,6 +236,7 @@
 		4B2C63782B5DFA61CDB9A09D /* VolumeScanProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeScanProfile.swift; sourceTree = "<group>"; };
 		4C4515A8C0BD93402B0B4B35 /* LibraryStoreStateMachineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStoreStateMachineTests.swift; sourceTree = "<group>"; };
 		4CF33F12F44DAEA254BC3207 /* UpdateController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateController.swift; sourceTree = "<group>"; };
+		4CF669E8096308463593C1A4 /* CleanableDisplaySizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanableDisplaySizeTests.swift; sourceTree = "<group>"; };
 		4D6AD339C930D2AF8BCA3903 /* CacheClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CacheClassifier.swift; sourceTree = "<group>"; };
 		4E0FFA73F086B6513DF7B844 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		5180CB580168BACF645FE479 /* ScheduledCheckController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledCheckController.swift; sourceTree = "<group>"; };
@@ -361,6 +365,7 @@
 			children = (
 				48FFADBD1DA59E42BE6D2E15 /* AdversarialLibraryTests.swift */,
 				92C8D5C491B5780BFBF84ACC /* BulkDirectoryWalkerTests.swift */,
+				2EA2FAD7D24B5A40F9166FC5 /* CleanupCancellationTests.swift */,
 				C15EBBF02C1A04D49935025B /* CleanupPlanFilteringTests.swift */,
 				2C3569A5C7B65F27291AEFEE /* CleanupPlanRecoveryTests.swift */,
 				C89459E0E9E5F727AED008F6 /* CleanupValidationThrottleTests.swift */,
@@ -517,6 +522,7 @@
 			children = (
 				5BDE87BAC4114956A95218B7 /* APFSSnapshotGuardTests.swift */,
 				43B4B782667237CEA6369720 /* AppIntentsTests.swift */,
+				4CF669E8096308463593C1A4 /* CleanableDisplaySizeTests.swift */,
 				91B6534D3DE04CBC72ACA4AB /* CleanupCoordinatorTests.swift */,
 				AF7D9B38F58EB856C7C7670F /* CleanupHistoryFileTests.swift */,
 				4A3FAA3F68F10F7C14C3297C /* CleanupTransactionJournalTests.swift */,
@@ -839,6 +845,7 @@
 				FD3DBC9AFA99CEFFAD975918 /* AdversarialLibraryTests.swift in Sources */,
 				4CCE5D20EFE3FEED4688E002 /* BulkDirectoryWalkerTests.swift in Sources */,
 				9657DE55F7F8DA7312D7B44F /* CLIBehaviorTests.swift in Sources */,
+				59045EA7080B28E32FAB908B /* CleanupCancellationTests.swift in Sources */,
 				610152D8672C5B9D5BEA768F /* CleanupPlanFilteringTests.swift in Sources */,
 				76D81CCB453D343068E05266 /* CleanupPlanRecoveryTests.swift in Sources */,
 				6CFF83E56026B38558496C88 /* CleanupValidationThrottleTests.swift in Sources */,
@@ -901,6 +908,7 @@
 			files = (
 				08F93AAFD832DA9AD98CD6C8 /* APFSSnapshotGuardTests.swift in Sources */,
 				486A641075379B6A050A0E79 /* AppIntentsTests.swift in Sources */,
+				258339357C7CEC82FDDCF065 /* CleanableDisplaySizeTests.swift in Sources */,
 				7555AF116BA143A59223FF67 /* CleanupCoordinatorTests.swift in Sources */,
 				4F631EAAA169AA0DDFF9FC79 /* CleanupHistoryFileTests.swift in Sources */,
 				605BE27354B3AA619CEFD62B /* CleanupTransactionJournalTests.swift in Sources */,
@@ -976,12 +984,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 453;
+				CURRENT_PROJECT_VERSION = 454;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.5.1;
+				MARKETING_VERSION = 4.5.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -999,7 +1007,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = WorkflowExtension/WorkflowExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 453;
+				CURRENT_PROJECT_VERSION = 454;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(WORKFLOW_EXTENSION_SDK_PATH)/usr/include",
@@ -1017,7 +1025,7 @@
 				);
 				MACH_O_TYPE = mh_execute;
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 4.5.1;
+				MARKETING_VERSION = 4.5.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-fapplication-extension",
@@ -1055,7 +1063,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = WorkflowExtension/WorkflowExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 453;
+				CURRENT_PROJECT_VERSION = 454;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(WORKFLOW_EXTENSION_SDK_PATH)/usr/include",
@@ -1073,7 +1081,7 @@
 				);
 				MACH_O_TYPE = mh_execute;
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 4.5.1;
+				MARKETING_VERSION = 4.5.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-fapplication-extension",
@@ -1112,14 +1120,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 453;
+				CURRENT_PROJECT_VERSION = 454;
 				EXECUTABLE_NAME = "FCP-Cleaner";
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.5.1;
+				MARKETING_VERSION = 4.5.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -1135,12 +1143,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 453;
+				CURRENT_PROJECT_VERSION = 454;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.5.1;
+				MARKETING_VERSION = 4.5.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -1174,14 +1182,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 453;
+				CURRENT_PROJECT_VERSION = 454;
 				EXECUTABLE_NAME = "FCP-Cleaner";
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.5.1;
+				MARKETING_VERSION = 4.5.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",

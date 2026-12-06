@@ -24,43 +24,17 @@ struct ContentView: View {
 
     var body: some View {
 
-        ZStack {
+        Group {
 
             if #available(macOS 26.0, *) {
 
                 GlassEffectContainer { appContent }
+                    .safeAreaInset(edge: .top, spacing: 0) { noticeInset }
 
             } else {
 
                 appContent
-
-            }
-
-            if let notice = store.cleanupNotice {
-
-                CleanupNoticeView(
-                    notice: notice,
-                    dismiss: {
-                        store.dismissCleanupNotice()
-                    },
-                    restore: { entryID in
-                        store.restoreVaultFromNotice(entryID: entryID)
-                    },
-                    restoreBusy: store.cleanupHistory.isBusy
-                )
-
-                // 通知独立于 GlassEffectContainer 之外，固定在窗口右上角（顶栏正下方），
-                // 既不会与底层面板产生 Liquid Glass 融合透字，也与底部操作栏完全隔离。
-
-                .padding(.top, LayoutMetrics.headerTopPadding + LayoutMetrics.headerHeight + LayoutMetrics.headerBottomPadding + 10)
-
-                .padding(.trailing, LayoutMetrics.contentHorizontalPadding + 12)
-
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-
-                .transition(.move(edge: .top).combined(with: .opacity))
-
-                .zIndex(999)
+                    .safeAreaInset(edge: .top, spacing: 0) { noticeInset }
 
             }
 
@@ -71,6 +45,39 @@ struct ContentView: View {
         .preferredColorScheme(store.appearanceMode.colorScheme)
 
         .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: store.cleanupNotice?.id)
+
+    }
+
+    /// 通知以 safeAreaInset 参与布局：出现时把内容整体下推而非悬浮遮挡，
+    /// 详情头部控件始终可达；inset 内容在 GlassEffectContainer 之外，避免玻璃融合。
+    @ViewBuilder
+    private var noticeInset: some View {
+
+        if let notice = store.cleanupNotice {
+
+            CleanupNoticeView(
+                notice: notice,
+                dismiss: {
+                    store.dismissCleanupNotice()
+                },
+                restore: { entryID in
+                    store.restoreVaultFromNotice(entryID: entryID)
+                },
+                restoreBusy: store.cleanupHistory.isBusy,
+                onHover: { hovering in
+                    store.setCleanupNoticeHoverPaused(hovering)
+                }
+            )
+
+            .frame(maxWidth: .infinity, alignment: .trailing)
+
+            .padding(.trailing, LayoutMetrics.contentHorizontalPadding + 12)
+
+            .padding(.top, 8)
+
+            .transition(.move(edge: .top).combined(with: .opacity))
+
+        }
 
     }
 
@@ -128,6 +135,14 @@ struct ContentView: View {
 
         }
 
+        // 筛选结果变化（清理落账/扫描完成）使选中项失效时，把回退选择写回
+        // selectedID，避免详情面板与侧栏高亮脱节。
+        .onChange(of: store.filteredLibraries.map(\.id)) { _, _ in
+
+            store.reconcileFilteredLibraries()
+
+        }
+
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
 
             for provider in providers {
@@ -177,20 +192,6 @@ func shortPath(_ url: URL, maxComponents: Int = 3) -> String {
     if components.count <= maxComponents { return url.path }
 
     return ".../" + components.suffix(maxComponents).joined(separator: "/")
-
-}
-
-extension LibraryRecord {
-
-    var cleanableDisplaySize: Int64 {
-
-        let base = scanResult?.confirmedCleanableSize ?? lastKnownCleanableSize ?? 0
-
-        let penalty = scanResult != nil ? pendingFreedSize : 0
-
-        return max(0, base - penalty)
-
-    }
 
 }
 

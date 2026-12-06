@@ -32,7 +32,7 @@ LibraryStore+Orphans.swift: 收集只读孤立缓存信息。
 LibraryStore+Preferences.swift: 外观模式、计划类别集合与低价值拆分模式切换重扫。
 LibraryStore+Scanning.swift: 启动扫描、合并进度和保存结果。
 LibraryStore.swift: LibraryStore 存储属性、初始化（书签恢复）与自动发现入口。
-LibraryStoreModels.swift: 资源库记录、清理通知（含 undoHistoryEntryID）等状态模型。
+LibraryStoreModels.swift: 资源库记录、预检错误类型、清理通知（含 undoHistoryEntryID）等状态模型。
 Localizable.xcstrings: 界面简体中文源文案和英文翻译。
 NotificationController.swift: 发送系统通知。
 OrphanCacheDiscovery.swift: 在工作目录查找疑似孤立缓存。
@@ -55,8 +55,8 @@ WorkDirectoryMonitor.swift: 监视工作目录变化。
 
 ## 拆分视图与 Store（§6 ≤800 行）
 
-- `ViewsDetailScanState.swift` / `ViewsDetailCharts.swift` / `ViewsDetailCleanupCards.swift` / `ViewsDetailHistory.swift` - 详情面板按职责拆分
-- `ViewsSidebarRows.swift` / `ViewsBatchControls.swift` - 侧栏行与批量控件
+- `ViewsDetailScanState.swift` / `ViewsDetailCharts.swift` / `ViewsDetailCleanupCards.swift` / `ViewsDetailHistory.swift` - 详情面板按职责拆分；清理状态持续显示预检原因和恢复操作
+- `ViewsSidebarRows.swift` / `ViewsBatchControls.swift` - 侧栏行与批量控件；清理受阻行可悬停查看错误
 - `ViewsCleanupHistory.swift` - 清理历史弹窗
 - `ViewsCleanupSupport.swift` / `ViewsCleanupNotice.swift` - 确认弹窗支撑与通知（含原位还原按钮）
 - `APFSSnapshotGuard.swift` - 清理前 APFS 快照
