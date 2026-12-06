@@ -165,10 +165,59 @@ public enum FCPStructureRules {
         guard resolved != library,
             !resolved.path.hasPrefix(library.path + "/"),
             let rootValues = try? resolved.resourceValues(forKeys: [.isDirectoryKey]),
-            rootValues.isDirectory == true
+            rootValues.isDirectory == true,
+            // 异常 / 恶意链接把整块盘、主目录或系统目录当成缓存根时一律拒绝。
+            !isDangerousCacheRoot(resolved, libraryURL: library)
         else { return nil }
         return resolved
     }
+
+    /// 绝不能被当成外置缓存根的位置：文件系统根、系统目录、卷根、用户主目录及其标准子目录，
+    /// 以及资源库自身的祖先目录。
+    ///
+    /// 候选认定是「缓存根 / 与库内 Event 同名的目录 / 规则相对路径」——根一旦落到整块盘或
+    /// 主目录上，任何同名目录都会被认领。真实的 Final Cut Pro 外置缓存永远是库外的
+    /// 独立包（`<位置>/<库名>.fcpcache`），不会落在这些位置。
+    public static func isDangerousCacheRoot(
+        _ candidate: URL, libraryURL: URL, homeDirectory: URL = URL(fileURLWithPath: NSHomeDirectory())
+    ) -> Bool {
+        let path = candidate.standardizedFileURL.resolvingSymlinksInPath().path
+        if path == "/" { return true }
+
+        // 资源库的祖先目录：外置缓存从不以资源库的上级目录为根。
+        let libraryPath = libraryURL.standardizedFileURL.resolvingSymlinksInPath().path
+        if libraryPath.hasPrefix(path + "/") { return true }
+
+        if dangerousSystemRoots.contains(path) { return true }
+
+        // 卷根：/Volumes/<名>、/home/<名>、/System/Volumes/<名>（系统卷与数据卷的挂载点）。
+        for mountParent in volumeMountParents where path.hasPrefix(mountParent + "/") {
+            if !path.dropFirst(mountParent.count + 1).contains("/") { return true }
+        }
+
+        // 用户主目录本身及其标准子目录（资源库 / 缓存包可以放在它们的下一级，但不能就是它们）。
+        let home = homeDirectory.standardizedFileURL.resolvingSymlinksInPath().path
+        if path == home { return true }
+        if path.hasPrefix(home + "/"),
+            path.split(separator: "/", omittingEmptySubsequences: false).count
+                == home.split(separator: "/", omittingEmptySubsequences: false).count + 1,
+            standardHomeFolders.contains(URL(fileURLWithPath: path).lastPathComponent)
+        {
+            return true
+        }
+        return false
+    }
+
+    private static let dangerousSystemRoots: Set<String> = [
+        "/Applications", "/Library", "/System", "/Users", "/Volumes", "/home", "/private", "/var", "/tmp", "/etc",
+        "/usr", "/bin", "/sbin", "/dev", "/opt", "/cores", "/Developer",
+    ]
+
+    private static let volumeMountParents = ["/Volumes", "/home", "/System/Volumes"]
+
+    private static let standardHomeFolders: Set<String> = [
+        "Library", "Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public", "Applications",
+    ]
 
     private static func url(base: URL, components: [String]) -> URL {
         components.reduce(base) { $0.appendingPathComponent($1, isDirectory: true) }

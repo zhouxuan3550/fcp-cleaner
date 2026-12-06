@@ -220,4 +220,92 @@ struct AdversarialLibraryTests {
             Issue.record("\(message) [still present: \(url.path)]")
         }
     }
+    // MARK: P2-4.1 边界护栏：外置缓存根黑名单与指纹不跨挂载点
+
+    @Test(".fcpcache 指向文件系统根 / 系统目录 / 卷根 / 主目录 / 库的祖先目录时一律拒绝")
+    func dangerousExternalCacheRootsRejected() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("adv-cache-root-\(UUID().uuidString)", isDirectory: true)
+        let library = base.appendingPathComponent("Lib.fcpbundle", isDirectory: true)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        try Data("library database".utf8).write(to: library.appendingPathComponent(FCPStructureRules.libraryDatabaseName))
+        defer { try? FileManager.default.removeItem(at: base) }
+        let link = library.appendingPathComponent(FCPStructureRules.cacheLinkName)
+
+        func cacheRootPointing(to target: URL) throws -> URL? {
+            try? FileManager.default.removeItem(at: link)
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+            return FCPStructureRules.externalCacheRoot(for: library)
+        }
+
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        var rejected = 0
+        for dangerous in [
+            URL(fileURLWithPath: "/"), URL(fileURLWithPath: "/Applications"), URL(fileURLWithPath: "/System"),
+            URL(fileURLWithPath: "/Volumes"), URL(fileURLWithPath: "/Users"), URL(fileURLWithPath: "/usr"),
+            URL(fileURLWithPath: "/System/Volumes/Data"), home, home.appendingPathComponent("Library"),
+            home.appendingPathComponent("Movies"), base,
+        ] {
+            guard dangerous.hasDirectoryPath else { continue }
+            let resolved = dangerous.resolvingSymlinksInPath().path
+            guard FileManager.default.fileExists(atPath: resolved) else { continue }
+            #expect(try cacheRootPointing(to: dangerous) == nil, "应拒绝危险缓存根：\(dangerous.path)")
+            rejected += 1
+        }
+        #expect(rejected >= 8, "危险位置样本不足，测试未真正覆盖：\(rejected)")
+
+        // 对照：库外的正常缓存包仍然被接受。
+        let legitimate = base.appendingPathComponent("External Cache.fcpbundle", isDirectory: true)
+        try FileManager.default.createDirectory(at: legitimate, withIntermediateDirectories: true)
+        #expect(try cacheRootPointing(to: legitimate) != nil)
+        // 对照：主目录下的非标准目录（真实的「缓存放在用户目录下」）不受影响。
+        let custom = home.appendingPathComponent("FCP-Caches-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: custom, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: custom) }
+        #expect(!FCPStructureRules.isDangerousCacheRoot(custom, libraryURL: library))
+    }
+
+    @Test("危险缓存根判定是纯路径规则：不触碰文件系统也能判定")
+    func dangerousCacheRootRule() {
+        let library = URL(fileURLWithPath: "/Volumes/RAID/Projects/Lib.fcpbundle")
+        let home = URL(fileURLWithPath: "/Users/editor")
+        for path in [
+            "/", "/Applications", "/Volumes/RAID", "/System/Volumes/Data", "/home/editor", "/Users/editor",
+            "/Users/editor/Library", "/Users/editor/Movies", "/Volumes/RAID/Projects", "/Volumes/RAID",
+        ] {
+            #expect(
+                FCPStructureRules.isDangerousCacheRoot(URL(fileURLWithPath: path), libraryURL: library, homeDirectory: home),
+                "应判为危险：\(path)")
+        }
+        for path in [
+            "/Volumes/RAID/Projects/Lib.fcpcache", "/Volumes/RAID/Cache.fcpbundle", "/Users/editor/FCP Caches",
+            "/Users/editor/Documents/Cache.fcpbundle", "/Users/other/Cache",
+        ] {
+            #expect(
+                !FCPStructureRules.isDangerousCacheRoot(URL(fileURLWithPath: path), libraryURL: library, homeDirectory: home),
+                "不应判为危险：\(path)")
+        }
+    }
+
+    @Test("指纹遍历不跨挂载点：候选目录内出现子挂载点时拒绝给出指纹，而不是把另一块盘算进来")
+    func fingerprintRefusesCrossDeviceDirectories() throws {
+        // /System/Volumes 下是系统卷挂载点（Data / Preboot / Update …），现代 macOS 恒有。
+        let volumes = URL(fileURLWithPath: "/System/Volumes", isDirectory: true)
+        var volumesInfo = stat()
+        guard lstat(volumes.path, &volumesInfo) == 0 else { return }
+        let data = volumes.appendingPathComponent("Data", isDirectory: true)
+        var dataInfo = stat()
+        guard lstat(data.path, &dataInfo) == 0, dataInfo.st_dev != volumesInfo.st_dev else { return }
+
+        // 不下降时无事发生。
+        try BulkDirectoryWalker.walk(volumes, stayOnRootDevice: true, shouldDescend: { _ in false }) { _ in }
+        // 一旦下降到另一个设备上的目录，立即拒绝。
+        #expect(throws: BulkDirectoryWalker.Failure.self) {
+            try BulkDirectoryWalker.walk(volumes, stayOnRootDevice: true, shouldDescend: { $0.name == "Data" }) { _ in }
+        }
+        // 指纹入口把它呈现为「权限 / 不可读」，绝不会给出跨卷指纹。
+        #expect(throws: CleanupError.self) {
+            try CleanupPlan.fingerprint(for: volumes)
+        }
+    }
 }

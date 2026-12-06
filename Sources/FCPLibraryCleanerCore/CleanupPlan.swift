@@ -148,7 +148,9 @@ public struct CleanupPlan: Codable, Sendable {
         var contentsSignature: UInt64 = 0
         var parentHashes: [String: FNVHasher] = [:]
         var estimate = ReclaimableSpaceEstimate.Accumulator()
-        try BulkDirectoryWalker.walk(url, includePrivateSize: includeEstimate) { entry in
+        // stayOnRootDevice：候选目录里混入子挂载点 / 云盘挂载点时拒绝给出指纹，
+        // 而不是把另一块盘上的内容算进来（与 TrashItemSnapshot 的边界一致）。
+        try BulkDirectoryWalker.walk(url, includePrivateSize: includeEstimate, stayOnRootDevice: true) { entry in
             if includeEstimate { estimate.add(entry) }
             guard entry.type != UInt32(VDIR.rawValue), entry.type != UInt32(VLNK.rawValue) else { return }
             allocatedSize += entry.allocatedSize
@@ -200,6 +202,10 @@ public struct CleanupPlan: Codable, Sendable {
             throw CleanupError.permissionDenied(url)
         }
 
+        // 回退路径同样不跨设备：目录位于另一个卷上时拒绝给出指纹。
+        var rootStat = stat()
+        guard lstat(url.path, &rootStat) == 0 else { throw CleanupError.permissionDenied(url) }
+
         var allocatedSize: Int64 = 0
         var logicalSize: Int64 = 0
         var entryCount = 0
@@ -210,7 +216,13 @@ public struct CleanupPlan: Codable, Sendable {
                 if values.isDirectory == true { enumerator.skipDescendants() }
                 continue
             }
-            guard values.isDirectory != true else { continue }
+            guard values.isDirectory != true else {
+                var info = stat()
+                guard lstat(child.path, &info) == 0, info.st_dev == rootStat.st_dev else {
+                    throw CleanupError.permissionDenied(url)
+                }
+                continue
+            }
 
             let logical = Int64(values.fileSize ?? 0)
 
