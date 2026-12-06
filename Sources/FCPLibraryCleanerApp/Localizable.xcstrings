@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "FCP Cleaner" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "FCP Cleaner" } }
+      }
+    },
+    "该 Event 目录 24 小时内有修改，渲染缓存可能正在生成——建议保留" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This Event folder changed within the last 24 hours, so its render cache may still be generating — keeping it is recommended" } }
+      }
+    },
     "清理受阻" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup blocked" } }
