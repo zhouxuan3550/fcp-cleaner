@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 /// Cancellation must reach the directory walker promptly — the UI's cancel
@@ -7,6 +8,7 @@ import Testing
 /// flags flipping. Bounded by wall-clock time rather than trust.
 struct ScanCancellationTests {
     @Test("cancelling mid-walk stops the scan well within an interactive bound")
+
     func cancelStopsScanPromptly() async throws {
         let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("fcp-cancel-\(UUID().uuidString).fcpbundle")
@@ -26,17 +28,24 @@ struct ScanCancellationTests {
         try Data("event database".utf8).write(to: event.appendingPathComponent("CurrentVersion.fcpevent"))
 
         let control = ScanControl()
+
         final class OnceFlag: @unchecked Sendable {
             private let lock = NSLock()
+
             private var fired = false
             var value: Bool {
-                lock.lock(); defer { lock.unlock() }
+                lock.lock()
+                defer { lock.unlock() }
                 return fired
             }
+
             func fire() {
-                lock.lock(); fired = true; lock.unlock()
+                lock.lock()
+                fired = true
+                lock.unlock()
             }
         }
+
         let firstProgressObserved = OnceFlag()
 
         // 独立计时与取消触发：收到第一批进度后立即取消，
@@ -51,6 +60,7 @@ struct ScanCancellationTests {
             Issue.record("Expected CancellationError after cancelling")
         } catch is CancellationError {
             #expect(firstProgressObserved.value)
+
             let elapsed = Duration.seconds(3) > (ContinuousClock.now - started)
             #expect(elapsed)
         } catch {

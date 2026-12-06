@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 /// 确认弹窗按条目勾选后的计划裁剪：只允许缩小范围，绝不放大或换库。
@@ -24,7 +25,9 @@ struct CleanupPlanFilteringTests {
 
     private func makePlan() throws -> CleanupPlan {
         let libraryURL = URL(fileURLWithPath: "/tmp/fcpc-filter-lib/Lib.fcpbundle")
+
         let database = CoreDataSnapshot(url: libraryURL.appendingPathComponent("CurrentVersion.flexolibrary"), size: 1, modificationTime: 0)
+
         let scanResult = LibraryScanResult(
             libraryURL: libraryURL,
             totalAllocatedSize: 1_000,
@@ -43,8 +46,10 @@ struct CleanupPlanFilteringTests {
     }
 
     @Test("filtering keeps only selected entries and preserves library context")
+
     func keepsSelection() throws {
         let plan = try makePlan()
+
         let kept = Set([plan.entries[0].item.url, plan.entries[2].item.url])
 
         let filtered = plan.filtering(keeping: kept)
@@ -56,8 +61,10 @@ struct CleanupPlanFilteringTests {
     }
 
     @Test("filtering with everything kept equals the original plan; nothing kept yields an empty plan")
+
     func boundaryCases() throws {
         let plan = try makePlan()
+
         let all = Set(plan.entries.map(\.item.url))
 
         let unchanged = plan.filtering(keeping: all)
@@ -71,8 +78,10 @@ struct CleanupPlanFilteringTests {
     }
 
     @Test("filtering never adds entries outside the source plan")
+
     func neverExpands() throws {
         let plan = try makePlan()
+
         let foreign = Set([URL(fileURLWithPath: "/tmp/somewhere-else/Render Files")])
 
         let filtered = plan.filtering(keeping: foreign)

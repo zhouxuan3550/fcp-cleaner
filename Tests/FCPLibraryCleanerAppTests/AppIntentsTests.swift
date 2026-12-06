@@ -1,10 +1,12 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerApp
 
 @MainActor
 struct AppIntentsTests {
     @Test("library name matching supports exact and localized-contains queries")
+
     func nameMatching() {
         #expect(ScanLibrary.matchesRequested("采访项目", query: "采访项目"))
         #expect(ScanLibrary.matchesRequested("采访项目", query: "采访"))

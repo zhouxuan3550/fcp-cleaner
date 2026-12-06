@@ -1,0 +1,14 @@
+{
+  "fileScopedDeclarationPrivacy" : {
+    "accessLevel" : "private"
+  },
+  "indentBlankLines" : false,
+  "indentConditionalCompilationBlocks" : true,
+  "indentation" : {
+    "spaces" : 4
+  },
+  "lineLength" : 140,
+  "maximumBlankLines" : 1,
+  "reflowMultilineStringLiterals" : "never",
+  "respectsExistingLineBreaks" : true
+}

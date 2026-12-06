@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 /// Adversarial fixtures pinning the safety guarantees of 扫描→计划→执行 under
@@ -7,11 +8,15 @@ import Testing
 /// unreadable subtrees. Every test ends by asserting user media survives.
 struct AdversarialLibraryTests {
     @Test("symlinked media dragged into Render Files leaves with the folder while its target survives")
+
     func symlinkContentIsTrashedButTargetMediaSurvives() async throws {
         let root = try makeBaseLibrary(named: "adv-symlink-content")
         defer { try? FileManager.default.removeItem(at: root) }
+
         let event = root.appendingPathComponent("Event One")
+
         let sourceURL = event.appendingPathComponent("Original Media/source.mov")
+
         let renderFiles = event.appendingPathComponent("Render Files")
         try FileManager.default.createSymbolicLink(
             at: renderFiles.appendingPathComponent("sneaky-link.mov"),
@@ -19,7 +24,9 @@ struct AdversarialLibraryTests {
         )
 
         let result = try await LibraryScanner().scan(libraryURL: root)
+
         let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+
         let outcome = try await CleanupEngine(isLibraryInUse: neverInUse).execute(plan: plan)
 
         #expect(outcome.errors.isEmpty)
@@ -29,14 +36,19 @@ struct AdversarialLibraryTests {
     }
 
     @Test("render-files directory swapped for a symlink after scanning is rejected, siblings stay isolated")
+
     func postScanSymlinkSwapIsRejectedAndMediaSurvives() async throws {
         let root = try makeBaseLibrary(named: "adv-postswap")
         defer { try? FileManager.default.removeItem(at: root) }
+
         let event = root.appendingPathComponent("Event One")
+
         let originalMedia = event.appendingPathComponent("Original Media")
+
         let swappedRenderFiles = event.appendingPathComponent("Render Files")
 
         let result = try await LibraryScanner().scan(libraryURL: root)
+
         let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
 
         // Hostile swap after scan: Render Files now points at Original Media.
@@ -48,9 +60,9 @@ struct AdversarialLibraryTests {
 
         let outcome = try await CleanupEngine(isLibraryInUse: neverInUse).execute(plan: plan)
 
-        #expect(outcome.movedToTrash.isEmpty == false) // unrelated candidates may proceed
+        #expect(outcome.movedToTrash.isEmpty == false)  // unrelated candidates may proceed
         #expect(outcome.movedToTrash.contains(swappedRenderFiles) == false)
-        #expect(outcome.errors.isEmpty == false) // the swapped candidate must report an error
+        #expect(outcome.errors.isEmpty == false)  // the swapped candidate must report an error
         expectExists(
             originalMedia.appendingPathComponent("source.mov"),
             "Original Media behind the swapped link must survive"
@@ -59,14 +71,19 @@ struct AdversarialLibraryTests {
     }
 
     @Test("renaming an event between scan and cleanup deletes nothing")
+
     func renamedEventBetweenScanAndCleanupDeletesNothing() async throws {
         let root = try makeBaseLibrary(named: "adv-rename")
         defer { try? FileManager.default.removeItem(at: root) }
+
         let oldEvent = root.appendingPathComponent("Event One")
+
         let newEvent = root.appendingPathComponent("Event One Renamed")
+
         let renderFiles = newEvent.appendingPathComponent("Render Files")
 
         let result = try await LibraryScanner().scan(libraryURL: root)
+
         let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
 
         try FileManager.default.moveItem(at: oldEvent, to: newEvent)
@@ -86,9 +103,11 @@ struct AdversarialLibraryTests {
     }
 
     @Test("lookalike decoy directories are classified as protected structure, never cleaned")
+
     func lookalikeDecoysAreNeverCleanable() async throws {
         let root = try makeBaseLibrary(named: "adv-decoy")
         defer { try? FileManager.default.removeItem(at: root) }
+
         let event = root.appendingPathComponent("Event One")
         // 前3个是 Event/库根的直接子目录，会被逐项列入保护清单；
         // 「User Files」深层的同名目录不逐项上报，但同样绝不被清理。
@@ -113,6 +132,7 @@ struct AdversarialLibraryTests {
         }
 
         let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+
         let outcome = try await CleanupEngine(isLibraryInUse: neverInUse).execute(plan: plan)
         #expect(outcome.errors.isEmpty)
         for decoy in protectedDecoys {
@@ -122,8 +142,10 @@ struct AdversarialLibraryTests {
     }
 
     @Test("an unreadable subtree makes the scan fail conservatively instead of guessing sizes")
+
     func unreadableSubtreeFailsScanConservatively() async throws {
         let root = try makeBaseLibrary(named: "adv-perm")
+
         let transcoded = root.appendingPathComponent("Event One/Transcoded Media")
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: transcoded.path)
         defer {
@@ -161,7 +183,8 @@ struct AdversarialLibraryTests {
         let path = url.path
         var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
         guard let resolved = realpath(path, &buffer),
-              let str = String(validatingCString: resolved) else {
+            let str = String(validatingCString: resolved)
+        else {
             return url
         }
         return URL(fileURLWithPath: str, isDirectory: true)
@@ -169,6 +192,7 @@ struct AdversarialLibraryTests {
 
     private func makeBaseLibrary(named name: String) throws -> URL {
         let root = fixtureRoot.appendingPathComponent(name + "-" + UUID().uuidString + ".fcpbundle")
+
         let event = root.appendingPathComponent("Event One")
         try FileManager.default.createDirectory(at: event, withIntermediateDirectories: true)
         try Data("library database".utf8).write(to: root.appendingPathComponent("CurrentVersion.flexolibrary"))

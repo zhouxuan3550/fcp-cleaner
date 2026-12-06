@@ -26,6 +26,7 @@ public struct LibraryUseDetector: Sendable {
     public func libraryIsInUse(_ libraryURL: URL) -> Bool {
         let applications = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.FinalCut")
         guard !applications.isEmpty else { return false }
+
         let libraryPath = libraryURL.standardizedFileURL.path
 
         for application in applications {
@@ -42,14 +43,18 @@ public struct LibraryUseDetector: Sendable {
         if let result = Self.inspectProcess(processIdentifier: processIdentifier, libraryPath: libraryPath) {
             return result
         }
+
         final class LockedBuffer: @unchecked Sendable {
             private let lock = NSLock()
+
             private var data = Data()
+
             func append(_ chunk: Data) {
                 lock.lock()
                 data.append(chunk)
                 lock.unlock()
             }
+
             var current: Data {
                 lock.lock()
                 defer { lock.unlock() }
@@ -58,9 +63,12 @@ public struct LibraryUseDetector: Sendable {
         }
 
         let process = Process()
+
         let terminated = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in terminated.signal() }
+
         let buffer = LockedBuffer()
+
         let output = Pipe()
         output.fileHandleForReading.readabilityHandler = { handle in
             buffer.append(handle.availableData)
@@ -86,12 +94,15 @@ public struct LibraryUseDetector: Sendable {
         buffer.append(output.fileHandleForReading.readDataToEndOfFile())
 
         guard process.terminationStatus == 0,
-              let text = String(data: buffer.current, encoding: .utf8) else {
+            let text = String(data: buffer.current, encoding: .utf8)
+        else {
             return true
         }
+
         let paths = [libraryPath, Self.canonicalPath(libraryPath)].compactMap { $0 }
         return text.split(separator: "\n").contains(where: { line in
             guard line.first == "n" else { return false }
+
             let path = String(line.dropFirst())
             return paths.contains { path == $0 || path.hasPrefix($0 + "/") }
         })
@@ -107,19 +118,24 @@ public struct LibraryUseDetector: Sendable {
     /// result means the inspection could not establish a complete answer.
     static func inspectProcess(processIdentifier: pid_t, libraryPath: String) -> Bool? {
         guard let canonical = canonicalPath(libraryPath), let start = processStart(processIdentifier) else { return nil }
+
         let descriptors = openFileDescriptorMatches(processIdentifier: processIdentifier, libraryPath: canonical)
         if descriptors == true { return true }
+
         let directories = processDirectoriesMatch(processIdentifier: processIdentifier, libraryPath: canonical)
         if directories == true { return true }
+
         let mapped = mappedFileMatches(processIdentifier: processIdentifier, libraryPath: canonical)
         if mapped == true { return true }
         guard descriptors == false, directories == false, mapped == false,
-              let end = processStart(processIdentifier), start == end else { return nil }
+            let end = processStart(processIdentifier), start == end
+        else { return nil }
         return false
     }
 
     private static func processStart(_ pid: pid_t) -> [UInt64]? {
         var info = proc_bsdinfo()
+
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
         return [info.pbi_start_tvsec, info.pbi_start_tvusec]
@@ -138,22 +154,28 @@ public struct LibraryUseDetector: Sendable {
 
     static func processDirectoriesMatch(processIdentifier: pid_t, libraryPath: String) -> Bool? {
         guard let canonical = canonicalPath(libraryPath) else { return nil }
+
         var info = proc_vnodepathinfo()
+
         let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
         guard proc_pidinfo(processIdentifier, PROC_PIDVNODEPATHINFO, 0, &info, size) == size,
-              let current = decodedPath(&info.pvi_cdir.vip_path), !current.isEmpty,
-              let root = decodedPath(&info.pvi_rdir.vip_path) else { return nil }
+            let current = decodedPath(&info.pvi_cdir.vip_path), !current.isEmpty,
+            let root = decodedPath(&info.pvi_rdir.vip_path)
+        else { return nil }
         return pathMatches(current, libraryPath: canonical) || (!root.isEmpty && pathMatches(root, libraryPath: canonical))
     }
 
     static func mappedFileMatches(processIdentifier: pid_t, libraryPath: String) -> Bool? {
         guard let canonical = canonicalPath(libraryPath) else { return nil }
+
         let started = ContinuousClock.now
         var address: UInt64 = 0
         var regions = 0
         while regions < 100_000 {
             if regions.isMultiple(of: 64), ContinuousClock.now - started > .seconds(3) { return nil }
+
             var info = proc_regionwithpathinfo()
+
             let size = Int32(MemoryLayout<proc_regionwithpathinfo>.size)
             errno = 0
             let bytes = proc_pidinfo(processIdentifier, PROC_PIDREGIONPATHINFO, address, &info, size)
@@ -161,6 +183,7 @@ public struct LibraryUseDetector: Sendable {
             guard bytes == size, let path = decodedPath(&info.prp_vip.vip_path) else { return nil }
             if !path.isEmpty, pathMatches(path, libraryPath: canonical) { return true }
             if path.isEmpty, info.prp_vip.vip_vi.vi_stat.vst_ino != 0 { return nil }
+
             let base = info.prp_prinfo.pri_address
             let length = info.prp_prinfo.pri_size
             let (next, overflow) = base.addingReportingOverflow(length)
@@ -174,30 +197,44 @@ public struct LibraryUseDetector: Sendable {
     /// nil means the kernel could not provide a complete, stable descriptor list.
     static func openFileDescriptorMatches(processIdentifier: pid_t, libraryPath: String) -> Bool? {
         guard let canonicalLibraryPath = canonicalPath(libraryPath) else { return nil }
+
         let elementSize = MemoryLayout<proc_fdinfo>.stride
         let bytesNeeded = proc_pidinfo(processIdentifier, PROC_PIDLISTFDS, 0, nil, 0)
         guard bytesNeeded > 0 else { return nil }
+
         let capacity = Int(bytesNeeded) / elementSize + 32
         var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: capacity)
+
         let byteCapacity = capacity * elementSize
         guard byteCapacity <= Int(Int32.max) else { return nil }
+
         let bytesRead = descriptors.withUnsafeMutableBytes {
             proc_pidinfo(processIdentifier, PROC_PIDLISTFDS, 0, $0.baseAddress, Int32($0.count))
         }
         guard bytesRead > 0, Int(bytesRead) < byteCapacity, Int(bytesRead) % elementSize == 0 else { return nil }
+
         var incomplete = false
         for descriptor in descriptors.prefix(Int(bytesRead) / elementSize) where descriptor.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) {
             var details = vnode_fdinfowithpath()
+
             let count = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
+
             let read = withUnsafeMutablePointer(to: &details) {
                 proc_pidfdinfo(processIdentifier, descriptor.proc_fd, PROC_PIDFDVNODEPATHINFO, $0, count)
             }
-            guard read == count else { incomplete = true; continue }
+            guard read == count else {
+                incomplete = true
+                continue
+            }
+
             let path: String? = withUnsafeBytes(of: &details.pvip.vip_path) { bytes in
                 guard let end = bytes.firstIndex(of: 0), end > 0 else { return nil }
                 return String(bytes: bytes[..<end], encoding: .utf8)
             }
-            guard let path else { incomplete = true; continue }
+            guard let path else {
+                incomplete = true
+                continue
+            }
             if path == canonicalLibraryPath || path.hasPrefix(canonicalLibraryPath + "/") { return true }
         }
         return incomplete ? nil : false

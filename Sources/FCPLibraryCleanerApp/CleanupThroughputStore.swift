@@ -1,5 +1,5 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 /// Persists the per-volume cleanup throughput history backing ETA estimates.
 ///
@@ -10,7 +10,8 @@ enum CleanupThroughputStore {
 
     static func currentIndex() -> CleanupThroughputIndex {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let index = try? JSONDecoder().decode(CleanupThroughputIndex.self, from: data) else {
+            let index = try? JSONDecoder().decode(CleanupThroughputIndex.self, from: data)
+        else {
             return CleanupThroughputIndex()
         }
         return index
@@ -23,6 +24,7 @@ enum CleanupThroughputStore {
     @MainActor
     static func record(volumeID: String?, bytes: Int64, seconds: Double) {
         guard let volumeID else { return }
+
         var index = currentIndex()
         index.record(volumeID: volumeID, bytes: bytes, seconds: seconds)
         if let data = try? JSONEncoder().encode(index) {

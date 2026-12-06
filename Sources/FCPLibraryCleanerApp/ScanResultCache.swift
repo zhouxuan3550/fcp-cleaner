@@ -1,9 +1,10 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 import OSLog
 
 struct ScanResultCache: Sendable {
     private static let signposter = OSSignposter(subsystem: "com.fcplibrarycleaner", category: "scan-cache")
+
     /// 缓存条目格式版本。改动 Core 模型结构时 +1：旧缓存因缺少新键解码失败，
     /// 自动触发完整重扫——把"隐式解码崩溃"变成显式的版本门槛。
     /// v4：指纹身份分量从 documentIdentifier（macOS 26+ 返回 nil，恒 0）
@@ -16,6 +17,7 @@ struct ScanResultCache: Sendable {
         let token: LibraryChangeToken
         let result: LibraryScanResult
         let checkpoint: FSEventsCheckpoint?
+
         /// 产生该缓存的低价值拆分模式：切换开关后旧缓存不得复用（候选集合不同）。
         /// 旧缓存缺字段按 false 解码，向后兼容。
         var lowValueCacheEnabled: Bool = false
@@ -26,38 +28,45 @@ struct ScanResultCache: Sendable {
         let lease: FSEventsLiveLease
     }
 
-    func loadWithLiveEvents(libraryURL: URL, control: ScanControl,
-                            lowValueCacheEnabled: Bool = false,
-                            onChange: @escaping @Sendable () -> Void) async -> LiveResult? {
+    func loadWithLiveEvents(
+        libraryURL: URL, control: ScanControl,
+        lowValueCacheEnabled: Bool = false,
+        onChange: @escaping @Sendable () -> Void
+    ) async -> LiveResult? {
         let interval = Self.signposter.beginInterval("IncrementalLiveCache")
         defer { Self.signposter.endInterval("IncrementalLiveCache", interval) }
         guard let entry = await load(libraryURL: libraryURL),
-              entry.schemaVersion == Self.schemaVersion,
-              entry.lowValueCacheEnabled == lowValueCacheEnabled,
-              let checkpoint = entry.checkpoint, !control.isCancelled,
-              let lease = await FSEventsLiveLease.open(checkpoint: checkpoint, libraryURL: libraryURL, onChange: onChange),
-              !control.isCancelled else { return nil }
+            entry.schemaVersion == Self.schemaVersion,
+            entry.lowValueCacheEnabled == lowValueCacheEnabled,
+            let checkpoint = entry.checkpoint, !control.isCancelled,
+            let lease = await FSEventsLiveLease.open(checkpoint: checkpoint, libraryURL: libraryURL, onChange: onChange),
+            !control.isCancelled
+        else { return nil }
         return LiveResult(result: entry.result, lease: lease)
     }
 
-    func loadIfCurrent(libraryURL: URL, control: ScanControl = ScanControl(), lowValueCacheEnabled: Bool = false) async -> LibraryScanResult? {
+    func loadIfCurrent(libraryURL: URL, control: ScanControl = ScanControl(), lowValueCacheEnabled: Bool = false) async
+        -> LibraryScanResult?
+    {
         let interval = Self.signposter.beginInterval("IncrementalFingerprintValidation")
         defer { Self.signposter.endInterval("IncrementalFingerprintValidation", interval) }
         guard let entry = await load(libraryURL: libraryURL),
-              entry.schemaVersion == Self.schemaVersion,
-              entry.lowValueCacheEnabled == lowValueCacheEnabled else { return nil }
+            entry.schemaVersion == Self.schemaVersion,
+            entry.lowValueCacheEnabled == lowValueCacheEnabled
+        else { return nil }
         // Capture before the full fingerprint so subsequent changes cannot be
         // hidden by upgrading a legacy entry after validation.
         let checkpoint = await Task.detached(priority: .utility) {
             FSEventsCheckpoint.capture(libraryURL: libraryURL)
         }.value
         guard !control.isCancelled,
-              let currentToken = try? await LibraryScanner().changeToken(
+            let currentToken = try? await LibraryScanner().changeToken(
                 libraryURL: libraryURL,
                 control: control,
                 lowValueCacheEnabled: lowValueCacheEnabled
-              ),
-              !control.isCancelled, currentToken == entry.token else { return nil }
+            ),
+            !control.isCancelled, currentToken == entry.token
+        else { return nil }
         if let checkpoint {
             await save(entry.result, checkpoint: checkpoint, lowValueCacheEnabled: lowValueCacheEnabled)
         }
@@ -70,6 +79,7 @@ struct ScanResultCache: Sendable {
         // 传入的结果同样携带）；缺令牌说明结果不完整，不值得缓存，
         // 也无需为它重算一遍完整令牌遍历。
         guard let token = result.changeToken else { return }
+
         let entry = Entry(
             schemaVersion: Self.schemaVersion,
             token: token,
@@ -77,6 +87,7 @@ struct ScanResultCache: Sendable {
             checkpoint: checkpoint,
             lowValueCacheEnabled: lowValueCacheEnabled
         )
+
         let destination = cacheURL(for: result.libraryURL)
         await Task.detached(priority: .utility) {
             do {
@@ -84,6 +95,7 @@ struct ScanResultCache: Sendable {
                     at: destination.deletingLastPathComponent(),
                     withIntermediateDirectories: true
                 )
+
                 let encoder = PropertyListEncoder()
                 encoder.outputFormat = .binary
                 let data = try encoder.encode(entry)
@@ -96,10 +108,12 @@ struct ScanResultCache: Sendable {
 
     private func load(libraryURL: URL) async -> Entry? {
         let source = cacheURL(for: libraryURL)
+
         let legacySource = source.deletingPathExtension().appendingPathExtension("json")
         return await Task.detached(priority: .utility) {
             if let data = try? Data(contentsOf: source),
-               let entry = try? PropertyListDecoder().decode(Entry.self, from: data) {
+                let entry = try? PropertyListDecoder().decode(Entry.self, from: data)
+            {
                 return entry
             }
             guard let data = try? Data(contentsOf: legacySource) else { return nil }
@@ -110,6 +124,7 @@ struct ScanResultCache: Sendable {
     /// 资源库从列表移除后同步删除其缓存文件，避免 Caches 目录随时间累积孤儿条目。
     func removeCache(for libraryURL: URL) async {
         let source = cacheURL(for: libraryURL)
+
         let legacySource = source.deletingPathExtension().appendingPathExtension("json")
         await Task.detached(priority: .utility) {
             try? FileManager.default.removeItem(at: source)
@@ -121,6 +136,7 @@ struct ScanResultCache: Sendable {
     /// 纯文件名比对，不触碰任何现役条目。
     func prune(keeping libraryURLs: [URL]) async {
         let keep = Set(libraryURLs.map { Self.stableKey($0.standardizedFileURL.path) })
+
         let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("com.fcpcleaner.app", isDirectory: true)
             .appendingPathComponent("ScanResults", isDirectory: true)

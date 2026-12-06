@@ -1,25 +1,41 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 struct LibraryScannerTests {
     @Test func partialResultsAccumulateCompletedFingerprintsWithoutExposingPlans() async throws {
         final class Collector: @unchecked Sendable {
             private let lock = NSLock()
+
             private var values: [ScanPartialResults] = []
-            func append(_ value: ScanPartialResults) { lock.lock(); values.append(value); lock.unlock() }
-            func snapshot() -> [ScanPartialResults] { lock.lock(); defer { lock.unlock() }; return values }
+            func append(_ value: ScanPartialResults) {
+                lock.lock()
+                values.append(value)
+                lock.unlock()
+            }
+
+            func snapshot() -> [ScanPartialResults] {
+                lock.lock()
+                defer { lock.unlock() }
+                return values
+            }
         }
+
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let collector = Collector()
+
         let result = try await LibraryScanner().scan(
             libraryURL: library.url,
             control: ScanControl(),
             onProgress: { _ in },
             onPartialResults: { collector.append($0) }
         )
+
         let updates = collector.snapshot()
+
         let last = try #require(updates.last)
         #expect(updates.map(\.completedDirectories) == Array(1...updates.count))
         #expect(last.completedDirectories == last.totalDirectories)
@@ -34,6 +50,7 @@ struct LibraryScannerTests {
         defer { try? FileManager.default.removeItem(at: library.root) }
 
         let first = try await LibraryScanner().changeToken(libraryURL: library.url)
+
         let second = try await LibraryScanner().changeToken(libraryURL: library.url)
 
         #expect(first == second)
@@ -42,10 +59,13 @@ struct LibraryScannerTests {
     @Test func changeTokenInvalidatesWhenGeneratedDataChanges() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let first = try await LibraryScanner().changeToken(libraryURL: library.url)
+
         let newRenderFile = library.root.appendingPathComponent("Event One/Render Files/new-render.mov")
 
         try Data(repeating: 0x52, count: 24_576).write(to: newRenderFile)
+
         let second = try await LibraryScanner().changeToken(libraryURL: library.url)
 
         #expect(first != second)
@@ -64,9 +84,11 @@ struct LibraryScannerTests {
     }
 
     @Test("scan estimates match an independent APFS measurement and preserve fingerprints")
+
     func scanCollectsSpaceEstimates() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let result = try await LibraryScanner().scan(libraryURL: library.url)
         for item in result.cacheItems {
             #expect(item.reclaimableEstimate == (try ReclaimableSpaceEstimate.measure(at: item.url)))
@@ -106,6 +128,7 @@ struct LibraryScannerTests {
         defer { try? FileManager.default.removeItem(at: library.root) }
 
         let result = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: result, categories: [.renderFiles, .proxyMedia])
 
         #expect(plan.entries.count == 2)
@@ -116,9 +139,13 @@ struct LibraryScannerTests {
     @Test func retryPlanContainsOnlyItemsNotMovedToTrash() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: Set(CacheCategory.cleanableCases))
+
         let completedURL = try #require(plan.entries.first?.item.url)
+
         let result = CleanupResult(
             movedToTrash: [completedURL],
             freedAllocatedSize: plan.entries.first?.item.allocatedSize ?? 0,
@@ -136,7 +163,9 @@ struct LibraryScannerTests {
         defer { try? FileManager.default.removeItem(at: library.root) }
 
         let result = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: result, categories: [.renderFiles])
+
         let renderFile = library.root.appendingPathComponent("Event One/Render Files/render.mov")
         try Data(repeating: 0x42, count: 32_768).write(to: renderFile)
 
@@ -148,6 +177,7 @@ struct LibraryScannerTests {
     @Test func cancelledScanNeverProducesAResult() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let control = ScanControl()
         control.cancel()
 
@@ -159,6 +189,7 @@ struct LibraryScannerTests {
     @Test func cancelledIncrementalValidationNeverProducesAChangeToken() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let control = ScanControl()
         control.cancel()
 
@@ -170,6 +201,7 @@ struct LibraryScannerTests {
     @Test func scannerReportsProgress() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let collector = ProgressCollector()
 
         _ = try await LibraryScanner().scan(libraryURL: library.url, control: ScanControl()) { progress in
@@ -183,22 +215,28 @@ struct LibraryScannerTests {
     @Test func cleanupStopsIfFinalCutProStartsAfterPreflight() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let result = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: result, categories: [.renderFiles])
+
         let processState = ProcessState()
 
         let cleanup = try await CleanupEngine(isFinalCutProRunning: processState.isRunning).execute(plan: plan)
         #expect(cleanup.movedToTrash.isEmpty)
-        #expect(cleanup.errors.contains { error in
-            if case .libraryInUse = error { return true }
-            return false
-        })
+        #expect(
+            cleanup.errors.contains { error in
+                if case .libraryInUse = error { return true }
+                return false
+            })
     }
 
     @Test func inspectorKeepsOriginalMediaProtectedAndShowsCleanupRoot() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let result = try await LibraryScanner().scan(libraryURL: library.url)
+
         let report = try await LibraryInspector().inspect(scanResult: result)
 
         #expect(report.entries.contains { $0.url.lastPathComponent == "Render Files" && $0.disposition == .cleanupCandidate })
@@ -209,7 +247,9 @@ struct LibraryScannerTests {
     @Test func changedCoreDatabaseBlocksCleanup() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles])
         try Data(repeating: 0x43, count: 16_384).write(to: library.root.appendingPathComponent("CurrentVersion.flexolibrary"))
 
@@ -219,12 +259,15 @@ struct LibraryScannerTests {
     }
 
     @Test("cleanup rechecks each fingerprint even inside the global validation interval")
+
     func cleanupRechecksEachFingerprint() async throws {
         final class Mutator: @unchecked Sendable {
             private let lock = NSLock()
+
             private var checks = 0
             let target: URL
             init(target: URL) { self.target = target }
+
             func check() -> Bool {
                 lock.lock()
                 defer { lock.unlock() }
@@ -233,25 +276,38 @@ struct LibraryScannerTests {
                 return false
             }
         }
+
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles, .proxyMedia])
         #expect(plan.entries.count == 2)
+
         let second = try #require(plan.entries.last?.item.url)
+
         let mutator = Mutator(target: second)
+
         let result = try await CleanupEngine(isFinalCutProRunning: { mutator.check() }).execute(plan: plan)
         defer { result.trashedItems.forEach { try? FileManager.default.removeItem(at: $0.trashURL) } }
         #expect(result.movedToTrash.contains(plan.entries[0].item.url))
+
         let trashed = try #require(result.trashedItems.first)
+
         let snapshot = try #require(trashed.snapshot)
         #expect(snapshot == (try TrashItemSnapshot.capture(at: trashed.trashURL)))
         #expect(!result.movedToTrash.contains(second))
-        #expect(result.errors.contains { if case .fileChanged = $0 { return true }; return false })
+        #expect(
+            result.errors.contains {
+                if case .fileChanged = $0 { return true }
+                return false
+            })
     }
 
     @Test func libraryWithoutRenderFilesHasNoRenderCandidate() async throws {
         let library = try MockLibrary.make()
+
         let renderFiles = library.root.appendingPathComponent("Event One/Render Files")
         defer { try? FileManager.default.removeItem(at: library.root) }
         try FileManager.default.removeItem(at: renderFiles)
@@ -262,7 +318,9 @@ struct LibraryScannerTests {
 
     @Test func externalOriginalMediaLinkIsNeverFollowed() async throws {
         let library = try MockLibrary.make()
+
         let originalMedia = library.root.appendingPathComponent("Event One/Original Media")
+
         let externalMedia = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
         defer {
             try? FileManager.default.removeItem(at: library.root)
@@ -280,9 +338,13 @@ struct LibraryScannerTests {
     @Test func movedCandidateIsNotCleaned() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles])
+
         let original = library.root.appendingPathComponent("Event One/Render Files")
+
         let moved = library.root.appendingPathComponent("Event One/Render Files moved")
         try FileManager.default.moveItem(at: original, to: moved)
 
@@ -294,7 +356,9 @@ struct LibraryScannerTests {
     @Test func runningFinalCutProBlocksCleanupBeforeAnyMove() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles])
 
         await #expect(throws: CleanupError.self) {
@@ -305,8 +369,11 @@ struct LibraryScannerTests {
     @Test func finalCutUsingAnotherLibraryDoesNotBlockTarget() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles])
+
         let otherLibrary = FileManager.default.temporaryDirectory.appendingPathComponent("Other.fcpbundle")
 
         let result = try await CleanupEngine(isLibraryInUse: { url in
@@ -321,7 +388,9 @@ struct LibraryScannerTests {
 
     @Test func missingLibraryFailsPreflightAsOffline() async throws {
         let library = try MockLibrary.make()
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles])
         try FileManager.default.removeItem(at: library.root)
 
@@ -339,7 +408,9 @@ struct LibraryScannerTests {
     @Test func cleanupPlanReusesFingerprintCapturedDuringScan() async throws {
         let library = try MockLibrary.make()
         defer { try? FileManager.default.removeItem(at: library.root) }
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let renderDirectory = library.root.appendingPathComponent("Event One/Render Files")
         try FileManager.default.removeItem(at: renderDirectory)
 
@@ -353,12 +424,15 @@ struct LibraryScannerTests {
 
     @Test func scansOnlyConfirmedDirectoriesFromLinkedExternalCache() async throws {
         let library = try MockLibrary.make()
+
         let external = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer {
             try? FileManager.default.removeItem(at: library.root)
             try? FileManager.default.removeItem(at: external)
         }
+
         let renderFile = external.appendingPathComponent("Event One/Render Files/external-render.mov")
+
         let unrelatedFile = external.appendingPathComponent("Unrelated/Render Files/keep.mov")
         try FileManager.default.createDirectory(at: renderFile.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: unrelatedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -370,6 +444,7 @@ struct LibraryScannerTests {
         )
 
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let externalItems = scan.cacheItems.filter { $0.storage == .external }
 
         #expect(externalItems.count == 1)
@@ -380,20 +455,26 @@ struct LibraryScannerTests {
 
     @Test func changingExternalCacheLinkInvalidatesCleanupPlan() async throws {
         let library = try MockLibrary.make()
+
         let external = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+
         let replacement = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer {
             try? FileManager.default.removeItem(at: library.root)
             try? FileManager.default.removeItem(at: external)
             try? FileManager.default.removeItem(at: replacement)
         }
+
         let renderDirectory = external.appendingPathComponent("Event One/Render Files")
         try FileManager.default.createDirectory(at: renderDirectory, withIntermediateDirectories: true)
         try Data(repeating: 0x47, count: 16_384).write(to: renderDirectory.appendingPathComponent("render.mov"))
         try FileManager.default.createDirectory(at: replacement, withIntermediateDirectories: true)
+
         let link = library.root.appendingPathComponent(FCPStructureRules.cacheLinkName)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: external)
+
         let scan = try await LibraryScanner().scan(libraryURL: library.url)
+
         let plan = try CleanupPlan(scanResult: scan, categories: [.renderFiles])
         try FileManager.default.removeItem(at: link)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: replacement)
@@ -406,6 +487,7 @@ struct LibraryScannerTests {
 
 private final class ProgressCollector: @unchecked Sendable {
     private let lock = NSLock()
+
     private var values: [ScanProgress] = []
 
     var latest: ScanProgress? {
@@ -423,6 +505,7 @@ private final class ProgressCollector: @unchecked Sendable {
 
 private final class ProcessState: @unchecked Sendable {
     private let lock = NSLock()
+
     private var checks = 0
 
     func isRunning() -> Bool {
@@ -441,6 +524,7 @@ private enum MockLibrary {
 
     static func make() throws -> Fixture {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".fcpbundle")
+
         let event = root.appendingPathComponent("Event One")
         try FileManager.default.createDirectory(at: event, withIntermediateDirectories: true)
         try data("library database").write(to: root.appendingPathComponent("CurrentVersion.flexolibrary"))

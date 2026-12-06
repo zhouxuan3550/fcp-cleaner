@@ -2,9 +2,10 @@
 // [OUTPUT]: 批量清理的预检、逐库执行与协作式取消状态流。
 // [POS]: 自 LibraryStore+Cleanup.swift 拆分；单库链路见该文件。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import AppKit
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 extension LibraryStore {
     func requestBatchClean() {
@@ -17,7 +18,8 @@ extension LibraryStore {
             record.cleanupError = nil
             record.preflightFailure = nil
             guard let result = record.scanResult,
-                  record.cleanableDisplaySize >= Self.minimumCleanableSize else { continue }
+                record.cleanableDisplaySize >= Self.minimumCleanableSize
+            else { continue }
             do {
                 let plan = try CleanupPlan(scanResult: result, categories: planCategories)
                 if !plan.entries.isEmpty {
@@ -40,6 +42,7 @@ extension LibraryStore {
                 reason: String(localized: "FCP Cleaner 批量预检与清理")
             )
             defer { ProcessInfo.processInfo.endActivity(batchActivity) }
+
             var failure: (Error, LibraryRecord)?
             for entry in entries {
                 do {
@@ -77,6 +80,7 @@ extension LibraryStore {
             var errorCount = 0
             var firstErrorMessage: String?
             var categories = Set<CacheCategory>()
+
             var recordsToRescan: [LibraryRecord] = []
             var summaryLibraries: [CleanupSummaryLibrary] = []
             var cancelled = false
@@ -88,16 +92,22 @@ extension LibraryStore {
                     cancelled = true
                     break
                 }
+
                 let record = entry.record
                 record.cleanupBeforeSize = record.scanResult?.totalAllocatedSize
                 record.cleanupAfterSize = nil
                 do {
-                    let result = try await cleanupCoordinator.execute(entry.plan, volumeID: entry.record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled, vaultEnabled: vaultRetentionDays > 0)
+                    let result = try await cleanupCoordinator.execute(
+                        entry.plan, volumeID: entry.record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled,
+                        vaultEnabled: vaultRetentionDays > 0)
                     if result.wasCancelled { cancelled = true }
                     record.lastCleanup = result
                     applyImmediateCleanupDelta(record, freed: result.freedAllocatedSize)
-                    cleanupHistory.append(libraryName: record.displayName, libraryURL: record.url, plan: entry.plan, result: result, volumeName: record.volumeName)
-                    record.failedCleanupPlan = result.errors.isEmpty
+                    cleanupHistory.append(
+                        libraryName: record.displayName, libraryURL: record.url, plan: entry.plan, result: result,
+                        volumeName: record.volumeName)
+                    record.failedCleanupPlan =
+                        result.errors.isEmpty
                         ? nil
                         : entry.plan.retryingItemsNotCompleted(in: result)
                     freedSize += result.freedAllocatedSize
@@ -105,17 +115,19 @@ extension LibraryStore {
                     errorCount += result.errors.count
                     firstErrorMessage = firstErrorMessage ?? result.errors.first?.localizedDescription
                     categories.formUnion(entry.plan.entries.map(\.item.category))
-                    record.cleanupError = result.errors.isEmpty
+                    record.cleanupError =
+                        result.errors.isEmpty
                         ? nil
                         : result.errors.map(\.localizedDescription).joined(separator: "\n")
                     recordsToRescan.append(record)
-                    summaryLibraries.append(CleanupSummaryLibrary(
-                        name: record.displayName,
-                        freedSize: result.freedAllocatedSize,
-                        itemCount: result.movedToTrash.count,
-                        errorMessage: result.errors.first?.localizedDescription,
-                        succeeded: result.errors.isEmpty
-                    ))
+                    summaryLibraries.append(
+                        CleanupSummaryLibrary(
+                            name: record.displayName,
+                            freedSize: result.freedAllocatedSize,
+                            itemCount: result.movedToTrash.count,
+                            errorMessage: result.errors.first?.localizedDescription,
+                            succeeded: result.errors.isEmpty
+                        ))
                     if !result.wasCancelled { completedLibraryURLs.insert(entry.plan.libraryURL) }
                 } catch {
                     errorCount += 1
@@ -123,18 +135,20 @@ extension LibraryStore {
                     record.failedCleanupPlan = entry.plan
                     record.cleanupError = error.localizedDescription
                     cleanupHistory.appendFailure(libraryName: record.displayName, libraryURL: record.url, plan: entry.plan, error: error)
-                    summaryLibraries.append(CleanupSummaryLibrary(
-                        name: record.displayName,
-                        freedSize: 0,
-                        itemCount: 0,
-                        errorMessage: error.localizedDescription,
-                        succeeded: false
-                    ))
+                    summaryLibraries.append(
+                        CleanupSummaryLibrary(
+                            name: record.displayName,
+                            freedSize: 0,
+                            itemCount: 0,
+                            errorMessage: error.localizedDescription,
+                            succeeded: false
+                        ))
                     completedLibraryURLs.insert(entry.plan.libraryURL)
                 }
                 batchCleanupCompleted += 1
                 if cancelled { break }
             }
+
             let batchElapsed = ContinuousClock.now - batchStart
             let batchSeconds = Double(batchElapsed.components.seconds) + Double(batchElapsed.components.attoseconds) / 1e18
             batchSelectedIDs.removeAll()
@@ -145,16 +159,18 @@ extension LibraryStore {
             for record in recordsToRescan {
                 scan(record, preserveLastCleanup: true, force: true)
             }
+
             let outcomeTitle = cancelled ? String(localized: "批量清理已取消") : String(localized: "批量清理完成")
-            showCleanupNotice(CleanupNotice(
-                title: outcomeTitle,
-                libraryCount: confirmation.entries.count,
-                freedSize: freedSize,
-                cleanedItemCount: cleanedItemCount,
-                categories: categories,
-                errorCount: errorCount,
-                errorMessage: firstErrorMessage
-            ))
+            showCleanupNotice(
+                CleanupNotice(
+                    title: outcomeTitle,
+                    libraryCount: confirmation.entries.count,
+                    freedSize: freedSize,
+                    cleanedItemCount: cleanedItemCount,
+                    categories: categories,
+                    errorCount: errorCount,
+                    errorMessage: firstErrorMessage
+                ))
             cleanupSummary = CleanupSummary(
                 title: outcomeTitle,
                 libraryCount: confirmation.entries.count,

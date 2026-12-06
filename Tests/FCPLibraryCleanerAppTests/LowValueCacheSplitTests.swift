@@ -1,6 +1,7 @@
+import FCPLibraryCleanerCore
 import Foundation
 import Testing
-import FCPLibraryCleanerCore
+
 @testable import FCPLibraryCleanerApp
 
 /// v5.0 蓝图 3.2：低价值缓存拆分（Peaks Data / Thumbnail Media）。
@@ -13,15 +14,18 @@ struct LowValueCacheSplitTests {
 
     private func makeLibrary(withLowValue: Bool) throws -> URL {
         let library = base.appendingPathComponent("SplitLib.fcpbundle", isDirectory: true)
+
         let event = library.appendingPathComponent("Event One")
         try FileManager.default.createDirectory(at: event, withIntermediateDirectories: true)
         try Data("db".utf8).write(to: library.appendingPathComponent("CurrentVersion.flexolibrary"))
         try Data("event".utf8).write(to: event.appendingPathComponent("CurrentVersion.fcpevent"))
+
         let render = event.appendingPathComponent("Render Files")
         try FileManager.default.createDirectory(at: render, withIntermediateDirectories: true)
         try Data(repeating: 0x41, count: 4096).write(to: render.appendingPathComponent("render.mov"))
         if withLowValue {
             let peaks = render.appendingPathComponent("Peaks Data", isDirectory: true)
+
             let thumbs = render.appendingPathComponent("Thumbnail Media", isDirectory: true)
             try FileManager.default.createDirectory(at: peaks, withIntermediateDirectories: true)
             try Data(repeating: 0x50, count: 8192).write(to: peaks.appendingPathComponent("peaks.data"))
@@ -32,9 +36,11 @@ struct LowValueCacheSplitTests {
     }
 
     @Test("开关开启：波形/缩略图成为独立候选，渲染文件整体候选让位")
+
     func splitCandidatesWhenEnabled() async throws {
         let library = try makeLibrary(withLowValue: true)
         defer { try? FileManager.default.removeItem(at: base) }
+
         let scan = try await LibraryScanner().scan(
             libraryURL: library, control: ScanControl(),
             onProgress: { _ in }, onPartialResults: { _ in },
@@ -54,9 +60,11 @@ struct LowValueCacheSplitTests {
     }
 
     @Test("开关关闭：维持现状——渲染文件整体候选（含波形/缩略图内容）")
+
     func defaultBehaviorUnchanged() async throws {
         let library = try makeLibrary(withLowValue: true)
         defer { try? FileManager.default.removeItem(at: base) }
+
         let scan = try await LibraryScanner().scan(
             libraryURL: library, control: ScanControl(),
             onProgress: { _ in }, onPartialResults: { _ in })
@@ -69,10 +77,13 @@ struct LowValueCacheSplitTests {
     }
 
     @Test("结构校验接受 Peaks/Thumbnail 候选（清理时复核用全量规则）")
+
     func structureValidationAcceptsLowValue() throws {
         let library = try makeLibrary(withLowValue: true)
         defer { try? FileManager.default.removeItem(at: base) }
+
         let peaks = library.appendingPathComponent("Event One/Render Files/Peaks Data")
+
         let thumbnails = library.appendingPathComponent("Event One/Render Files/Thumbnail Media")
         #expect(FCPStructureRules.matchesConfirmedCandidate(peaks, in: library, ruleID: "event.peaks-data"))
         #expect(FCPStructureRules.matchesConfirmedCandidate(thumbnails, in: library, ruleID: "event.thumbnail-media"))

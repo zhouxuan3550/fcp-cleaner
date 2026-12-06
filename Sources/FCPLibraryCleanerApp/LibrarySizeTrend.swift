@@ -1,5 +1,5 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 /// 每库每日一个体积采样点（UserDefaults JSON），驱动详情页"周增长"徽标与列表"增长最快"标记。
 /// 采样来自扫描结果，本模块绝不主动触碰文件系统；清理链路不读取本模块。
@@ -13,6 +13,7 @@ enum LibrarySizeTrend {
 
     private static let storageKey = "librarySizeSamplesV1"
     static let maxSamplesPerLibrary = 90
+
     /// 周增长基线窗口：取 6 天前或更早的最新样本作基线；基线早于 14 天视为过期，不计算趋势。
     static let baselineMinAge: TimeInterval = 6 * 86_400
     static let baselineMaxAge: TimeInterval = 14 * 86_400
@@ -47,9 +48,12 @@ enum LibrarySizeTrend {
         defaults: UserDefaults = .standard
     ) {
         var all = index(defaults)
+
         let key = key(for: libraryURL)
+
         var list = all[key] ?? []
         let day = Calendar.current.startOfDay(for: now)
+
         let sample = Sample(day: day, totalAllocatedSize: totalAllocatedSize, cleanableSize: cleanableSize)
         if let lastIndex = list.indices.last, list[lastIndex].day == day {
             list[lastIndex] = sample
@@ -66,6 +70,7 @@ enum LibrarySizeTrend {
         if defaults == UserDefaults.standard {
             // UserDefaults 本身线程安全，仅为跨过 Sendable 边界做一次轻包装。
             let target = UncheckedSendable(defaults)
+
             let key = storageKey
             // var all 直接入闭包会触发 Swift 6 SendableClosureCaptures 警告；
             // 先固化为不可变快照再交给串行队列。
@@ -89,6 +94,7 @@ enum LibrarySizeTrend {
     /// 现役序列一律保留；无孤儿时不动存储。
     static func prune(keepingKeys keys: Set<String>, defaults: UserDefaults = .standard) {
         var all = index(defaults)
+
         let orphans = all.keys.filter { !keys.contains($0) }
         guard !orphans.isEmpty else { return }
         for key in orphans {
@@ -102,6 +108,7 @@ enum LibrarySizeTrend {
         if let data = try? JSONEncoder().encode(all) {
             if defaults == UserDefaults.standard {
                 let target = UncheckedSendable(defaults)
+
                 let key = storageKey
                 persistQueue.async {
                     target.value.set(data, forKey: key)
@@ -122,10 +129,13 @@ enum LibrarySizeTrend {
     /// 周增长：最新样本 − 基线样本（总分配体积）。样本不足或基线过期返回 nil。
     static func weeklyGrowth(samples: [Sample], now: Date = Date()) -> Int64? {
         guard let current = samples.max(by: { $0.day < $1.day }) else { return nil }
+
         let cutoff = now.addingTimeInterval(-baselineMinAge)
+
         let staleLimit = Calendar.current.startOfDay(for: now.addingTimeInterval(-baselineMaxAge))
         guard let baseline = samples.filter({ $0.day <= cutoff }).max(by: { $0.day < $1.day }),
-              baseline.day >= staleLimit else { return nil }
+            baseline.day >= staleLimit
+        else { return nil }
         return current.totalAllocatedSize - baseline.totalAllocatedSize
     }
 
@@ -139,7 +149,8 @@ enum LibrarySizeTrend {
             return cached
         }
         guard let data = defaults.data(forKey: storageKey),
-              let decoded = try? JSONDecoder().decode([String: [Sample]].self, from: data) else {
+            let decoded = try? JSONDecoder().decode([String: [Sample]].self, from: data)
+        else {
             if defaults == UserDefaults.standard { inMemoryCache = [:] }
             return [:]
         }

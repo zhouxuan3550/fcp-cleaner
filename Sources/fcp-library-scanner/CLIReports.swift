@@ -2,8 +2,9 @@
 // [OUTPUT]: 人类可读报告与 JSON 报告模型。
 // [POS]: fcp-library-scanner 的输出层；单库与批量共用。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
-import Foundation
+
 import FCPLibraryCleanerCore
+import Foundation
 
 enum HumanReport {
     static func render(_ result: LibraryScanResult, plan: CleanupPlan?) -> String {
@@ -46,11 +47,13 @@ enum HumanReport {
 /// 递归取子树最新 mtime；nil = 目录不可读。
 func latestModificationTime(_ root: URL, fileManager: FileManager = .default) -> Date? {
     var latest: Date?
-    guard let enumerator = fileManager.enumerator(
-        at: root,
-        includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey],
-        options: []
-    ) else { return nil }
+    guard
+        let enumerator = fileManager.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey],
+            options: []
+        )
+    else { return nil }
     for case let url as URL in enumerator {
         guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { continue }
         if latest == nil || modified > latest! { latest = modified }
@@ -81,6 +84,7 @@ struct BatchScanReport: Codable {
 
 struct BatchLibraryCleanReport: Codable {
     let path: String
+
     /// cleaned / dry-run / nothing-to-clean / preflight-failed / failed
     let status: String
     let moved: Int?

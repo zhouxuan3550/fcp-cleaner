@@ -1,6 +1,6 @@
 import Charts
-import SwiftUI
 import FCPLibraryCleanerCore
+import SwiftUI
 
 /// 总览仪表盘：汇总数字、各卷压力、Top 3 推荐。
 /// 只是排序推荐与信息呈现——清理决策永远由用户发起（产品红线）。
@@ -13,7 +13,9 @@ struct DashboardView: View {
             VStack(spacing: 18) {
                 HStack(spacing: 14) {
                     MetricCard(label: String(localized: "可清理合计"), value: FormatHelpers.bytes(store.totalCleanableSize), icon: "sparkles")
-                    MetricCard(label: String(localized: "本周已释放"), value: FormatHelpers.bytes(store.weeklyFreedSize), icon: "checkmark.circle.fill", emphasized: store.weeklyFreedSize > 0)
+                    MetricCard(
+                        label: String(localized: "本周已释放"), value: FormatHelpers.bytes(store.weeklyFreedSize), icon: "checkmark.circle.fill",
+                        emphasized: store.weeklyFreedSize > 0)
                     MetricCard(label: String(localized: "资源库"), value: store.libraries.count.formatted(), icon: "square.stack.3d.up.fill")
                 }
 
@@ -43,12 +45,18 @@ struct DashboardView: View {
                             Text(pressure.name)
                                 .font(AppFont.body(.medium))
                             Spacer()
-                            Text(String(format: String(localized: "可用 %@ · 可清理 %@"), String(pressure.available.map(FormatHelpers.bytes) ?? String(localized: "未知")), FormatHelpers.bytes(pressure.cleanable)))
-                                .font(AppFont.caption(.medium, design: .monospaced))
-                                .foregroundStyle(AppColor.secondaryText)
+                            Text(
+                                String(
+                                    format: String(localized: "可用 %@ · 可清理 %@"),
+                                    String(pressure.available.map(FormatHelpers.bytes) ?? String(localized: "未知")),
+                                    FormatHelpers.bytes(pressure.cleanable))
+                            )
+                            .font(AppFont.caption(.medium, design: .monospaced))
+                            .foregroundStyle(AppColor.secondaryText)
                         }
                         GeometryReader { proxy in
                             let denominator = max((pressure.available ?? 0) + pressure.cleanable, 1)
+
                             let fraction = min(1, Double(pressure.cleanable) / Double(denominator))
                             ZStack(alignment: .leading) {
                                 Capsule().fill(AppColor.control)
@@ -60,7 +68,11 @@ struct DashboardView: View {
                         .frame(height: 8)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(String(format: String(localized: "%@：可用 %@，可清理 %@"), String(pressure.name), String(pressure.available.map(FormatHelpers.bytes) ?? String(localized: "未知")), FormatHelpers.bytes(pressure.cleanable)))
+                    .accessibilityLabel(
+                        String(
+                            format: String(localized: "%@：可用 %@，可清理 %@"), String(pressure.name),
+                            String(pressure.available.map(FormatHelpers.bytes) ?? String(localized: "未知")),
+                            FormatHelpers.bytes(pressure.cleanable)))
                 }
             }
         }
@@ -93,9 +105,11 @@ struct DashboardView: View {
                             Text(record.displayName)
                                 .font(AppFont.body(.medium))
                                 .lineLimit(1)
-                            Text("\(record.volumeName) · 最近使用 \(record.lastActivity.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? String(localized: "未知"))")
-                                .font(AppFont.caption(.medium))
-                                .foregroundStyle(AppColor.secondaryText)
+                            Text(
+                                "\(record.volumeName) · 最近使用 \(record.lastActivity.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? String(localized: "未知"))"
+                            )
+                            .font(AppFont.caption(.medium))
+                            .foregroundStyle(AppColor.secondaryText)
                         }
                         Spacer()
                         Text(FormatHelpers.bytes(store.effectiveCleanableSize(for: record)))

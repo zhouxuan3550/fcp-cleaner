@@ -46,7 +46,8 @@ public enum LibraryIgnoreRules {
     public static func isInsideIgnoredDirectory(recordPath: String, directoryPaths: [String]) -> Bool {
         let record = recordPath.standardizedFilePath
         return directoryPaths.contains { directory in
-            let prefix = directory.standardizedFilePath.hasSuffix("/")
+            let prefix =
+                directory.standardizedFilePath.hasSuffix("/")
                 ? directory.standardizedFilePath
                 : directory.standardizedFilePath + "/"
             return record.hasPrefix(prefix)

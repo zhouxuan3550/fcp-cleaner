@@ -17,23 +17,26 @@ final class VolumeMountMonitor {
 
     func start() {
         guard observers.isEmpty else { return }
+
         let center = NSWorkspace.shared.notificationCenter
-        observers.append(center.addObserver(
-            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
-        ) { [weak self] notification in
-            guard let volumeURL = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
-            Task { @MainActor [weak self] in
-                self?.store?.handleVolumeMount(volumeURL: volumeURL)
-            }
-        })
-        observers.append(center.addObserver(
-            forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main
-        ) { [weak self] notification in
-            guard let volumeURL = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
-            Task { @MainActor [weak self] in
-                self?.store?.handleVolumeUnmount(volumeURL: volumeURL)
-            }
-        })
+        observers.append(
+            center.addObserver(
+                forName: NSWorkspace.didMountNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                guard let volumeURL = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+                Task { @MainActor [weak self] in
+                    self?.store?.handleVolumeMount(volumeURL: volumeURL)
+                }
+            })
+        observers.append(
+            center.addObserver(
+                forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main
+            ) { [weak self] notification in
+                guard let volumeURL = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+                Task { @MainActor [weak self] in
+                    self?.store?.handleVolumeUnmount(volumeURL: volumeURL)
+                }
+            })
     }
 
     func stop() {

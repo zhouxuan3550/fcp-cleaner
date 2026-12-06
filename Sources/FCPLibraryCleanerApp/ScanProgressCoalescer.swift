@@ -1,5 +1,5 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 /// Coalesces scanner progress callbacks so the main actor receives at most one
 /// update per minimum interval; when several callbacks land inside the window,
@@ -10,8 +10,10 @@ import FCPLibraryCleanerCore
 /// of this path, so no extra timer task is warranted.
 final class ScanProgressCoalescer<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
+
     private var pending: Value?
     private var lastForwardedAt = ContinuousClock.now - Duration.seconds(3600)
+
     private let minimumInterval: Duration
 
     init(minimumInterval: Duration = .milliseconds(100)) {

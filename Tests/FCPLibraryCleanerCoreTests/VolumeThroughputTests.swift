@@ -1,9 +1,11 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 struct VolumeThroughputTests {
     @Test("samples with non-positive bytes or sub-threshold duration are rejected")
+
     func rejectsInvalidSamples() {
         var index = CleanupThroughputIndex()
         index.record(volumeID: "disk-a", bytes: -5, seconds: 10)
@@ -14,6 +16,7 @@ struct VolumeThroughputTests {
     }
 
     @Test("identical byte rates on separate volumes stay isolated")
+
     func isolatesVolumes() {
         var index = CleanupThroughputIndex()
         index.record(volumeID: "ssd", bytes: 500_000_000, seconds: 100)
@@ -25,6 +28,7 @@ struct VolumeThroughputTests {
     }
 
     @Test("rolling window keeps only the most recent maxSamplesPerVolume entries")
+
     func rollsWindowAtMaximum() {
         var index = CleanupThroughputIndex()
         // Twelve rounds of 1 GB / 100 s would give 10 MB/s overall; the dropped pair
@@ -37,11 +41,13 @@ struct VolumeThroughputTests {
         }
 
         #expect(index.buckets["disk"]?.count == CleanupThroughputIndex.maxSamplesPerVolume)
+
         let expected = Double(400_000_000 * 10) / 1_000
         #expect(abs((index.averageBytesPerSecond(volumeID: "disk") ?? 0) - expected) < 0.001)
     }
 
     @Test("average is weighted by each sample's seconds, not sample count")
+
     func weightsByDuration() {
         var index = CleanupThroughputIndex()
         index.record(volumeID: "disk", bytes: 900, seconds: 90)

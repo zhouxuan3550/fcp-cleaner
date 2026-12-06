@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 /// 指纹是移入废纸篓前的最后一道安全闸门：预检靠它判断"扫描后目录有没有变"。
@@ -9,11 +10,13 @@ struct FingerprintIntegrityTests {
 
     /// 未改动时，同一目录重复指纹必须逐位一致（否则清理会被误判为 fileChanged）。
     @Test("an untouched directory fingerprints identically across repeated passes")
+
     func stableWhenUnchanged() throws {
         let root = try makeDirectory(tree: ["a.mov": 4096, "b.mov": 8192, "nested/c.mov": 2048])
         defer { try? fileManager.removeItem(at: root) }
 
         let first = try CleanupPlan.fingerprint(for: root)
+
         let second = try CleanupPlan.fingerprint(for: root)
 
         #expect(first == second)
@@ -24,11 +27,13 @@ struct FingerprintIntegrityTests {
 
     /// 内容变了但路径和字节数都没变：仍然必须被发现。
     @Test("rewritten bytes change the fingerprint even at identical size and path")
+
     func detectsRewrittenContent() throws {
         let root = try makeDirectory(tree: ["a.mov": 4096])
         defer { try? fileManager.removeItem(at: root) }
 
         let before = try CleanupPlan.fingerprint(for: root)
+
         let target = root.appendingPathComponent("a.mov")
         #expect(throws: Never.self) { try fileManager.removeItem(at: target) }
         try Data(repeating: 0xFF, count: 4096).write(to: target)
@@ -39,12 +44,15 @@ struct FingerprintIntegrityTests {
     /// 同一个文件被原地换成另一个 inode，且刻意把 mtime 钉回原值：
     /// 只有文件身份标识能抓到它。这条专门守住身份分量（fileIdentifier，即 st_ino）的取值改动。
     @Test("a same-size replacement with a restored mtime is still detected")
+
     func detectsReplacedFileIdentity() throws {
         let root = try makeDirectory(tree: ["a.mov": 4096])
         defer { try? fileManager.removeItem(at: root) }
 
         let target = root.appendingPathComponent("a.mov")
+
         let originalDate = (try fileManager.attributesOfItem(atPath: target.path))[.modificationDate] as? Date ?? Date()
+
         let before = try CleanupPlan.fingerprint(for: root)
 
         // 原子替换（临时文件 + 改名）必然产生新 inode；再把修改时间精确还原，
@@ -64,9 +72,11 @@ struct FingerprintIntegrityTests {
 
     /// 符号链接不计入体积，也不应被跟随遍历。
     @Test("symlinks are skipped rather than counted or followed")
+
     func ignoresSymlinks() throws {
         let root = try makeDirectory(tree: ["real.mov": 4096])
         defer { try? fileManager.removeItem(at: root) }
+
         let outside = try makeDirectory(tree: ["big.mov": 1_000_000])
         defer { try? fileManager.removeItem(at: outside) }
 

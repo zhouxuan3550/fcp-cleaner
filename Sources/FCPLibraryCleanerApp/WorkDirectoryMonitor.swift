@@ -30,23 +30,28 @@ final class WorkDirectoryMonitor {
             release: nil,
             copyDescription: nil
         )
+
         let callback: FSEventStreamCallback = { _, info, _, _, _, _ in
             guard let info else { return }
+
             let monitor = Unmanaged<WorkDirectoryMonitor>.fromOpaque(info).takeUnretainedValue()
             Task { @MainActor in
                 monitor.scheduleDiscovery()
             }
         }
+
         let pathsToWatch = watchedPaths as CFArray
-        guard let stream = FSEventStreamCreate(
-            kCFAllocatorDefault,
-            callback,
-            &context,
-            pathsToWatch,
-            FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
-            3.0,
-            FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer)
-        ) else { return }
+        guard
+            let stream = FSEventStreamCreate(
+                kCFAllocatorDefault,
+                callback,
+                &context,
+                pathsToWatch,
+                FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+                3.0,
+                FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer)
+            )
+        else { return }
 
         FSEventStreamSetDispatchQueue(stream, eventQueue)
         FSEventStreamStart(stream)
@@ -70,7 +75,7 @@ final class WorkDirectoryMonitor {
             FSEventStreamInvalidate(stream)
             // 排空事件队列后在途回调全部完成，再释放流，避免 takeUnretainedValue
             // 命中已释放对象（与 FSEventsHistoryProbe 的收尾次序一致）。
-            eventQueue.sync { }
+            eventQueue.sync {}
             FSEventStreamRelease(stream)
         }
         stream = nil
@@ -82,7 +87,7 @@ final class WorkDirectoryMonitor {
         if let stream {
             FSEventStreamStop(stream)
             FSEventStreamInvalidate(stream)
-            eventQueue.sync { }
+            eventQueue.sync {}
             FSEventStreamRelease(stream)
         }
         debounceTask?.cancel()

@@ -1,6 +1,7 @@
+import FCPLibraryCleanerCore
 import Foundation
 import Testing
-import FCPLibraryCleanerCore
+
 @testable import FCPLibraryCleanerApp
 
 @MainActor
@@ -8,7 +9,9 @@ struct DashboardRankingTests {
     /// 造一个达到 200MB 门槛、位于指定卷、指定久未使用与体积的候选。
     private func record(named: String, ageDays: Double, volume: URL, allocatedSize: Int64 = 300_000_000) -> LibraryRecord {
         let url = volume.appendingPathComponent("\(named).fcpbundle")
+
         let record = LibraryRecord(url: url)
+
         let item = CacheItem(
             url: url.appendingPathComponent("Render Files"),
             category: .renderFiles,
@@ -31,12 +34,16 @@ struct DashboardRankingTests {
     }
 
     @Test("排序综合久未使用与卷压力：老库+紧卷排在新鲜库+富余卷之前")
+
     func multiFactorRanking() throws {
         let store = LibraryStore()
+
         let tightVolume = URL(fileURLWithPath: "/tmp/fcpc-top3-tight")
+
         let roomyVolume = URL(fileURLWithPath: "/tmp/fcpc-top3-roomy")
 
         let oldOnTight = record(named: "old-tight", ageDays: 200, volume: tightVolume)
+
         let freshOnRoomy = record(named: "fresh-roomy", ageDays: 1, volume: roomyVolume)
         store.libraries = [freshOnRoomy, oldOnTight]
 
@@ -52,11 +59,14 @@ struct DashboardRankingTests {
     }
 
     @Test("同级龄下体积主导：大库排前")
+
     func sizeDominatesAtSameAge() throws {
         let store = LibraryStore()
+
         let volume = URL(fileURLWithPath: "/tmp/fcpc-top3-same")
 
         let big = record(named: "big", ageDays: 200, volume: volume, allocatedSize: 900_000_000)
+
         let small = record(named: "small", ageDays: 200, volume: volume, allocatedSize: 210_000_000)
         store.libraries = [small, big]
 
@@ -66,11 +76,14 @@ struct DashboardRankingTests {
     }
 
     @Test("久未使用权重比值封顶 7 倍：体积差超过 7 倍时新鲜大库仍排前")
+
     func recencyWeightIsBounded() throws {
         let store = LibraryStore()
+
         let volume = URL(fileURLWithPath: "/tmp/fcpc-top3-bound")
 
         let oldTiny = record(named: "old-tiny", ageDays: 365, volume: volume, allocatedSize: 210_000_000)
+
         let freshHuge = record(named: "fresh-huge", ageDays: 0, volume: volume, allocatedSize: 2_000_000_000)
         store.libraries = [oldTiny, freshHuge]
 

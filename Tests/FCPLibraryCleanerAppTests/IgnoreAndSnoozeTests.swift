@@ -1,6 +1,7 @@
+import FCPLibraryCleanerCore
 import Foundation
 import Testing
-import FCPLibraryCleanerCore
+
 @testable import FCPLibraryCleanerApp
 
 @MainActor
@@ -13,8 +14,10 @@ struct IgnoreAndSnoozeTests {
     }
 
     @Test("snooze marks a record ignored until the deadline; resume clears it")
+
     func snoozeRoundTrip() {
         let store = LibraryStore()
+
         let record = LibraryRecord(url: URL(fileURLWithPath: "/tmp/fcpc-ignore-snooze/项目.fcpbundle"))
         defer { record.ignoredUntil = nil }
 
@@ -28,8 +31,10 @@ struct IgnoreAndSnoozeTests {
     }
 
     @Test("directory-level ignore covers descendants and resume clears the directory entry")
+
     func directoryIgnoreRoundTrip() {
         let store = LibraryStore()
+
         let saved = store.ignoredLibraryDirectories
         defer { store.ignoredLibraryDirectories = saved }
 
@@ -47,14 +52,18 @@ struct IgnoreAndSnoozeTests {
     }
 
     @Test("directory ignore gates automatic discovery but not manual add")
+
     func discoveryGateVersusManualAdd() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcpc-ignore-discovery-\(UUID().uuidString)", isDirectory: true)
         let ignoredDir = root.appendingPathComponent("归档", isDirectory: true)
+
         let freeDir = root.appendingPathComponent("进行中", isDirectory: true)
         try FileManager.default.createDirectory(at: ignoredDir, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: freeDir, withIntermediateDirectories: true)
+
         let ignoredLibrary = try makeFakeLibrary(at: ignoredDir, name: "旧采访")
+
         let freeLibrary = try makeFakeLibrary(at: freeDir, name: "新采访")
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -75,8 +84,10 @@ struct IgnoreAndSnoozeTests {
     }
 
     @Test("ignored libraries leave waiting and skipped lists and appear under the ignored filter")
+
     func filterMembership() {
         let store = LibraryStore()
+
         let saved = store.ignoredLibraryDirectories
         defer { store.ignoredLibraryDirectories = saved }
 

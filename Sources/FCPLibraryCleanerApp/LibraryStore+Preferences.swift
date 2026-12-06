@@ -2,9 +2,10 @@
 // [OUTPUT]: 外观模式、计划类别与低价值缓存模式切换的即时重扫。
 // [POS]: 自 LibraryStore.swift 拆分的偏好设置扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import AppKit
-import SwiftUI
 import FCPLibraryCleanerCore
+import SwiftUI
 
 enum AppearanceMode: Int, CaseIterable, Identifiable {
     case system = 0
@@ -16,7 +17,9 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .system: String(localized: "跟随系统")
+
         case .dark: String(localized: "暗色")
+
         case .light: String(localized: "亮色")
         }
     }
@@ -33,6 +36,7 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
         switch self {
         case .system: nil
         case .dark: NSAppearance(named: .darkAqua)
+
         case .light: NSAppearance(named: .aqua)
         }
     }

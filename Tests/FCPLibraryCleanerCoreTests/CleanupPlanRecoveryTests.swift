@@ -1,13 +1,18 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 struct CleanupPlanRecoveryTests {
     /// 事务中断后，重建计划只保留"仍在磁盘且未记录完成"的条目。
     @Test("recovery keeps only entries still on disk and not recorded as trashed")
+
     func planForPendingEntriesFiltersCorrectly() throws {
         let libraryURL = URL(fileURLWithPath: "/Volumes/RAID/项目.fcpbundle")
-        let snapshot = CoreDataSnapshot(url: libraryURL.appendingPathComponent("CurrentVersion.flexolibrary"), size: 10, modificationTime: 1)
+
+        let snapshot = CoreDataSnapshot(
+            url: libraryURL.appendingPathComponent("CurrentVersion.flexolibrary"), size: 10, modificationTime: 1)
+
         let result = LibraryScanResult(
             libraryURL: libraryURL,
             totalAllocatedSize: 300,
@@ -22,6 +27,7 @@ struct CleanupPlanRecoveryTests {
             protectedItems: [],
             issues: []
         )
+
         let plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
 
         // Render Files 已移入废纸篓（历史有记录）；Proxy Media 执行中断后仍在磁盘；Optimized Media 已被用户手动删除

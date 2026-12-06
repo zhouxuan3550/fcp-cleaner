@@ -15,6 +15,7 @@ Distribution/FCP\ Library\ Cleaner.app/
 Distribution/ui-preview/
 
 # Development artifacts
+spark-output/
 design-*.png
 design-*.md
 implementation-*.png

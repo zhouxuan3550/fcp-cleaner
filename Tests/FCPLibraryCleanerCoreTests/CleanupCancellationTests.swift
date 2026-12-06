@@ -2,24 +2,32 @@
 // [OUTPUT]: 验证取消在条目边界停止并返回已完成部分的结果（不丢数据）。
 // [POS]: Core 清理取消回归测试；只使用临时资源库。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 struct CleanupCancellationTests {
     private final class OnceFlag: @unchecked Sendable {
         private let lock = NSLock()
+
         private var fired = false
         var value: Bool {
-            lock.lock(); defer { lock.unlock() }
+            lock.lock()
+            defer { lock.unlock() }
             return fired
         }
+
         func fire() {
-            lock.lock(); fired = true; lock.unlock()
+            lock.lock()
+            fired = true
+            lock.unlock()
         }
     }
 
     @Test("cancelling mid-cleanup returns partial result and keeps remaining entries on disk")
+
     func cancelReturnsPartialResult() async throws {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcp-cleanup-cancel-\(UUID().uuidString)", isDirectory: true)
@@ -29,6 +37,7 @@ struct CleanupCancellationTests {
         // 40 个 Event 各带一个 Render Files 候选：取消后必有剩余条目。
         for index in 0..<40 {
             let event = library.appendingPathComponent("Event \(index)")
+
             let render = event.appendingPathComponent("Render Files")
             try FileManager.default.createDirectory(at: render, withIntermediateDirectories: true)
             try Data("event".utf8).write(to: event.appendingPathComponent("CurrentVersion.fcpevent"))
@@ -37,11 +46,14 @@ struct CleanupCancellationTests {
         defer { try? FileManager.default.removeItem(at: base) }
 
         let scan = try await LibraryScanner().scan(libraryURL: library)
+
         let plan = try CleanupPlan(scanResult: scan, categories: Set(CacheCategory.cleanableCases))
         #expect(plan.entries.count == 40)
 
         let firstProgress = OnceFlag()
+
         let engine = CleanupEngine(isLibraryInUse: { _ in false })
+
         let task = Task {
             try await engine.execute(plan: plan) { completed, _ in
                 if completed >= 1 { firstProgress.fire() }
@@ -51,6 +63,7 @@ struct CleanupCancellationTests {
             try await Task.sleep(for: .milliseconds(2))
         }
         task.cancel()
+
         let result = try await task.value
 
         #expect(result.wasCancelled)

@@ -9,11 +9,13 @@ actor VolumeTraversalScheduler {
         let id: UUID
         let continuation: CheckedContinuation<Void, any Error>
     }
+
     private struct State {
         var active = 0
         var limit: Int
         var waiters: [Waiter] = []
     }
+
     private var volumes: [String: State] = [:]
 
     func withPermit<T: Sendable>(
@@ -33,6 +35,7 @@ actor VolumeTraversalScheduler {
     private func acquire(volumeID: String, limit: Int, id: UUID, control: ScanControl?) async throws {
         try Task.checkCancellation()
         if control?.isCancelled == true { throw CancellationError() }
+
         var state = volumes[volumeID] ?? State(limit: limit)
         state.limit = min(state.limit, limit)
         if state.active < state.limit && state.waiters.isEmpty {
@@ -67,9 +70,9 @@ actor VolumeTraversalScheduler {
 
     private func cancelWaiter(volumeID: String, id: UUID) {
         guard var state = volumes[volumeID], let index = state.waiters.firstIndex(where: { $0.id == id }) else { return }
+
         let waiter = state.waiters.remove(at: index)
-        if state.active == 0 && state.waiters.isEmpty { volumes.removeValue(forKey: volumeID) }
-        else { volumes[volumeID] = state }
+        if state.active == 0 && state.waiters.isEmpty { volumes.removeValue(forKey: volumeID) } else { volumes[volumeID] = state }
         waiter.continuation.resume(throwing: CancellationError())
     }
 

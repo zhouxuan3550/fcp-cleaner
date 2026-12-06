@@ -15,7 +15,8 @@ final class WorkflowExtensionModel: ObservableObject {
         }
 
         if let name = WorkflowHostBridge.stringValue(host, selector: "name"),
-           let version = WorkflowHostBridge.stringValue(host, selector: "versionString") {
+            let version = WorkflowHostBridge.stringValue(host, selector: "versionString")
+        {
             hostVersion = "\(name) \(version)"
         }
 
@@ -37,14 +38,16 @@ enum WorkflowHostBridge {
 
     static func activeLibrary(from host: NSObject) -> NSObject? {
         guard let timeline = objectValue(host, selector: "timeline"),
-              var current = objectValue(timeline, selector: "activeSequence") else {
+            var current = objectValue(timeline, selector: "activeSequence")
+        else {
             return nil
         }
 
         // sequence → project → event → library。限制层数防止异常代理形成循环。
         for _ in 0..<6 {
             if let url = urlValue(current, selector: "url"),
-               url.pathExtension.lowercased() == "fcpbundle" {
+                url.pathExtension.lowercased() == "fcpbundle"
+            {
                 return current
             }
             guard let container = objectValue(current, selector: "container") else { return nil }
@@ -69,13 +72,17 @@ enum WorkflowHostBridge {
 }
 
 @objc(WorkflowExtensionViewController)
+
 final class WorkflowExtensionViewController: NSViewController {
     private let model = WorkflowExtensionModel()
 
     override func loadView() {
-        view = NSHostingView(rootView: WorkflowExtensionView(model: model, openApp: { [weak self] archiveIntent in
-            self?.openContainingApp(archiveIntent: archiveIntent)
-        }))
+        view = NSHostingView(
+            rootView: WorkflowExtensionView(
+                model: model,
+                openApp: { [weak self] archiveIntent in
+                    self?.openContainingApp(archiveIntent: archiveIntent)
+                }))
     }
 
     override func viewDidAppear() {

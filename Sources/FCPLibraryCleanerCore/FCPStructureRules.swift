@@ -81,13 +81,15 @@ public enum FCPStructureRules {
     }
 
     public static func candidateLocation(for url: URL, ruleID: String) -> CandidateLocation? {
-        let baseRuleID = ruleID.hasPrefix(externalRulePrefix)
+        let baseRuleID =
+            ruleID.hasPrefix(externalRulePrefix)
             ? String(ruleID.dropFirst(externalRulePrefix.count))
             : ruleID
         if let rule = libraryCandidateRules.first(where: { $0.id == baseRuleID }) {
             return CandidateLocation(eventName: nil, categoryPath: rule.relativePath.joined(separator: " / "))
         }
         guard let rule = allEventCandidateRules.first(where: { $0.id == baseRuleID }) else { return nil }
+
         var eventURL = url
         for _ in rule.relativePath { eventURL.deleteLastPathComponent() }
         return CandidateLocation(
@@ -109,14 +111,19 @@ public enum FCPStructureRules {
                 return candidateURL.standardizedFileURL == url(base: cacheRoot, components: rule.relativePath).standardizedFileURL
             }
             guard let rule = allEventCandidateRules.first(where: { $0.id == baseRuleID }) else { return false }
+
             var externalEventURL = candidateURL
             for _ in rule.relativePath { externalEventURL.deleteLastPathComponent() }
+
             let eventName = externalEventURL.lastPathComponent
-            let internalEventDatabase = libraryURL
+            let internalEventDatabase =
+                libraryURL
                 .appendingPathComponent(eventName, isDirectory: true)
                 .appendingPathComponent(eventDatabaseName)
-            return fileManager.fileExists(atPath: internalEventDatabase.path) &&
-                candidateURL.standardizedFileURL == url(base: cacheRoot.appendingPathComponent(eventName, isDirectory: true), components: rule.relativePath).standardizedFileURL
+            return fileManager.fileExists(atPath: internalEventDatabase.path)
+                && candidateURL.standardizedFileURL
+                    == url(base: cacheRoot.appendingPathComponent(eventName, isDirectory: true), components: rule.relativePath)
+                    .standardizedFileURL
         }
 
         if let rule = libraryCandidateRules.first(where: { $0.id == ruleID }) {
@@ -124,12 +131,14 @@ public enum FCPStructureRules {
         }
 
         guard let rule = allEventCandidateRules.first(where: { $0.id == ruleID }) else { return false }
+
         var eventURL = candidateURL
         for _ in rule.relativePath { eventURL.deleteLastPathComponent() }
         // 内部 Event 必须锚定在 libraryURL 之内——与 library/external 分支一致，
         // 防止复用的计划条目把磁盘上任意同构目录当成候选。
         let anchored = eventURL.standardizedFileURL.path
         guard anchored.hasPrefix(libraryURL.standardizedFileURL.path + "/") else { return false }
+
         let eventDatabase = eventURL.appendingPathComponent(eventDatabaseName)
         guard fileManager.fileExists(atPath: eventDatabase.path) else { return false }
         return candidateURL.standardizedFileURL == url(base: eventURL, components: rule.relativePath).standardizedFileURL
@@ -141,19 +150,23 @@ public enum FCPStructureRules {
     ) -> URL? {
         let linkURL = libraryURL.appendingPathComponent(cacheLinkName)
         guard let values = try? linkURL.resourceValues(forKeys: [.isSymbolicLinkKey]),
-              values.isSymbolicLink == true,
-              let destination = try? fileManager.destinationOfSymbolicLink(atPath: linkURL.path) else {
+            values.isSymbolicLink == true,
+            let destination = try? fileManager.destinationOfSymbolicLink(atPath: linkURL.path)
+        else {
             return nil
         }
+
         let resolved = URL(
             fileURLWithPath: destination,
             relativeTo: linkURL.deletingLastPathComponent()
         ).standardizedFileURL.resolvingSymlinksInPath()
+
         let library = libraryURL.standardizedFileURL.resolvingSymlinksInPath()
         guard resolved != library,
-              !resolved.path.hasPrefix(library.path + "/"),
-              let rootValues = try? resolved.resourceValues(forKeys: [.isDirectoryKey]),
-              rootValues.isDirectory == true else { return nil }
+            !resolved.path.hasPrefix(library.path + "/"),
+            let rootValues = try? resolved.resourceValues(forKeys: [.isDirectoryKey]),
+            rootValues.isDirectory == true
+        else { return nil }
         return resolved
     }
 

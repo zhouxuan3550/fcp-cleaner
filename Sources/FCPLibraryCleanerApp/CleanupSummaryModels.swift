@@ -1,8 +1,9 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 struct CleanupSummaryLibrary: Identifiable, Sendable {
     let id = UUID()
+
     let name: String
     let freedSize: Int64
     let itemCount: Int
@@ -12,6 +13,7 @@ struct CleanupSummaryLibrary: Identifiable, Sendable {
 
 struct CleanupSummary: Identifiable, Sendable {
     let id = UUID()
+
     let title: String
     let libraryCount: Int
     let totalFreedSize: Int64

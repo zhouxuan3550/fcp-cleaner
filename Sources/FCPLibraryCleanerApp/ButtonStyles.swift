@@ -2,6 +2,7 @@
 // [OUTPUT]: 队列、标题、主要操作及确认弹窗按钮样式。
 // [POS]: App 共用控件样式；动画尊重辅助功能设置。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import SwiftUI
 
 struct QueueActionButtonStyle: ButtonStyle {

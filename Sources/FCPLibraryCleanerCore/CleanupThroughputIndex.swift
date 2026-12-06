@@ -29,6 +29,7 @@ public struct CleanupThroughputIndex: Sendable, Codable, Equatable {
 
     public mutating func record(volumeID: String, bytes: Int64, seconds: Double) {
         guard seconds >= Self.minimumSampleSeconds, bytes > 0 else { return }
+
         var samples = buckets[volumeID] ?? []
         samples.append(CleanupThroughputSample(date: Date(), bytes: bytes, seconds: seconds))
         if samples.count > Self.maxSamplesPerVolume {
@@ -40,7 +41,9 @@ public struct CleanupThroughputIndex: Sendable, Codable, Equatable {
     /// Byte-weighted mean across the rolling window; nil when the volume has no usable history yet.
     public func averageBytesPerSecond(volumeID: String) -> Double? {
         guard let samples = buckets[volumeID], !samples.isEmpty else { return nil }
+
         let totalBytes = samples.reduce(Int64(0)) { $0 + $1.bytes }
+
         let totalSeconds = samples.reduce(0.0) { $0 + $1.seconds }
         guard totalSeconds > 0 else { return nil }
         return Double(totalBytes) / totalSeconds

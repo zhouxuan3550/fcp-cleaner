@@ -4,6 +4,7 @@ import OSLog
 
 public struct LibraryScanner: Sendable {
     private static let logger = Logger(subsystem: "com.fcplibrarycleaner", category: "LibraryScanner")
+
     /// Instruments 与 Console.app 都能直接看到每次扫描的区间与耗时。
     private static let signposter = OSSignposter(subsystem: "com.fcplibrarycleaner", category: "scan")
 
@@ -21,10 +22,14 @@ public struct LibraryScanner: Sendable {
     /// Read-only size measurement sharing the same per-volume traversal budget.
     public func allocatedSize(of directory: URL) async throws -> Int64 {
         let control = ScanControl()
+
         let worker = Task.detached(priority: .utility) {
             let profile = try VolumeScanProfile.resolve(directory)
-            return try await VolumeTraversalScheduler.shared.withPermit(volumeID: profile.id, limit: profile.traversalLimit, control: control) {
-                try Self.directorySize(of: directory, fileManager: .default, control: control, preCounted: [:], onProgress: { _ in }).allocated
+            return try await VolumeTraversalScheduler.shared.withPermit(
+                volumeID: profile.id, limit: profile.traversalLimit, control: control
+            ) {
+                try Self.directorySize(of: directory, fileManager: .default, control: control, preCounted: [:], onProgress: { _ in })
+                    .allocated
             }
         }
         return try await withTaskCancellationHandler {
@@ -47,7 +52,9 @@ public struct LibraryScanner: Sendable {
         let limit = maximumConcurrentFingerprints
         // detached 任务不继承调用方取消；显式接通到 ScanControl 与内部检查。
         let task = Task.detached(priority: .userInitiated) {
-            try await Self.performScan(libraryURL: standardizedURL, control: control, lowValueCacheEnabled: lowValueCacheEnabled, fingerprintLimit: limit, onProgress: onProgress, onPartialResults: onPartialResults)
+            try await Self.performScan(
+                libraryURL: standardizedURL, control: control, lowValueCacheEnabled: lowValueCacheEnabled, fingerprintLimit: limit,
+                onProgress: onProgress, onPartialResults: onPartialResults)
         }
         return try await withTaskCancellationHandler {
             try await task.value
@@ -86,6 +93,7 @@ public struct LibraryScanner: Sendable {
     /// 逐文件遍历集中到统一的并行阶段。
     private enum PendingFingerprint: Sendable {
         case cacheItem(rule: FCPStructureRules.CandidateRule, url: URL, storage: CacheStorage, ruleID: String?)
+
         case observed(rule: FCPStructureRules.ObservationRule, url: URL)
 
         var url: URL {
@@ -107,10 +115,12 @@ public struct LibraryScanner: Sendable {
         let startedAt = ContinuousClock.now
         let signpostState = signposter.beginInterval("ScanLibrary")
         defer { signposter.endInterval("ScanLibrary", signpostState) }
+
         let fileManager = FileManager.default
         try validateLibrary(libraryURL, fileManager: fileManager)
 
         let libraryDatabaseURL = libraryURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName)
+
         var coreDataSnapshots = [try coreDataSnapshot(for: libraryDatabaseURL, fileManager: fileManager)]
         var protectedItems = [ProtectedItem(url: libraryDatabaseURL, reason: .libraryDatabase)]
         var pending: [PendingFingerprint] = []
@@ -127,6 +137,7 @@ public struct LibraryScanner: Sendable {
         let children = try directChildren(of: libraryURL, fileManager: fileManager)
         for child in children {
             try throwIfCancelled(control)
+
             let values = try resourceValues(for: child)
 
             if values.isSymbolicLink == true {
@@ -146,12 +157,14 @@ public struct LibraryScanner: Sendable {
                 if let modified = try? child.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
                     eventModifiedDates[child.lastPathComponent] = modified
                 }
+
                 let eventDatabaseURL = child.appendingPathComponent(FCPStructureRules.eventDatabaseName)
                 coreDataSnapshots.append(try coreDataSnapshot(for: eventDatabaseURL, fileManager: fileManager))
-                protectedItems.append(ProtectedItem(
-                    url: eventDatabaseURL,
-                    reason: .eventDatabase
-                ))
+                protectedItems.append(
+                    ProtectedItem(
+                        url: eventDatabaseURL,
+                        reason: .eventDatabase
+                    ))
                 try collectEventEntries(
                     eventURL: child,
                     classifier: classifier,
@@ -173,12 +186,13 @@ public struct LibraryScanner: Sendable {
                 lowValueCacheEnabled: lowValueCacheEnabled
             ) {
                 try throwIfCancelled(control)
-                pending.append(.cacheItem(
-                    rule: rule,
-                    url: candidateURL,
-                    storage: .external,
-                    ruleID: FCPStructureRules.externalRulePrefix + rule.id
-                ))
+                pending.append(
+                    .cacheItem(
+                        rule: rule,
+                        url: candidateURL,
+                        storage: .external,
+                        ruleID: FCPStructureRules.externalRulePrefix + rule.id
+                    ))
             }
         }
 
@@ -187,16 +201,18 @@ public struct LibraryScanner: Sendable {
         // 有界而非无界，避免机械盘被并发寻道拖垮。
         var partialTotals: [CacheCategory: Int64] = [:]
         var completedDirectories = 0
-        let fingerprints = try await fingerprintAll(pending.map(\.url), control: control, limit: fingerprintLimit, includeEstimate: true) { index, fingerprint in
+        let fingerprints = try await fingerprintAll(pending.map(\.url), control: control, limit: fingerprintLimit, includeEstimate: true) {
+            index, fingerprint in
             completedDirectories += 1
             if case .cacheItem(let rule, _, _, _) = pending[index] {
                 partialTotals[rule.category, default: 0] += fingerprint.allocatedSize
             }
-            onPartialResults(ScanPartialResults(
-                completedDirectories: completedDirectories,
-                totalDirectories: pending.count,
-                allocatedByCategory: partialTotals
-            ))
+            onPartialResults(
+                ScanPartialResults(
+                    completedDirectories: completedDirectories,
+                    totalDirectories: pending.count,
+                    allocatedByCategory: partialTotals
+                ))
         }
 
         var cacheItems: [CacheItem] = []
@@ -207,16 +223,20 @@ public struct LibraryScanner: Sendable {
             let fingerprint = measurement.fingerprint
             switch entry {
             case .cacheItem(let rule, let url, let storage, let ruleID):
-                cacheItems.append(makeCacheItem(url: url, rule: rule, storage: storage, ruleID: ruleID, fingerprint: fingerprint, reclaimableEstimate: measurement.reclaimable))
+                cacheItems.append(
+                    makeCacheItem(
+                        url: url, rule: rule, storage: storage, ruleID: ruleID, fingerprint: fingerprint,
+                        reclaimableEstimate: measurement.reclaimable))
             case .observed(let rule, let url):
-                observedCacheItems.append(ObservedCacheItem(
-                    url: url,
-                    category: rule.category,
-                    allocatedSize: fingerprint.allocatedSize,
-                    logicalSize: fingerprint.logicalSize,
-                    confidence: .likely,
-                    ruleID: rule.id
-                ))
+                observedCacheItems.append(
+                    ObservedCacheItem(
+                        url: url,
+                        category: rule.category,
+                        allocatedSize: fingerprint.allocatedSize,
+                        logicalSize: fingerprint.logicalSize,
+                        confidence: .likely,
+                        ruleID: rule.id
+                    ))
                 observedFingerprints.append((url, fingerprint))
             }
         }
@@ -237,16 +257,21 @@ public struct LibraryScanner: Sendable {
         }
 
         let profile = try VolumeScanProfile.resolve(libraryURL)
+
         let precounted = preCounted
-        let totals = try await VolumeTraversalScheduler.shared.withPermit(volumeID: profile.id, limit: profile.traversalLimit, control: control) {
-            try directorySize(of: libraryURL, fileManager: .default, control: control,
-                              preCounted: precounted, onProgress: onProgress)
+        let totals = try await VolumeTraversalScheduler.shared.withPermit(
+            volumeID: profile.id, limit: profile.traversalLimit, control: control
+        ) {
+            try directorySize(
+                of: libraryURL, fileManager: .default, control: control,
+                preCounted: precounted, onProgress: onProgress)
         }
         for snapshot in coreDataSnapshots {
             guard try coreDataSnapshot(for: snapshot.url, fileManager: fileManager) == snapshot else {
                 throw CleanupError.fileChanged(snapshot.url)
             }
         }
+
         var generatedSnapshots: [DirectoryChangeSnapshot] = []
         for item in cacheItems {
             generatedSnapshots.append(DirectoryChangeSnapshot(url: item.url.standardizedFileURL, fingerprint: item.fingerprint))
@@ -254,16 +279,20 @@ public struct LibraryScanner: Sendable {
         for (url, fp) in observedFingerprints {
             generatedSnapshots.append(DirectoryChangeSnapshot(url: url.standardizedFileURL, fingerprint: fp))
         }
+
         var uniqueByPath: [String: DirectoryChangeSnapshot] = [:]
         for snap in generatedSnapshots {
             uniqueByPath[snap.url.path] = snap
         }
+
         let precomputedToken = LibraryChangeToken(
             coreDataSnapshots: coreDataSnapshots.sorted { $0.url.path < $1.url.path },
             generatedDirectories: uniqueByPath.values.sorted { $0.url.path < $1.url.path }
         )
+
         let elapsed = ContinuousClock.now - startedAt
-        let elapsedMs = Int(elapsed.components.seconds) * 1000
+        let elapsedMs =
+            Int(elapsed.components.seconds) * 1000
             + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
         logger.info("Scan finished: \(totals.files) files / \(totals.directories) dirs / \(totals.allocated) bytes in \(elapsedMs)ms")
         // 外链原片只读审计：复用已验证 Event 列表，仅 lstat 级探测，开销极低。
@@ -286,53 +315,65 @@ public struct LibraryScanner: Sendable {
         )
     }
 
-    private static func makeChangeToken(libraryURL: URL, control: ScanControl, lowValueCacheEnabled: Bool = false, fingerprintLimit: Int) async throws -> LibraryChangeToken {
+    private static func makeChangeToken(libraryURL: URL, control: ScanControl, lowValueCacheEnabled: Bool = false, fingerprintLimit: Int)
+        async throws -> LibraryChangeToken
+    {
         let fileManager = FileManager.default
         try throwIfCancelled(control)
         try validateLibrary(libraryURL, fileManager: fileManager)
+
         let classifier = CacheClassifier()
-        var databases = [try coreDataSnapshot(
-            for: libraryURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName),
-            fileManager: fileManager
-        )]
+
+        var databases = [
+            try coreDataSnapshot(
+                for: libraryURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName),
+                fileManager: fileManager
+            )
+        ]
         var generatedURLs = classifier.confirmedSharedCandidates(
             inLibrary: libraryURL,
             fileManager: fileManager
         ).map(\.1)
+
         var eventNames: [String] = []
 
         for child in try directChildren(of: libraryURL, fileManager: fileManager)
-            where isEventDirectory(child, fileManager: fileManager) {
+        where isEventDirectory(child, fileManager: fileManager) {
             try throwIfCancelled(control)
             eventNames.append(child.lastPathComponent)
-            databases.append(try coreDataSnapshot(
-                for: child.appendingPathComponent(FCPStructureRules.eventDatabaseName),
-                fileManager: fileManager
-            ))
-            generatedURLs.append(contentsOf: classifier.confirmedCandidates(
-                inEvent: child,
-                fileManager: fileManager,
-                lowValueCacheEnabled: lowValueCacheEnabled
-            ).map(\.1))
-            generatedURLs.append(contentsOf: classifier.observedProtectedDirectories(
-                inEvent: child,
-                fileManager: fileManager
-            ).map(\.1))
+            databases.append(
+                try coreDataSnapshot(
+                    for: child.appendingPathComponent(FCPStructureRules.eventDatabaseName),
+                    fileManager: fileManager
+                ))
+            generatedURLs.append(
+                contentsOf: classifier.confirmedCandidates(
+                    inEvent: child,
+                    fileManager: fileManager,
+                    lowValueCacheEnabled: lowValueCacheEnabled
+                ).map(\.1))
+            generatedURLs.append(
+                contentsOf: classifier.observedProtectedDirectories(
+                    inEvent: child,
+                    fileManager: fileManager
+                ).map(\.1))
         }
 
         if let cacheRoot = FCPStructureRules.externalCacheRoot(for: libraryURL, fileManager: fileManager) {
-            generatedURLs.append(contentsOf: classifier.confirmedExternalCandidates(
-                cacheRoot: cacheRoot,
-                eventNames: eventNames,
-                fileManager: fileManager,
-                lowValueCacheEnabled: lowValueCacheEnabled
-            ).map(\.1))
+            generatedURLs.append(
+                contentsOf: classifier.confirmedExternalCandidates(
+                    cacheRoot: cacheRoot,
+                    eventNames: eventNames,
+                    fileManager: fileManager,
+                    lowValueCacheEnabled: lowValueCacheEnabled
+                ).map(\.1))
         }
 
         let unique = Array(Set(generatedURLs.map(\.standardizedFileURL))).sorted { $0.path < $1.path }
         // 令牌构建与扫描共用同一并行指纹阶段；增量扫描每次都要走这趟，墙钟同等受益。
         let fingerprints = try await fingerprintAll(unique, control: control, limit: fingerprintLimit)
         try throwIfCancelled(control)
+
         let generated = zip(unique, fingerprints).map { url, measurement in
             DirectoryChangeSnapshot(url: url, fingerprint: measurement.fingerprint)
         }
@@ -352,6 +393,7 @@ public struct LibraryScanner: Sendable {
         onCompleted: ((Int, FileFingerprint) -> Void)? = nil
     ) async throws -> [FingerprintMeasurement] {
         guard !urls.isEmpty else { return [] }
+
         var results = [FingerprintMeasurement?](repeating: nil, count: urls.count)
         try await withThrowingTaskGroup(of: (index: Int, measurement: FingerprintMeasurement).self) { group in
             var next = 0
@@ -363,9 +405,13 @@ public struct LibraryScanner: Sendable {
                     inFlight += 1
                     group.addTask {
                         try throwIfCancelled(control)
+
                         let url = urls[index]
                         let profile = try VolumeScanProfile.resolve(url)
-                        let measurement = try await VolumeTraversalScheduler.shared.withPermit(volumeID: profile.id, limit: profile.traversalLimit, control: control) {
+
+                        let measurement = try await VolumeTraversalScheduler.shared.withPermit(
+                            volumeID: profile.id, limit: profile.traversalLimit, control: control
+                        ) {
                             try throwIfCancelled(control)
                             return try includeEstimate
                                 ? CleanupPlan.scanMeasurement(for: url)
@@ -393,7 +439,9 @@ public struct LibraryScanner: Sendable {
         pending: inout [PendingFingerprint],
         protectedItems: inout [ProtectedItem]
     ) throws {
-        for (rule, candidateURL) in classifier.confirmedCandidates(inEvent: eventURL, fileManager: fileManager, lowValueCacheEnabled: lowValueCacheEnabled) {
+        for (rule, candidateURL) in classifier.confirmedCandidates(
+            inEvent: eventURL, fileManager: fileManager, lowValueCacheEnabled: lowValueCacheEnabled)
+        {
             pending.append(.cacheItem(rule: rule, url: candidateURL, storage: .library, ruleID: nil))
         }
 
@@ -402,9 +450,11 @@ public struct LibraryScanner: Sendable {
         }
 
         let originalMedia = eventURL.appendingPathComponent(FCPStructureRules.originalMediaName, isDirectory: true)
+
         var recordedOriginalMedia = false
-        if fileManager.fileExists(atPath: originalMedia.path) ||
-            (try? fileManager.destinationOfSymbolicLink(atPath: originalMedia.path)) != nil {
+        if fileManager.fileExists(atPath: originalMedia.path)
+            || (try? fileManager.destinationOfSymbolicLink(atPath: originalMedia.path)) != nil
+        {
             protectedItems.append(ProtectedItem(url: originalMedia, reason: .originalMedia))
             recordedOriginalMedia = true
         }
@@ -412,7 +462,9 @@ public struct LibraryScanner: Sendable {
         // Show direct Event children that are not part of a confirmed rule, but never descend
         // into them or infer that a familiar-looking name is safe to remove.
         let candidateRoots = Set(FCPStructureRules.eventCandidateRules.compactMap(\.relativePath.first))
+
         let observedRoots = Set(FCPStructureRules.eventObservationRules.compactMap(\.relativePath.first))
+
         let children = try directChildren(of: eventURL, fileManager: fileManager)
         for child in children where child.lastPathComponent != FCPStructureRules.eventDatabaseName {
             if child.lastPathComponent == FCPStructureRules.originalMediaName {
@@ -452,9 +504,11 @@ public struct LibraryScanner: Sendable {
 
     private static func validateLibrary(_ url: URL, fileManager: FileManager) throws {
         guard url.pathExtension.lowercased() == "fcpbundle",
-              CacheClassifier.isRealDirectory(url, fileManager: fileManager) else {
+            CacheClassifier.isRealDirectory(url, fileManager: fileManager)
+        else {
             throw CleanupError.invalidLibrary(url)
         }
+
         let databaseURL = url.appendingPathComponent(FCPStructureRules.libraryDatabaseName)
         guard fileManager.fileExists(atPath: databaseURL.path) else {
             throw CleanupError.invalidLibrary(url)
@@ -541,7 +595,8 @@ public struct LibraryScanner: Sendable {
         do {
             return try bulkDirectorySize(of: rootURL, control: control, preCounted: preCounted, onProgress: onProgress)
         } catch BulkDirectoryWalker.Failure.unsupported {
-            return try foundationDirectorySize(of: rootURL, fileManager: fileManager, control: control, preCounted: preCounted, onProgress: onProgress)
+            return try foundationDirectorySize(
+                of: rootURL, fileManager: fileManager, control: control, preCounted: preCounted, onProgress: onProgress)
         } catch is BulkDirectoryWalker.Failure {
             throw CleanupError.permissionDenied(rootURL)
         }
@@ -557,14 +612,17 @@ public struct LibraryScanner: Sendable {
         for (path, totals) in preCounted {
             var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
             guard path.withCString({ realpath($0, &buffer) }) != nil,
-                  let canonical = String(bytes: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, encoding: .utf8) else {
+                let canonical = String(bytes: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, encoding: .utf8)
+            else {
                 throw BulkDirectoryWalker.Failure.unsupported
             }
             canonicalPreCounted[canonical] = totals
         }
+
         func path(of entry: BulkDirectoryWalker.Entry) -> String {
             entry.parentPath == "/" ? "/" + entry.name : entry.parentPath + "/" + entry.name
         }
+
         var allocated: Int64 = 0
         var logical: Int64 = 0
         var files = 0
@@ -613,15 +671,17 @@ public struct LibraryScanner: Sendable {
         var lastHeartbeat = ContinuousClock.now
         let keys = traversalKeys
         var enumerationFailure: Error?
-        guard let enumerator = fileManager.enumerator(
-            at: rootURL,
-            includingPropertiesForKeys: Array(keys),
-            options: [],
-            errorHandler: { _, error in
-                enumerationFailure = error
-                return false
-            }
-        ) else {
+        guard
+            let enumerator = fileManager.enumerator(
+                at: rootURL,
+                includingPropertiesForKeys: Array(keys),
+                options: [],
+                errorHandler: { _, error in
+                    enumerationFailure = error
+                    return false
+                }
+            )
+        else {
             throw CleanupError.permissionDenied(rootURL)
         }
 
@@ -662,7 +722,9 @@ public struct LibraryScanner: Sendable {
                     let now = ContinuousClock.now
                     if now - lastHeartbeat > .seconds(30) {
                         lastHeartbeat = now
-                        logger.info("Scan heartbeat \(files) files / \(directories) dirs / \(allocated) bytes in \(rootURL.path, privacy: .private(mask: .hash))")
+                        logger.info(
+                            "Scan heartbeat \(files) files / \(directories) dirs / \(allocated) bytes in \(rootURL.path, privacy: .private(mask: .hash))"
+                        )
                     }
                 }
             } catch {

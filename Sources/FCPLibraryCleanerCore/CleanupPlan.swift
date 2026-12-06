@@ -49,6 +49,7 @@ public struct CleanupPlan: Codable, Sendable {
 
     public func retryingItemsNotCompleted(in result: CleanupResult) -> CleanupPlan? {
         let completedURLs = Set(result.movedToTrash)
+
         let remainingEntries = entries.filter { !completedURLs.contains($0.item.url) }
         guard !remainingEntries.isEmpty else { return nil }
         return CleanupPlan(
@@ -175,8 +176,9 @@ public struct CleanupPlan: Codable, Sendable {
             contentsSignature &+= hasher.hash
         }
         return FingerprintMeasurement(
-            fingerprint: FileFingerprint(allocatedSize: allocatedSize, logicalSize: logicalSize,
-                                         entryCount: entryCount, contentsSignature: contentsSignature),
+            fingerprint: FileFingerprint(
+                allocatedSize: allocatedSize, logicalSize: logicalSize,
+                entryCount: entryCount, contentsSignature: contentsSignature),
             reclaimable: includeEstimate ? estimate.result : nil
         )
     }
@@ -184,15 +186,17 @@ public struct CleanupPlan: Codable, Sendable {
     static func foundationFingerprint(for url: URL) throws -> FileFingerprint {
         let fileManager = FileManager.default
         var enumerationError: Error?
-        guard let enumerator = fileManager.enumerator(
-            at: url,
-            includingPropertiesForKeys: Array(fingerprintKeys),
-            options: [],
-            errorHandler: { _, error in
-                enumerationError = error
-                return false
-            }
-        ) else {
+        guard
+            let enumerator = fileManager.enumerator(
+                at: url,
+                includingPropertiesForKeys: Array(fingerprintKeys),
+                options: [],
+                errorHandler: { _, error in
+                    enumerationError = error
+                    return false
+                }
+            )
+        else {
             throw CleanupError.permissionDenied(url)
         }
 
@@ -207,8 +211,11 @@ public struct CleanupPlan: Codable, Sendable {
                 continue
             }
             guard values.isDirectory != true else { continue }
+
             let logical = Int64(values.fileSize ?? 0)
+
             let allocated = Int64(values.fileAllocatedSize ?? values.fileSize ?? 0)
+
             let modified = values.contentModificationDate?.timeIntervalSinceReferenceDate ?? 0
             let fileID = values.fileIdentifier ?? 0
             allocatedSize += allocated
@@ -242,11 +249,13 @@ public struct CleanupPlan: Codable, Sendable {
         private(set) var hash: UInt64 = 1_469_598_103_934_665_603
 
         @inline(__always)
+
         mutating func combine(_ byte: UInt8) {
             hash = (hash ^ UInt64(byte)) &* 1_099_511_628_211
         }
 
         @inline(__always)
+
         mutating func combine<S: Sequence>(_ bytes: S) where S.Element == UInt8 {
             for byte in bytes {
                 combine(byte)
@@ -254,11 +263,13 @@ public struct CleanupPlan: Codable, Sendable {
         }
 
         @inline(__always)
+
         mutating func combine(_ value: Int64) {
             combine(UInt64(bitPattern: value))
         }
 
         @inline(__always)
+
         mutating func combine(_ value: UInt64) {
             var v = value.littleEndian
             withUnsafeBytes(of: &v) { bytes in
@@ -269,6 +280,7 @@ public struct CleanupPlan: Codable, Sendable {
         }
 
         @inline(__always)
+
         mutating func combine(_ value: Double) {
             combine(value.bitPattern)
         }
@@ -292,12 +304,16 @@ public struct CleanupResult: Sendable {
     public let trashedItems: [TrashedItem]
     public let freedAllocatedSize: Int64
     public let errors: [CleanupError]
+
     /// 清理前创建的 APFS 本地快照时间（仅内置卷、设置开启时存在）。
     public var snapshotDate: Date?
+
     /// 引擎执行耗时（不含预检与快照）；由协调器在计时后回填。
     public var elapsedSeconds: Double?
+
     /// 清理前创建的隔离舱批次（APFS clonefile 原位还原用）。
     public var vaultID: UUID?
+
     /// 用户取消：引擎在条目边界停止，返回已完成部分的结果（非错误）。
     public var wasCancelled = false
 

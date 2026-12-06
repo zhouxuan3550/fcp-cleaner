@@ -2,12 +2,13 @@
 // [OUTPUT]: 可观察的资源库状态中心（存储属性、偏好持久化与启动引导）。
 // [POS]: 模型见 LibraryStoreModels.swift；筛选/偏好/扫描/清理见同名扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import AppKit
+import FCPLibraryCleanerCore
 import Foundation
 import Observation
 import SwiftUI
 import UniformTypeIdentifiers
-import FCPLibraryCleanerCore
 
 @Observable @MainActor
 final class LibraryStore: NSObject {
@@ -68,6 +69,7 @@ final class LibraryStore: NSObject {
     var discoveryError: String?
     var cleanupNotice: CleanupNotice?
     var pendingCleanupNotices: [CleanupNotice] = []
+
     /// Workflow Extension「归档就绪」意图：等该库首次扫描完成后自动进入确认弹窗。
     var pendingArchiveIntent: URL?
     var singleCleanupCompleted = 0
@@ -120,9 +122,11 @@ final class LibraryStore: NSObject {
         }
     }
 
-    var scheduledCheckFrequency = ScheduledCheckFrequency(
-        rawValue: UserDefaults.standard.string(forKey: ScheduledCheckController.frequencyStorageKey) ?? ""
-    ) ?? .off {
+    var scheduledCheckFrequency =
+        ScheduledCheckFrequency(
+            rawValue: UserDefaults.standard.string(forKey: ScheduledCheckController.frequencyStorageKey) ?? ""
+        ) ?? .off
+    {
         didSet {
             UserDefaults.standard.set(scheduledCheckFrequency.rawValue, forKey: ScheduledCheckController.frequencyStorageKey)
             scheduledCheckController.restart()
@@ -130,25 +134,36 @@ final class LibraryStore: NSObject {
     }
 
     let cleanupHistory = CleanupHistoryStore()
+
     @ObservationIgnored let cleanupCoordinator = CleanupCoordinator()
+
     @ObservationIgnored let bookmarks = SecurityScopedBookmarkManager()
+
     @ObservationIgnored private lazy var scheduledCheckController = ScheduledCheckController(store: self)
+
     @ObservationIgnored let cleanupJournal = CleanupTransactionJournal()
+
     @ObservationIgnored var interruptedReconciliationID = UUID()
+
     @ObservationIgnored let scanCache = ScanResultCache()
+
     @ObservationIgnored var metadataQuery: NSMetadataQuery?
     @ObservationIgnored private var didBeginAutomaticDiscovery = false
     @ObservationIgnored var discoveryRunID = UUID()
+
     @ObservationIgnored var orphanDiscoveryTask: Task<Void, Never>?
     @ObservationIgnored var pendingMergeCount = 0
     @ObservationIgnored let scanQueue = LibraryScanQueue()
+
     @ObservationIgnored var noticeDismissalTask: Task<Void, Never>?
+
     /// 当前清理执行任务（单库/批量共用）；cancelCleanup() 通过它协作式取消。
     @ObservationIgnored var cleanupTask: Task<Void, Never>?
     @ObservationIgnored var lastLowSpaceNotification: [URL: Date] = [:]
     @ObservationIgnored var lastAutomaticLowSpaceScan: [URL: Date] = [:]
     @ObservationIgnored var spaceMonitorTask: Task<Void, Never>?
     @ObservationIgnored var isEvaluatingLowSpace = false
+
     /// 评估在途期间又有新请求（快速拖动预警阈值、扫描风暴）时置位；
     /// 本轮结束后按最新状态重跑一次，保证最后一次变更不被吞掉。
     @ObservationIgnored var needsLowSpaceReevaluation = false
@@ -171,14 +186,16 @@ final class LibraryStore: NSObject {
     /// （@testable 下可见），避免测试并发修改共享状态。
     override init() {
         super.init()
+
         let restored = bookmarks.restore()
         // 卷身份绑定：同一路径当前挂载的若是另一块盘（UUID 不同），拒绝复活旧条目，
         // 防止把上一块盘的扫描元数据安到异盘同名资源库上。
         libraries = restored.compactMap { entry -> LibraryRecord? in
             let record = LibraryRecord(url: entry.metadata.url, restored: entry, prefetched: entry.prefetched)
             if let saved = entry.metadata.volumeUUIDRaw,
-               let current = record.volumeID,
-               saved != current {
+                let current = record.volumeID,
+                saved != current
+            {
                 return nil
             }
             return record

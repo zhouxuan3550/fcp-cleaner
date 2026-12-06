@@ -2,6 +2,7 @@
 // [OUTPUT]: 纯解析结果（ScanArguments/CleanArguments）或用法错误。
 // [POS]: fcp-library-scanner 的可测解析层；不做任何文件系统访问。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 
 struct CLIUsageError: Error, Equatable {
@@ -31,6 +32,7 @@ enum CLIParsing {
 
     static func parseScan(_ arguments: [String]) throws -> ScanArguments {
         var result = ScanArguments()
+
         var index = 0
         while index < arguments.count {
             let arg = arguments[index]
@@ -75,6 +77,7 @@ enum CLIParsing {
 
     static func parseClean(_ arguments: [String]) throws -> CleanArguments {
         var result = CleanArguments()
+
         var index = 0
         while index < arguments.count {
             switch arguments[index] {

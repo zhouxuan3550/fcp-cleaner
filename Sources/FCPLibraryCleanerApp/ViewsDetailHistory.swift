@@ -2,10 +2,11 @@
 // [OUTPUT]: 详情面板的对应区块视图。
 // [POS]: 自 ViewsLibraryDetail.swift 按职责拆分；详见该目录 AGENTS.md。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import AppKit
 import Charts
-import SwiftUI
 import FCPLibraryCleanerCore
+import SwiftUI
 
 struct LibraryHistoryPanel: View {
     @Environment(\.openWindow) private var openWindow

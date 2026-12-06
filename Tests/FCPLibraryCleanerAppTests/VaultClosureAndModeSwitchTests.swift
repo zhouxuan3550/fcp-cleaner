@@ -1,6 +1,7 @@
+import FCPLibraryCleanerCore
 import Foundation
 import Testing
-import FCPLibraryCleanerCore
+
 @testable import FCPLibraryCleanerApp
 
 /// WP-1/WP-2：隔离舱关联解除的持久化红线 + 低价值缓存模式切换即时重扫。
@@ -11,6 +12,7 @@ struct VaultClosureAndModeSwitchTests {
 
     private func makeLibrary() throws -> URL {
         let library = base.appendingPathComponent("ModeLib.fcpbundle", isDirectory: true)
+
         let event = library.appendingPathComponent("Event One")
         try FileManager.default.createDirectory(at: event, withIntermediateDirectories: true)
         try Data("db".utf8).write(to: library.appendingPathComponent("CurrentVersion.flexolibrary"))
@@ -28,10 +30,13 @@ struct VaultClosureAndModeSwitchTests {
     }
 
     @Test("WP-2: 运行期切换低价值模式——清空批量勾选并对已扫描库重扫")
+
     func modeSwitchClearsBatchAndRescans() throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
+
         let store = LibraryStore()
+
         let original = store.lowValueCacheSplitEnabled
         let record = makeRecord(url: library)
         store.libraries = [record]
@@ -49,10 +54,13 @@ struct VaultClosureAndModeSwitchTests {
     }
 
     @Test("WP-2: 清理/预检进行中切换模式不触发重扫、不清空勾选")
+
     func modeSwitchDeferredWhileCleaning() throws {
         let library = try makeLibrary()
         defer { try? FileManager.default.removeItem(at: base) }
+
         let store = LibraryStore()
+
         let original = store.lowValueCacheSplitEnabled
         let record = makeRecord(url: library)
         store.libraries = [record]
@@ -69,11 +77,15 @@ struct VaultClosureAndModeSwitchTests {
     }
 
     @Test("WP-1: clearAllVaultAssociations 置 nil 后必须落盘（重启不复活）")
+
     func clearAllVaultAssociationsPersists() async throws {
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: base) }
+
         let storageURL = base.appendingPathComponent("History.json")
+
         let vaultID = UUID()
+
         let entries = [
             CleanupHistoryEntry(
                 id: UUID(), date: Date(), libraryName: "A",
@@ -98,8 +110,9 @@ struct VaultClosureAndModeSwitchTests {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
             if let data = try? Data(contentsOf: storageURL),
-               let decoded = try? JSONDecoder().decode([CleanupHistoryEntry].self, from: data),
-               decoded.count == 2, decoded.allSatisfy({ $0.vaultID == nil }) {
+                let decoded = try? JSONDecoder().decode([CleanupHistoryEntry].self, from: data),
+                decoded.count == 2, decoded.allSatisfy({ $0.vaultID == nil })
+            {
                 persisted = decoded
                 break
             }

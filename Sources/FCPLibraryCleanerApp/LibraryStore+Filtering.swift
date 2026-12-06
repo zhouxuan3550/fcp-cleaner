@@ -2,8 +2,9 @@
 // [OUTPUT]: 分层列表、计数、选择与批量勾选状态。
 // [POS]: 自 LibraryStore.swift 拆分的筛选计算扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
-import Foundation
+
 import FCPLibraryCleanerCore
+import Foundation
 
 enum LibraryFilter: String, CaseIterable, Identifiable {
     case waiting
@@ -16,8 +17,11 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .waiting: String(localized: "待清理")
+
         case .scanning: String(localized: "扫描中")
+
         case .skipped: String(localized: "已跳过")
+
         case .ignored: String(localized: "已忽略")
         }
     }
@@ -44,7 +48,9 @@ enum LibrarySort: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .sizeDescending: String(localized: "按大小")
+
         case .name: String(localized: "按名称")
+
         case .recentActivity: String(localized: "按最近使用")
         }
     }
@@ -53,7 +59,8 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 extension LibraryStore {
     var selectedLibrary: LibraryRecord? {
         if let selectedID,
-           let selected = filteredLibraries.first(where: { $0.id == selectedID }) {
+            let selected = filteredLibraries.first(where: { $0.id == selectedID })
+        {
             return selected
         }
         return filteredLibraries.first
@@ -100,6 +107,7 @@ extension LibraryStore {
         case .ignored:
             base = selectedVolumeURL == nil ? ignoredLibraries : ignoredLibraries.filter { $0.volumeURL == selectedVolumeURL }
         }
+
         var result = base.filter(matchesInactivity)
         if !searchText.isEmpty {
             result = result.filter { $0.displayName.localizedStandardContains(searchText) }
@@ -126,7 +134,7 @@ extension LibraryStore {
             .waiting: 0,
             .scanning: 0,
             .skipped: 0,
-            .ignored: 0
+            .ignored: 0,
         ]
         for record in libraries {
             guard matchesInactivity(record) else { continue }
@@ -178,14 +186,18 @@ extension LibraryStore {
 
     func moveSelection(by step: Int) {
         let grouped = Dictionary(grouping: filteredLibraries, by: \.volumeURL)
+
         let visible = grouped.sorted { lhs, rhs in
             let lhsTotal = lhs.value.reduce(0) { $0 + $1.cleanableDisplaySize }
+
             let rhsTotal = rhs.value.reduce(0) { $0 + $1.cleanableDisplaySize }
             if lhsTotal != rhsTotal { return lhsTotal > rhsTotal }
             return lhs.key.path < rhs.key.path
         }.flatMap(\.value)
         guard !visible.isEmpty else { return }
+
         let index = visible.firstIndex { $0.id == selectedID }
+
         let next = index.map { min(max($0 + step, 0), visible.count - 1) } ?? (step < 0 ? visible.count - 1 : 0)
         select(visible[next])
         lastKeyboardSelectionID = visible[next].id
@@ -204,8 +216,9 @@ extension LibraryStore {
 
     func toggleBatchSelection(_ record: LibraryRecord) {
         guard record.scanResult != nil,
-              record.cleanableDisplaySize >= Self.minimumCleanableSize,
-              !record.isScanning else { return }
+            record.cleanableDisplaySize >= Self.minimumCleanableSize,
+            !record.isScanning
+        else { return }
         if batchSelectedIDs.contains(record.id) {
             batchSelectedIDs.remove(record.id)
         } else {
@@ -227,12 +240,15 @@ extension LibraryStore {
     /// 截止值在渲染帧内不变，缓存后整轮只剩一次日历运算。
     private func inactivityCutoff() -> Date? {
         guard inactivityFilter != .all else { return nil }
+
         let now = Date()
         if let inactivityCutoffCache,
-           inactivityCutoffCache.filter == inactivityFilter,
-           now.timeIntervalSince(inactivityCutoffCache.cutoff) < 60 {
+            inactivityCutoffCache.filter == inactivityFilter,
+            now.timeIntervalSince(inactivityCutoffCache.cutoff) < 60
+        {
             return inactivityCutoffCache.cutoff
         }
+
         let cutoff = Calendar.current.date(byAdding: .day, value: -inactivityFilter.rawValue, to: now) ?? now
         inactivityCutoffCache = (inactivityFilter, cutoff)
         return cutoff

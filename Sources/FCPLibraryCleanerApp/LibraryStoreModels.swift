@@ -2,11 +2,12 @@
 // [OUTPUT]: 资源库记录（含预检错误类型）、通知与确认弹窗的状态模型。
 // [POS]: 自 LibraryStore.swift 拆分的纯状态模型；行为见同名扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import AppKit
+import FCPLibraryCleanerCore
 import Foundation
 import Observation
 import SwiftUI
-import FCPLibraryCleanerCore
 
 enum DiscoverySource: String, Codable, Sendable {
     case manualAdd
@@ -18,6 +19,7 @@ enum DiscoverySource: String, Codable, Sendable {
         switch self {
         case .manualAdd: nil
         case .workDirectory: String(localized: "工作目录")
+
         case .spotlightSearch: String(localized: "本机发现")
         }
     }
@@ -25,12 +27,14 @@ enum DiscoverySource: String, Codable, Sendable {
 
 enum PreflightFailure {
     case known(CleanupError)
+
     case unknown
 }
 
 @Observable @MainActor
 final class LibraryRecord: Identifiable {
     let id = UUID()
+
     let url: URL
     let volumeURL: URL
     let volumeName: String
@@ -45,6 +49,7 @@ final class LibraryRecord: Identifiable {
     var isQueued = false
     var usedCachedScan = false
     var scanProgress = ScanProgress(files: 0, directories: 0, allocatedBytes: 0)
+
     var scanPartialResults: ScanPartialResults?
     var scanError: String?
     var cleanupError: String?
@@ -68,10 +73,14 @@ final class LibraryRecord: Identifiable {
     @ObservationIgnored var scanControl: ScanControl?
     @ObservationIgnored var liveEvents: FSEventsLiveLease?
     @ObservationIgnored var eventWatchID = UUID()
+
     @ObservationIgnored var eventRefreshTask: Task<Void, Never>?
     @ObservationIgnored var eventRefreshPending = false
 
-    init(url: URL, restored: RestoredLibrary? = nil, discoveredVia source: DiscoverySource? = nil, prefetched: ValidatedLibraryCandidate? = nil) {
+    init(
+        url: URL, restored: RestoredLibrary? = nil, discoveredVia source: DiscoverySource? = nil,
+        prefetched: ValidatedLibraryCandidate? = nil
+    ) {
         self.url = url
         if let prefetched, let volumeURL = prefetched.volumeURL {
             // 发现流程已在后台取齐卷信息，主线程建档零文件系统调用。
@@ -102,7 +111,8 @@ final class LibraryRecord: Identifiable {
 
     func acceptPartialResults(_ partial: ScanPartialResults, control: ScanControl) {
         guard isScanning, scanControl === control, !control.isCancelled,
-              partial.completedDirectories > (scanPartialResults?.completedDirectories ?? 0) else { return }
+            partial.completedDirectories > (scanPartialResults?.completedDirectories ?? 0)
+        else { return }
         scanPartialResults = partial
     }
 
@@ -117,7 +127,9 @@ final class LibraryRecord: Identifiable {
     /// 与 Core 的 confirmedCleanableSize 同口径；展示与门槛一律用 cleanableDisplaySize。
     var spaceToFree: Int64 {
         if let cachedSpaceToFree { return cachedSpaceToFree }
-        let total = scanResult?.cacheItems
+
+        let total =
+            scanResult?.cacheItems
             .filter { $0.confidence == .confirmed }
             .reduce(0) { $0 + $1.allocatedSize } ?? 0
         cachedSpaceToFree = total
@@ -130,6 +142,7 @@ final class LibraryRecord: Identifiable {
     /// 侧栏行、筛选计数、排序、详情概览/清理栏与批量门槛共用此属性。
     var cleanableDisplaySize: Int64 {
         let base = scanResult != nil ? spaceToFree : (lastKnownCleanableSize ?? 0)
+
         let penalty = scanResult != nil ? pendingFreedSize : 0
         return max(0, base - penalty)
     }
@@ -146,6 +159,7 @@ struct ValidatedLibraryCandidate: Sendable {
 
 struct CleanupNotice: Identifiable {
     let id = UUID()
+
     let title: String
     let libraryCount: Int
     let freedSize: Int64
@@ -153,8 +167,10 @@ struct CleanupNotice: Identifiable {
     let categories: Set<CacheCategory>
     let errorCount: Int
     let errorMessage: String?
+
     /// 单库清理成功且产生隔离舱批次时填充：通知浮层提供「原位还原」快捷入口。
     var undoHistoryEntryID: UUID? = nil
+
     /// 非清理类反馈（如原位还原结果）的自定义副标题，避免拼出「移入废纸篓 0 KB」。
     var customSummary: String? = nil
 }
@@ -175,6 +191,7 @@ struct WorkDirectoryStatus: Sendable {
 
 struct DiskSpaceWarning: Identifiable {
     var id: URL { volumeURL }
+
     let volumeURL: URL
     let name: String
     let availableSize: Int64
@@ -183,6 +200,7 @@ struct DiskSpaceWarning: Identifiable {
 
 struct VolumeAccessReport: Identifiable {
     var id: URL { libraryURL }
+
     let libraryURL: URL
     let volumeName: String?
     let mounted: Bool
@@ -193,6 +211,7 @@ struct VolumeAccessReport: Identifiable {
 @MainActor
 final class CleanConfirmation: Identifiable {
     let id = UUID()
+
     let record: LibraryRecord
     let plan: CleanupPlan
     let isRetry: Bool
@@ -215,6 +234,7 @@ struct BatchCleanupEntry {
 @MainActor
 final class BatchCleanConfirmation: Identifiable {
     let id = UUID()
+
     let entries: [BatchCleanupEntry]
 
     init(entries: [BatchCleanupEntry]) {

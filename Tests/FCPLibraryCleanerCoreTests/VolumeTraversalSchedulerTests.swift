@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import FCPLibraryCleanerCore
 
 struct VolumeTraversalSchedulerTests {
@@ -12,12 +13,15 @@ struct VolumeTraversalSchedulerTests {
             peak[volume] = max(peak[volume, default: 0], active[volume, default: 0])
             totalPeak = max(totalPeak, active.values.reduce(0, +))
         }
+
         func end(_ volume: String) { active[volume, default: 0] -= 1 }
     }
 
     @Test("independent scans share a volume limit without blocking other volumes")
+
     func sharedLimit() async throws {
         let scheduler = VolumeTraversalScheduler()
+
         let counter = Counter()
         try await withThrowingTaskGroup(of: Void.self) { group in
             for index in 0..<8 {
@@ -32,6 +36,7 @@ struct VolumeTraversalSchedulerTests {
             }
             try await group.waitForAll()
         }
+
         let peak = await counter.peak
         let totalPeak = await counter.totalPeak
         #expect(peak["mechanical"] == 1)
@@ -40,10 +45,14 @@ struct VolumeTraversalSchedulerTests {
     }
 
     @Test("cancelled waiters do not consume or leak a permit")
+
     func cancelledWaiter() async throws {
         let scheduler = VolumeTraversalScheduler()
+
         let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+
         let (release, releaseContinuation) = AsyncStream<Void>.makeStream()
+
         let holder = Task {
             try await scheduler.withPermit(volumeID: "disk", limit: 1) {
                 startedContinuation.yield(())
@@ -51,10 +60,13 @@ struct VolumeTraversalSchedulerTests {
             }
         }
         for await _ in started { break }
+
         let waiter = Task {
             try await scheduler.withPermit(volumeID: "disk", limit: 1) { 1 }
         }
+
         let control = ScanControl()
+
         let controlledWaiter = Task {
             try await scheduler.withPermit(volumeID: "disk", limit: 1, control: control) { 3 }
         }

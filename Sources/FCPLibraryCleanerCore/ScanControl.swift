@@ -3,6 +3,7 @@ import Foundation
 /// A lock-backed token lets UI cancellation reach detached filesystem traversal safely.
 public final class ScanControl: @unchecked Sendable {
     private let lock = NSLock()
+
     private var cancelled = false
     private var cancellationHandlers: [UUID: @Sendable () -> Void] = [:]
 
@@ -10,7 +11,10 @@ public final class ScanControl: @unchecked Sendable {
 
     public func cancel() {
         lock.lock()
-        guard !cancelled else { lock.unlock(); return }
+        guard !cancelled else {
+            lock.unlock()
+            return
+        }
         cancelled = true
         let handlers = Array(cancellationHandlers.values)
         cancellationHandlers.removeAll()
@@ -26,7 +30,12 @@ public final class ScanControl: @unchecked Sendable {
 
     func registerCancellationHandler(_ handler: @escaping @Sendable () -> Void) -> UUID? {
         lock.lock()
-        guard !cancelled else { lock.unlock(); handler(); return nil }
+        guard !cancelled else {
+            lock.unlock()
+            handler()
+            return nil
+        }
+
         let id = UUID()
         cancellationHandlers[id] = handler
         lock.unlock()

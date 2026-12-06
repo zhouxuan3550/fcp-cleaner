@@ -25,6 +25,7 @@ struct ScanLibrary: AppIntent {
     )
 
     @Parameter(title: "资源库名称", description: "资源库显示名，留空扫描全部", default: "")
+
     var libraryName: String
 
     static var parameterSummary: some ParameterSummary {
@@ -35,6 +36,7 @@ struct ScanLibrary: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let store = LibraryStore.shared
         let query = libraryName.trimmingCharacters(in: .whitespacesAndNewlines)
+
         let targets: [LibraryRecord]
         if query.isEmpty {
             targets = store.libraries
@@ -52,7 +54,9 @@ struct ScanLibrary: AppIntent {
         while store.isScanPending, Date() < deadline {
             try await Task.sleep(for: .seconds(1))
         }
+
         let scanned = targets.count(where: { $0.scanResult != nil })
+
         let total = targets.reduce(Int64(0)) { $0 + store.effectiveCleanableSize(for: $1) }
         return .result(value: "已扫描 \(scanned)/\(targets.count) 个资源库，可安全清理 \(FormatHelpers.bytes(total))")
     }

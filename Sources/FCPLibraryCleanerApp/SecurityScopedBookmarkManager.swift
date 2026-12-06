@@ -1,5 +1,5 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 struct RecentLibraryMetadata: Codable, Sendable {
     let url: URL
@@ -8,14 +8,17 @@ struct RecentLibraryMetadata: Codable, Sendable {
     let cleanableSize: Int64?
     let lastActivity: Date?
     var discoverySourceRaw: String? = nil
+
     /// 存档时的卷 UUID：恢复时若当前同路径挂载的是另一块盘，则拒绝复活条目。
     var volumeUUIDRaw: String? = nil
+
     /// 「稍后提醒」到期时间；旧档案缺字段按 nil 解码，向后兼容。
     var ignoredUntil: Date? = nil
 }
 
 struct RestoredLibrary: Sendable {
     let metadata: RecentLibraryMetadata
+
     /// 后台解析书签时顺带取齐的卷信息与活动时间；主线程建档零文件系统调用。
     var prefetched: ValidatedLibraryCandidate? = nil
 }
@@ -24,6 +27,7 @@ struct RestoredLibrary: Sendable {
 final class SecurityScopedBookmarkManager {
     private static let storageKey = "recentLibraryBookmarks"
     private static let workDirectoryStorageKey = "workDirectoryBookmarks"
+
     /// 活跃安全作用域簿记：key = 条目标准化 URL，value = 实际调用
     /// startAccessing 的解析 URL（外置卷场景两者可能不同）。
     private var activeScopes: [URL: URL] = [:]
@@ -42,13 +46,16 @@ final class SecurityScopedBookmarkManager {
     /// 并行解析结果载体；concurrentPerform 闭包内经锁写入，规避数组并发变异。
     private final class LockedResults<T>: @unchecked Sendable {
         private let lock = NSLock()
+
         private var storage: [T?]
         init(count: Int) { storage = .init(repeating: nil, count: count) }
+
         func store(_ value: T?, at index: Int) {
             lock.lock()
             storage[index] = value
             lock.unlock()
         }
+
         var values: [T?] {
             lock.lock()
             defer { lock.unlock() }
@@ -65,8 +72,9 @@ final class SecurityScopedBookmarkManager {
 
     func restore() -> [RestoredLibrary] {
         guard let data = UserDefaults.standard.data(forKey: Self.storageKey),
-              let bookmarks = try? JSONDecoder().decode([StoredBookmark].self, from: data),
-              !bookmarks.isEmpty else {
+            let bookmarks = try? JSONDecoder().decode([StoredBookmark].self, from: data),
+            !bookmarks.isEmpty
+        else {
             return []
         }
 
@@ -90,18 +98,24 @@ final class SecurityScopedBookmarkManager {
     /// 纯解析，无共享状态：书签还原、卷信息查询、数据库时间戳都在调用线程完成。
     nonisolated private static func resolveBookmark(_ bookmark: StoredBookmark) -> ResolvedBookmark? {
         var stale = false
-        guard let url = try? URL(
-            resolvingBookmarkData: bookmark.data,
-            options: [.withSecurityScope],
-            relativeTo: nil,
-            bookmarkDataIsStale: &stale
-        ), !stale else { return nil }
+        guard
+            let url = try? URL(
+                resolvingBookmarkData: bookmark.data,
+                options: [.withSecurityScope],
+                relativeTo: nil,
+                bookmarkDataIsStale: &stale
+            ), !stale
+        else { return nil }
+
         let standardizedURL = url.standardizedFileURL
         let values = try? url.resourceValues(forKeys: [.volumeURLKey, .volumeNameKey, .volumeUUIDStringKey])
+
         let volumeURL = values?.allValues[.volumeURLKey] as? URL ?? URL(fileURLWithPath: "/")
-        let lastActivity = (try? FileManager.default.attributesOfItem(
-            atPath: standardizedURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName).path
-        )[.modificationDate]) as? Date
+
+        let lastActivity =
+            (try? FileManager.default.attributesOfItem(
+                atPath: standardizedURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName).path
+            )[.modificationDate]) as? Date
         return ResolvedBookmark(
             metadata: RecentLibraryMetadata(
                 url: standardizedURL,
@@ -135,24 +149,28 @@ final class SecurityScopedBookmarkManager {
             } else {
                 let accessURL = replacementURLs[url]?.standardizedFileURL ?? url
                 beginAccess(securityURL: accessURL, key: url)
-                guard let created = try? accessURL.bookmarkData(
-                    options: [.withSecurityScope],
-                    includingResourceValuesForKeys: nil,
-                    relativeTo: nil
-                ) else { return nil }
+                guard
+                    let created = try? accessURL.bookmarkData(
+                        options: [.withSecurityScope],
+                        includingResourceValuesForKeys: nil,
+                        relativeTo: nil
+                    )
+                else { return nil }
                 data = created
             }
             retainedBookmarkData[url] = data
-            return StoredBookmark(data: data, metadata: RecentLibraryMetadata(
-                url: url,
-                lastScanned: entry.lastScanned,
-                totalAllocatedSize: entry.totalAllocatedSize,
-                cleanableSize: entry.cleanableSize,
-                lastActivity: entry.lastActivity,
-                discoverySourceRaw: entry.discoverySourceRaw,
-                volumeUUIDRaw: entry.volumeUUIDRaw,
-                ignoredUntil: entry.ignoredUntil
-            ))
+            return StoredBookmark(
+                data: data,
+                metadata: RecentLibraryMetadata(
+                    url: url,
+                    lastScanned: entry.lastScanned,
+                    totalAllocatedSize: entry.totalAllocatedSize,
+                    cleanableSize: entry.cleanableSize,
+                    lastActivity: entry.lastActivity,
+                    discoverySourceRaw: entry.discoverySourceRaw,
+                    volumeUUIDRaw: entry.volumeUUIDRaw,
+                    ignoredUntil: entry.ignoredUntil
+                ))
         }
         libraryBookmarkData = retainedBookmarkData
         UserDefaults.standard.set(try? JSONEncoder().encode(bookmarks), forKey: Self.storageKey)
@@ -160,22 +178,26 @@ final class SecurityScopedBookmarkManager {
 
     func restoreWorkDirectories() -> [URL] {
         guard let data = UserDefaults.standard.data(forKey: Self.workDirectoryStorageKey),
-              let bookmarks = try? JSONDecoder().decode([StoredURLBookmark].self, from: data),
-              !bookmarks.isEmpty else {
+            let bookmarks = try? JSONDecoder().decode([StoredURLBookmark].self, from: data),
+            !bookmarks.isEmpty
+        else {
             return []
         }
         // 与库书签同理：解析并行化，主线程只做安全域副作用与归档。
         let results = LockedResults<(url: URL, data: Data)>(count: bookmarks.count)
         DispatchQueue.concurrentPerform(iterations: bookmarks.count) { index in
             var stale = false
-            guard let url = try? URL(
-                resolvingBookmarkData: bookmarks[index].data,
-                options: [.withSecurityScope],
-                relativeTo: nil,
-                bookmarkDataIsStale: &stale
-            ), !stale else { return }
+            guard
+                let url = try? URL(
+                    resolvingBookmarkData: bookmarks[index].data,
+                    options: [.withSecurityScope],
+                    relativeTo: nil,
+                    bookmarkDataIsStale: &stale
+                ), !stale
+            else { return }
             results.store((url, bookmarks[index].data), at: index)
         }
+
         var urls: [URL] = []
         for resolved in results.values.compactMap({ $0 }) {
             let standardizedURL = resolved.url.standardizedFileURL
@@ -195,11 +217,13 @@ final class SecurityScopedBookmarkManager {
                 data = cached
             } else {
                 beginAccess(securityURL: standardizedURL, key: standardizedURL)
-                guard let created = try? standardizedURL.bookmarkData(
-                    options: [.withSecurityScope],
-                    includingResourceValuesForKeys: nil,
-                    relativeTo: nil
-                ) else { return nil }
+                guard
+                    let created = try? standardizedURL.bookmarkData(
+                        options: [.withSecurityScope],
+                        includingResourceValuesForKeys: nil,
+                        relativeTo: nil
+                    )
+                else { return nil }
                 data = created
             }
             retained[standardizedURL] = data
@@ -214,7 +238,8 @@ final class SecurityScopedBookmarkManager {
     /// 条目存在，因此去重开启、条目移除/替换时经 endAccess 成对关闭。
     private func beginAccess(securityURL: URL, key url: URL) {
         guard activeScopes[url] == nil,
-              securityURL.startAccessingSecurityScopedResource() else { return }
+            securityURL.startAccessingSecurityScopedResource()
+        else { return }
         activeScopes[url] = securityURL
     }
 

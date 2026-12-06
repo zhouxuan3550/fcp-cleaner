@@ -47,19 +47,25 @@ public struct LibraryInspector: Sendable {
         let fileManager = FileManager.default
         let libraryURL = scanResult.libraryURL
         let candidateURLs = Set(scanResult.cacheItems.map(\.url))
+
         let protectedReasons = Dictionary(uniqueKeysWithValues: scanResult.protectedItems.map { ($0.url, $0.reason) })
+
         let observedURLs = Set(scanResult.observedCacheItems.map(\.url))
+
         let originalMediaURLs = Set(scanResult.protectedItems.filter { $0.reason == .originalMedia }.map(\.url))
+
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
         var entries: [InspectionEntry] = []
         var truncated = false
 
-        guard let enumerator = fileManager.enumerator(
-            at: libraryURL,
-            includingPropertiesForKeys: Array(keys),
-            options: [],
-            errorHandler: { _, _ in false }
-        ) else {
+        guard
+            let enumerator = fileManager.enumerator(
+                at: libraryURL,
+                includingPropertiesForKeys: Array(keys),
+                options: [],
+                errorHandler: { _, _ in false }
+            )
+        else {
             throw CleanupError.permissionDenied(libraryURL)
         }
 

@@ -32,6 +32,7 @@ final class LibraryScanQueue {
 
     func takeNext(preferredID: LibraryRecord.ID?) -> ScanRequest? {
         guard active.count < limit, !pending.isEmpty else { return nil }
+
         let index = pending.firstIndex { $0.record.id == preferredID } ?? pending.startIndex
         let request = pending.remove(at: index)
         active[request.record.id] = request.record

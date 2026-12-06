@@ -2,6 +2,7 @@
 // [OUTPUT]: 隔离舱批次记录（VaultRecord）、原位还原结果与过期清退。
 // [POS]: Core 安全层——废纸篓之外的 CoW 附加保险；失败绝不阻塞清理。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Darwin
 import Foundation
 
@@ -23,10 +24,13 @@ public struct VaultRecord: Codable, Sendable, Equatable {
 public struct VaultEntry: Codable, Sendable, Equatable {
     /// 候选目录的原路径（清理后该路径下内容已移入废纸篓）。
     public let originalURL: URL
+
     /// 隔离舱内的 clonefile 克隆。
     public let vaultURL: URL
+
     /// 原路径指纹（信息记录用；跨路径哈希含父路径，不用于克隆核验）。
     public let fingerprint: FileFingerprint
+
     /// 克隆创建时在舱内路径上取的指纹——还原完整性核验的唯一依据
     /// （contentsSignature 含父路径，跨路径比较必然不等）。
     public let vaultFingerprint: FileFingerprint
@@ -52,8 +56,10 @@ public struct VaultSummary: Sendable, Equatable {
 
 public struct VaultRestoreResult: Sendable, Equatable {
     public let restored: [URL]
+
     /// 原路径已被占用（如用户已重新渲染），克隆保留在舱内等待处理。
     public let conflicts: [URL]
+
     /// 克隆内容与记录指纹不一致，拒绝原位还原。
     public let integrityFailures: [URL]
 
@@ -76,7 +82,8 @@ public enum VaultManager {
     /// 库所在卷对应的隔离舱根；无法判定卷时返回 nil（跳过舱保护）。
     public static func vaultRoot(for libraryURL: URL, homeDirectory: String = NSHomeDirectory()) -> URL? {
         guard let values = try? libraryURL.resourceValues(forKeys: [.volumeURLKey]),
-              let volumeURL = values.allValues[.volumeURLKey] as? URL else { return nil }
+            let volumeURL = values.allValues[.volumeURLKey] as? URL
+        else { return nil }
         if volumeURL.path == "/" {
             return URL(fileURLWithPath: homeDirectory, isDirectory: true)
                 .appendingPathComponent(vaultDirectoryName, isDirectory: true)
@@ -89,6 +96,7 @@ public enum VaultManager {
     static func isSameVolume(_ candidateURL: URL, volumeMountPath: String) -> Bool {
         var candidateStat = stat()
         guard lstat(candidateURL.path, &candidateStat) == 0 else { return false }
+
         var mountStat = stat()
         guard lstat(volumeMountPath, &mountStat) == 0 else { return false }
         return candidateStat.st_dev == mountStat.st_dev
@@ -114,21 +122,28 @@ public enum VaultManager {
         fileManager: FileManager
     ) -> VaultRecord? {
         let batchID = UUID()
+
         let stamp = vaultStampFormatter.string(from: Date())
+
         let libraryToken = plan.libraryURL.deletingPathExtension().lastPathComponent
             .replacingOccurrences(of: "/", with: "_")
-        let stampDirectory = vaultRoot
+        let stampDirectory =
+            vaultRoot
             .appendingPathComponent("\(stamp)_\(libraryToken)", isDirectory: true)
-        let batchDirectory = stampDirectory
+        let batchDirectory =
+            stampDirectory
             .appendingPathComponent(batchID.uuidString, isDirectory: true)
 
         guard let volumeMount = volumeMountPath(of: plan.libraryURL) else { return nil }
+
         var entries: [VaultEntry] = []
         let entriesDirectory = batchDirectory.appendingPathComponent("entries", isDirectory: true)
         try? fileManager.createDirectory(at: entriesDirectory, withIntermediateDirectories: true)
         for (index, entry) in plan.entries.enumerated() {
             guard isSameVolume(entry.item.url, volumeMountPath: volumeMount) else { continue }
-            let destination = entriesDirectory
+
+            let destination =
+                entriesDirectory
                 .appendingPathComponent("\(index)_\(entry.item.url.lastPathComponent)", isDirectory: true)
             guard clonefile(entry.item.url.path, destination.path, 0) == 0 else { continue }
             // 指纹是全子树遍历（可能数万次 stat），绝不放调用线程（P0-1 缺陷 2）。
@@ -137,12 +152,13 @@ public enum VaultManager {
                 try? fileManager.removeItem(at: destination)
                 continue
             }
-            entries.append(VaultEntry(
-                originalURL: entry.item.url,
-                vaultURL: destination,
-                fingerprint: entry.item.fingerprint,
-                vaultFingerprint: vaultFingerprint
-            ))
+            entries.append(
+                VaultEntry(
+                    originalURL: entry.item.url,
+                    vaultURL: destination,
+                    fingerprint: entry.item.fingerprint,
+                    vaultFingerprint: vaultFingerprint
+                ))
         }
         guard !entries.isEmpty else {
             // 无一条入舱：清掉已创建的空批次；外层目录仅在为空时清理，避免误删同秒兄弟批次。
@@ -152,7 +168,9 @@ public enum VaultManager {
         }
 
         // createdAt 取整到秒：manifest 以 iso8601 编码往返，保证 Equatable 等值。
-        let record = VaultRecord(id: batchID, createdAt: Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded()), libraryURL: plan.libraryURL, entries: entries)
+        let record = VaultRecord(
+            id: batchID, createdAt: Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded()), libraryURL: plan.libraryURL,
+            entries: entries)
         do {
             let manifest = JSONEncoder()
             manifest.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -184,20 +202,25 @@ public enum VaultManager {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         var records: [VaultRecord] = []
-        let stampDirs = (try? fileManager.contentsOfDirectory(
-            at: vaultRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        let stampDirs =
+            (try? fileManager.contentsOfDirectory(
+                at: vaultRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
         for stampDir in stampDirs where (try? stampDir.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
             let manifest = stampDir.appendingPathComponent("manifest.json")
             if let data = try? Data(contentsOf: manifest),
-               let record = try? decoder.decode(VaultRecord.self, from: data) {
+                let record = try? decoder.decode(VaultRecord.self, from: data)
+            {
                 records.append(record)
                 continue
             }
-            let uuidDirs = (try? fileManager.contentsOfDirectory(
-                at: stampDir, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+
+            let uuidDirs =
+                (try? fileManager.contentsOfDirectory(
+                    at: stampDir, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
             for uuidDir in uuidDirs where (try? uuidDir.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                 if let data = try? Data(contentsOf: uuidDir.appendingPathComponent("manifest.json")),
-                   let record = try? decoder.decode(VaultRecord.self, from: data) {
+                    let record = try? decoder.decode(VaultRecord.self, from: data)
+                {
                     records.append(record)
                 }
             }
@@ -208,21 +231,30 @@ public enum VaultManager {
     /// 删除指定批次目录（原位还原全部成功或永久删除后调用）；不存在则无害。
     public static func removeBatch(id: UUID, in vaultRoot: URL?, fileManager: FileManager = .default) {
         guard let vaultRoot else { return }
+
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let stampDirs = (try? fileManager.contentsOfDirectory(
-            at: vaultRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        let stampDirs =
+            (try? fileManager.contentsOfDirectory(
+                at: vaultRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
         for stampDir in stampDirs where (try? stampDir.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
             if let data = try? Data(contentsOf: stampDir.appendingPathComponent("manifest.json")),
-               let record = try? decoder.decode(VaultRecord.self, from: data) {
-                if record.id == id { try? fileManager.removeItem(at: stampDir); return }
+                let record = try? decoder.decode(VaultRecord.self, from: data)
+            {
+                if record.id == id {
+                    try? fileManager.removeItem(at: stampDir)
+                    return
+                }
                 continue
             }
-            let uuidDirs = (try? fileManager.contentsOfDirectory(
-                at: stampDir, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+
+            let uuidDirs =
+                (try? fileManager.contentsOfDirectory(
+                    at: stampDir, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
             for uuidDir in uuidDirs where (try? uuidDir.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                 if let data = try? Data(contentsOf: uuidDir.appendingPathComponent("manifest.json")),
-                   let record = try? decoder.decode(VaultRecord.self, from: data), record.id == id {
+                    let record = try? decoder.decode(VaultRecord.self, from: data), record.id == id
+                {
                     try? fileManager.removeItem(at: uuidDir)
                     removeDirectoryIfEmpty(stampDir, fileManager: fileManager)
                     return
@@ -272,6 +304,7 @@ public enum VaultManager {
         fileManager: FileManager = .default
     ) -> Int64 {
         guard let vaultRoot, interval > 0 else { return 0 }
+
         var freed: Int64 = 0
         for record in allRecords(in: vaultRoot, fileManager: fileManager) {
             guard now.timeIntervalSince(record.createdAt) >= interval else { continue }
@@ -283,8 +316,9 @@ public enum VaultManager {
             }
         }
         // 清理清退后残留的空外层 {stamp}_{library} 目录。
-        let remaining = (try? fileManager.contentsOfDirectory(
-            at: vaultRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        let remaining =
+            (try? fileManager.contentsOfDirectory(
+                at: vaultRoot, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
         for dir in remaining where (try? dir.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
             removeDirectoryIfEmpty(dir, fileManager: fileManager)
         }
@@ -294,9 +328,12 @@ public enum VaultManager {
     /// 全部现役舱根（家目录 + 各库所在卷），按 standardizedFileURL 去重。
     /// 含 resourceValues 磁盘探测，调用方必须在后台执行。
     public static func allVaultRoots(for libraryURLs: [URL], homeDirectory: String = NSHomeDirectory()) -> [URL] {
-        let roots = [homeVaultRoot(homeDirectory: homeDirectory)] + libraryURLs.compactMap {
-            vaultRoot(for: $0, homeDirectory: homeDirectory)
-        }
+        let roots =
+            [homeVaultRoot(homeDirectory: homeDirectory)]
+            + libraryURLs.compactMap {
+                vaultRoot(for: $0, homeDirectory: homeDirectory)
+            }
+
         var seen = Set<URL>()
         return roots.filter { seen.insert($0.standardizedFileURL).inserted }
     }
@@ -330,8 +367,10 @@ public enum VaultManager {
                     freed += record.entries.reduce(0) { $0 + $1.fingerprint.allocatedSize }
                     removeBatch(id: record.id, in: root, fileManager: fileManager)
                 }
-                let remaining = (try? fileManager.contentsOfDirectory(
-                    at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+
+                let remaining =
+                    (try? fileManager.contentsOfDirectory(
+                        at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
                 for dir in remaining where (try? dir.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                     removeDirectoryIfEmpty(dir, fileManager: fileManager)
                 }
@@ -342,7 +381,8 @@ public enum VaultManager {
 
     static func volumeMountPath(of url: URL) -> String? {
         guard let values = try? url.resourceValues(forKeys: [.volumeURLKey]),
-              let volumeURL = values.allValues[.volumeURLKey] as? URL else { return nil }
+            let volumeURL = values.allValues[.volumeURLKey] as? URL
+        else { return nil }
         return volumeURL.path
     }
 

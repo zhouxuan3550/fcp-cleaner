@@ -1,5 +1,5 @@
-import Foundation
 import FCPLibraryCleanerCore
+import Foundation
 
 /// 一次已确认待执行的清理事务（单库一个计划，批量为多个）。
 /// 在用户确认后、执行前落盘；执行结果写入历史后即清除。
@@ -15,15 +15,17 @@ final class CleanupTransactionJournal {
 
     /// `directory` 供测试注入临时目录；生产环境用 Application Support。
     init(directory: URL? = nil) {
-        let base = directory
+        let base =
+            directory
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("com.fcpcleaner.app", isDirectory: true)
+            .appendingPathComponent("com.fcpcleaner.app", isDirectory: true)
         storageURL = base.appendingPathComponent("CleanupTransaction.json")
     }
 
     func load() -> CleanupTransaction? {
         guard let data = try? Data(contentsOf: storageURL),
-              let transaction = try? JSONDecoder().decode(CleanupTransaction.self, from: data) else {
+            let transaction = try? JSONDecoder().decode(CleanupTransaction.self, from: data)
+        else {
             return nil
         }
         return transaction
@@ -45,21 +47,28 @@ final class CleanupTransactionJournal {
     /// 这样逐库恢复时不会覆盖其它资源库尚未处理的事务。
     func begin(plans: [CleanupPlan], startedAt: Date = Date()) {
         guard !plans.isEmpty else { return }
+
         let replacingURLs = Set(plans.map { $0.libraryURL.standardizedFileURL })
+
         let existing = load()
-        let retained = existing?.plans.filter {
-            !replacingURLs.contains($0.libraryURL.standardizedFileURL)
-        } ?? []
-        save(CleanupTransaction(
-            startedAt: existing?.startedAt ?? startedAt,
-            plans: retained + plans
-        ))
+
+        let retained =
+            existing?.plans.filter {
+                !replacingURLs.contains($0.libraryURL.standardizedFileURL)
+            } ?? []
+        save(
+            CleanupTransaction(
+                startedAt: existing?.startedAt ?? startedAt,
+                plans: retained + plans
+            ))
     }
 
     /// 只移除已经有明确结局的资源库，保留同一批中其它中断计划。
     func finish(libraryURLs: Set<URL>) {
         guard let transaction = load() else { return }
+
         let standardizedURLs = Set(libraryURLs.map(\.standardizedFileURL))
+
         let remaining = transaction.plans.filter {
             !standardizedURLs.contains($0.libraryURL.standardizedFileURL)
         }
@@ -78,11 +87,13 @@ final class CleanupTransactionJournal {
 /// 历史页展示用的中断事务摘要，携带重建出的待清计划。
 struct InterruptedCleanupSummary: Identifiable {
     let id = UUID()
+
     let startedAt: Date
     let libraryName: String
     let libraryURL: URL
     let plan: CleanupPlan
 
     var pendingCount: Int { plan.entries.count }
+
     var pendingSize: Int64 { plan.spaceToFree }
 }

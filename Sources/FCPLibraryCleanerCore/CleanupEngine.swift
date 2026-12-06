@@ -2,6 +2,7 @@
 // [OUTPUT]: 逐项复核后移入废纸篓的 CleanupResult 与只读进度回调；取消在条目边界停止并返回部分结果。
 // [POS]: Core 清理执行器；进度只作展示，不改变安全校验顺序。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 import OSLog
 
@@ -21,8 +22,10 @@ struct CleanupValidationThrottle {
 
 public struct CleanupEngine: Sendable {
     private static let logger = Logger(subsystem: "com.fcplibrarycleaner", category: "CleanupEngine")
+
     /// Instruments 与诊断包里的 os-log.txt 都能看到每次清理的区间与耗时。
     private static let signposter = OSSignposter(subsystem: "com.fcplibrarycleaner", category: "cleanup")
+
     private let isLibraryInUse: @Sendable (URL) -> Bool
 
     public init() {
@@ -41,8 +44,9 @@ public struct CleanupEngine: Sendable {
     public func preflight(plan: CleanupPlan, verifyContents: Bool = true) async throws {
         // detached 任务不继承调用方取消；必须显式接通，否则取消永远到不了
         // 内部的 Task.checkCancellation()。
+        // validatePreflight 返回库所在卷 URL，预检调用方不需要它，显式丢弃。
         let task = Task.detached(priority: .userInitiated) {
-            try Self.validatePreflight(
+            _ = try Self.validatePreflight(
                 plan: plan,
                 isLibraryInUse: isLibraryInUse,
                 verifyContents: verifyContents
@@ -80,12 +84,14 @@ public struct CleanupEngine: Sendable {
         let libraryVolume = try validateLibraryStorage(for: plan)
         guard !isLibraryInUse(plan.libraryURL) else { throw CleanupError.libraryInUse }
         try validateCoreData(plan.coreDataSnapshots)
+
         let fileManager = FileManager.default
         var movedToTrash: [URL] = []
         var trashedItems: [TrashedItem] = []
         var freedAllocatedSize: Int64 = 0
         var errors: [CleanupError] = []
         var validationThrottle = CleanupValidationThrottle()
+
         var wasCancelled = false
 
         for (index, entry) in plan.entries.enumerated() {
@@ -110,11 +116,13 @@ public struct CleanupEngine: Sendable {
                 // A missing or mismatched snapshot disables later permanent
                 // deletion; it must not prevent the reversible move to Trash.
                 let beforeTrash = try? TrashItemSnapshot.capture(at: entry.item.url)
+
                 var resultingURL: NSURL?
                 try fileManager.trashItem(at: entry.item.url, resultingItemURL: &resultingURL)
                 movedToTrash.append(entry.item.url)
                 if let trashURL = resultingURL as URL? {
                     let afterTrash = try? TrashItemSnapshot.capture(at: trashURL)
+
                     let verified = beforeTrash != nil && beforeTrash == afterTrash ? afterTrash : nil
                     trashedItems.append(TrashedItem(originalURL: entry.item.url, trashURL: trashURL, snapshot: verified))
                 }
@@ -128,9 +136,13 @@ public struct CleanupEngine: Sendable {
         }
 
         let elapsed = ContinuousClock.now - startedAt
-        let elapsedMs = Int(elapsed.components.seconds) * 1000
+        let elapsedMs =
+            Int(elapsed.components.seconds) * 1000
             + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
-        logger.info("Cleanup finished: \(movedToTrash.count)/\(plan.entries.count) entries moved / \(freedAllocatedSize) bytes moved to Trash / \(errors.count) errors / cancelled=\(wasCancelled) in \(elapsedMs)ms")
+        logger.info(
+            "Cleanup finished: \(movedToTrash.count)/\(plan.entries.count) entries moved / \(freedAllocatedSize) bytes moved to Trash / \(errors.count) errors / cancelled=\(wasCancelled) in \(elapsedMs)ms"
+        )
+
         var result = CleanupResult(
             movedToTrash: movedToTrash,
             trashedItems: trashedItems,
@@ -167,16 +179,19 @@ public struct CleanupEngine: Sendable {
         guard CacheClassifier.isRealDirectory(plan.libraryURL, fileManager: fileManager) else {
             throw CleanupError.volumeOffline(plan.libraryURL)
         }
+
         let values: URLResourceValues
         do {
             values = try plan.libraryURL.resourceValues(forKeys: [.volumeIsReadOnlyKey, .volumeURLKey])
         } catch {
             throw CleanupError.volumeOffline(plan.libraryURL)
         }
+
         let volumeURL = values.allValues[.volumeURLKey] as? URL ?? plan.libraryURL
         guard values.volumeIsReadOnly != true else { throw CleanupError.readOnlyVolume(volumeURL) }
         guard plan.libraryURL.pathExtension.lowercased() == "fcpbundle",
-              fileManager.fileExists(atPath: plan.libraryURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName).path) else {
+            fileManager.fileExists(atPath: plan.libraryURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName).path)
+        else {
             throw CleanupError.invalidLibrary(plan.libraryURL)
         }
         return volumeURL
@@ -191,15 +206,18 @@ public struct CleanupEngine: Sendable {
             if entry.item.storage == .external { throw CleanupError.volumeOffline(entry.item.url) }
             throw CleanupError.fileChanged(entry.item.url)
         }
+
         let values: URLResourceValues
         do {
             values = try entry.item.url.resourceValues(forKeys: [.volumeIsReadOnlyKey, .volumeURLKey])
         } catch {
             throw CleanupError.volumeOffline(entry.item.url)
         }
+
         let volume = values.allValues[.volumeURLKey] as? URL ?? fallbackVolume
         guard values.volumeIsReadOnly != true,
-              fileManager.isWritableFile(atPath: entry.item.url.deletingLastPathComponent().path) else {
+            fileManager.isWritableFile(atPath: entry.item.url.deletingLastPathComponent().path)
+        else {
             throw CleanupError.readOnlyVolume(volume)
         }
     }
@@ -211,12 +229,13 @@ public struct CleanupEngine: Sendable {
         verifyContents: Bool
     ) throws {
         guard entry.item.confidence == .confirmed,
-              FCPStructureRules.matchesConfirmedCandidate(
+            FCPStructureRules.matchesConfirmedCandidate(
                 entry.item.url,
                 in: libraryURL,
                 ruleID: entry.item.ruleID,
                 fileManager: fileManager
-              ) else {
+            )
+        else {
             throw CleanupError.unknownStructure(entry.item.url)
         }
 
@@ -243,6 +262,7 @@ public struct CleanupEngine: Sendable {
     private static func validateCoreData(_ snapshots: [CoreDataSnapshot]) throws {
         for snapshot in snapshots {
             let attributes = try FileManager.default.attributesOfItem(atPath: snapshot.url.path)
+
             let current = CoreDataSnapshot(
                 url: snapshot.url,
                 size: (attributes[.size] as? NSNumber)?.int64Value ?? 0,
