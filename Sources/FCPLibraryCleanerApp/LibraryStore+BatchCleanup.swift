@@ -71,9 +71,9 @@ extension LibraryStore {
         isCleaning = true
         batchCleanupCompleted = 0
         batchCleanupTotal = confirmation.entries.count
-        // 批量事务一并落盘，中断后按库分组重建
-        cleanupJournal.begin(plans: confirmation.entries.map(\.plan))
         cleanupTask = Task {
+            // 批量事务一并落盘（并等到写完），中断后按库分组重建
+            await cleanupJournal.begin(plans: confirmation.entries.map(\.plan))
             let batchStart = ContinuousClock.now
             var freedSize: Int64 = 0
             var cleanedItemCount = 0
@@ -192,7 +192,7 @@ extension LibraryStore {
                     enabled: notificationsEnabled
                 )
             }
-            cleanupJournal.finish(libraryURLs: completedLibraryURLs)
+            await cleanupJournal.finish(libraryURLs: completedLibraryURLs)
             // 清理完成后清退过期隔离舱（P1-2：非通知开关路径）。
             cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
             reconcileInterruptedCleanup()

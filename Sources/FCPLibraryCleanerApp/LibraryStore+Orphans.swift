@@ -226,16 +226,25 @@ extension LibraryStore {
     func saveRecents() {
         saveRecentsTask?.cancel()
         saveRecentsTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, let self else { return }
-            self.saveRecentsNow()
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+            } catch {
+                return
+            }
+            guard let self else { return }
+            self.saveRecentsTask = nil
+            // 新条目的书签需要现场创建（磁盘读）：在后台完成，主线程只准备元数据。
+            await self.bookmarks.save(self.currentRecentsMetadata())
         }
     }
 
-    private func saveRecentsNow() {
+    /// 应用退出路径：同步落盘（允许短暂占用主线程），避免防抖窗口内的变更丢失；
+    /// 同时覆盖仍在途的异步归档——退出时不再等后台创建书签。
+    func saveRecentsSynchronously() {
         saveRecentsTask?.cancel()
         saveRecentsTask = nil
-        bookmarks.save(currentRecentsMetadata())
+        bookmarks.saveSynchronously(currentRecentsMetadata())
+        bookmarks.saveWorkDirectoriesSynchronously(workDirectories)
     }
 
     /// 应用退出时把尚未落盘的元数据立即写入，避免防抖窗口内的变更丢失。
@@ -246,7 +255,7 @@ extension LibraryStore {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.saveRecentsNow()
+                self?.saveRecentsSynchronously()
             }
         }
     }

@@ -305,7 +305,8 @@ extension LibraryStore {
     /// 外置卷重新挂载：库内该卷资源库入队增量扫描（有效缓存直接复用），
     /// 工作目录所在卷重连后重新发现一次。判断本身是纯路径匹配，无主线程 I/O。
     func handleVolumeMount(volumeURL: URL) {
-        cleanupHistory.recoverPendingPurge()
+        // 上次清空若在改名途中被打断，磁盘回线后继续收尾（日志读写全部在后台）。
+        Task { await cleanupHistory.recoverPendingPurge() }
 
         let volumePath = volumeURL.standardizedFileURL.path
         let affected = libraries.filter {
@@ -374,10 +375,13 @@ extension LibraryStore {
                 ))
             return
         }
-        bookmarks.save(
-            currentRecentsMetadata(),
-            replacementURLs: [record.url.standardizedFileURL: picked.standardizedFileURL]
-        )
+        // 重新签发的书签需要现场创建（磁盘读）：在后台完成。
+        Task {
+            await bookmarks.save(
+                currentRecentsMetadata(),
+                replacementURLs: [record.url.standardizedFileURL: picked.standardizedFileURL]
+            )
+        }
         // 探测涉及多次文件系统调用（网络卷上可能阻塞），面板关闭后交后台执行。
         let url = record.url
         Task { [weak record] in

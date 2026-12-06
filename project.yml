@@ -152,11 +152,18 @@ schemes:
         FCP-Cleaner-Workflow: all
     test:
       config: Debug
+      # 测试运行同样开着 Main Thread Checker（AppKit 线程误用即停）。
+      disableMainThreadChecker: false
       targets:
         - FCP-CleanerCoreTests
         - FCP-CleanerAppTests
     run:
       config: Debug
+      # 研发期门禁（P0-2.2）：Main Thread Checker 与 Thread Performance Checker 常开。
+      # 前者抓 AppKit 线程误用，后者在调度过载时告警；两者都看不见磁盘 I/O，
+      # 那一部分由 MainThreadIOAssert（Debug 断言包装器）覆盖。
+      disableMainThreadChecker: false
+      disableThreadPerformanceChecker: false
     archive:
       config: Release
 
@@ -169,8 +176,15 @@ schemes:
         fcp-library-scanner: all
     test:
       config: Debug
+      # 测试运行同样开着 Main Thread Checker（AppKit 线程误用即停）。
+      disableMainThreadChecker: false
       targets:
         - FCP-CleanerCoreTests
         - FCP-CleanerAppTests
     run:
       config: Debug
+      # 研发期门禁（P0-2.2）：Main Thread Checker 与 Thread Performance Checker 常开。
+      # 前者抓 AppKit 线程误用，后者在调度过载时告警；两者都看不见磁盘 I/O，
+      # 那一部分由 MainThreadIOAssert（Debug 断言包装器）覆盖。
+      disableMainThreadChecker: false
+      disableThreadPerformanceChecker: false

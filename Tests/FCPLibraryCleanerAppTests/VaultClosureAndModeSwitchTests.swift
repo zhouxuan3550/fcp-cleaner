@@ -101,6 +101,10 @@ struct VaultClosureAndModeSwitchTests {
         try JSONEncoder().encode(entries).write(to: storageURL)
 
         let store = CleanupHistoryStore(storageURL: storageURL)
+        // 历史在后台 actor 上加载：init 返回时档案尚未就位，等它加载完成。
+        #expect(!store.isLoaded)
+        await store.waitForLoad()
+        #expect(store.isLoaded)
         #expect(store.entries.count == 2)
         store.clearAllVaultAssociations()
         #expect(store.entries.allSatisfy { $0.vaultID == nil })
@@ -121,6 +125,7 @@ struct VaultClosureAndModeSwitchTests {
         #expect(persisted != nil, "vaultID=nil 未持久化")
         // 重新加载（模拟重启）后关联仍为 nil
         let reloaded = CleanupHistoryStore(storageURL: storageURL)
+        await reloaded.waitForLoad()
         #expect(reloaded.entries.allSatisfy { $0.vaultID == nil })
     }
 }

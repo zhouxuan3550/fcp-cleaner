@@ -182,40 +182,76 @@ final class LibraryStore: NSObject {
     /// 菜单项禁用态（诊断导出进行中）。
     var isExportingDiagnostics: Bool { isExportingDiagnosticsInternal }
 
+    /// 启动恢复任务；依赖存档的流程经它等待（自动发现、过期隔离舱清退、对账）。
+    @ObservationIgnored private(set) var restoreTask: Task<Void, Never>?
+
+    /// 存档恢复是否完成。完成前列表可能还是空的——界面据此不闪现「还没有资源库」。
+    private(set) var hasRestoredPersistedState = false
+
     /// 单例入口是 shared；internal init 供测试构造隔离实例
     /// （@testable 下可见），避免测试并发修改共享状态。
     override init() {
         super.init()
 
-        let restored = bookmarks.restore()
-        // 卷身份绑定：同一路径当前挂载的若是另一块盘（UUID 不同），拒绝复活旧条目，
-        // 防止把上一块盘的扫描元数据安到异盘同名资源库上。
-        libraries = restored.compactMap { entry -> LibraryRecord? in
-            let record = LibraryRecord(url: entry.metadata.url, restored: entry, prefetched: entry.prefetched)
+        if UserDefaults.standard.object(forKey: "lowSpaceWarningGB") == nil { lowSpaceWarningGB = 100 }
+        // 书签解析与卷信息探测是磁盘读（休眠机械盘 / 网络卷可达数秒）：在后台完成，
+        // 首帧不再为此等待。恢复完成前列表为空，依赖它的流程经 restoreTask 等待。
+        restoreTask = Task { [weak self] in
+            await self?.restorePersistedState()
+        }
+    }
+
+    /// 启动恢复：解析书签 → 建档 → 卷身份校验 → 恢复工作目录。全部磁盘读在后台。
+    private func restorePersistedState() async {
+        let restored = await bookmarks.resolveStoredLibraries()
+        for entry in restored {
+            let url = entry.metadata.url
+            if let existing = libraries.first(where: { $0.url.standardizedFileURL == url.standardizedFileURL }) {
+                // 恢复途中该库已被手动添加：把存档元数据补到新记录上，避免本会话丢失上次扫描信息。
+                if existing.lastScanned == nil {
+                    existing.lastScanned = entry.metadata.lastScanned
+                    existing.lastKnownTotalSize = entry.metadata.totalAllocatedSize
+                    existing.lastKnownCleanableSize = entry.metadata.cleanableSize
+                    existing.ignoredUntil = entry.metadata.ignoredUntil
+                }
+                continue
+            }
+            let record = LibraryRecord(url: url, restored: entry, prefetched: entry.prefetched)
+            // 卷身份绑定：同一路径当前挂载的若是另一块盘（UUID 不同），拒绝复活旧条目，
+            // 防止把上一块盘的扫描元数据安到异盘同名资源库上。
             if let saved = entry.metadata.volumeUUIDRaw,
                 let current = record.volumeID,
                 saved != current
             {
-                return nil
+                continue
             }
-            return record
+            libraries.append(record)
         }
-        workDirectories = bookmarks.restoreWorkDirectories()
-        selectedID = libraries.first?.id
-        if UserDefaults.standard.object(forKey: "lowSpaceWarningGB") == nil { lowSpaceWarningGB = 100 }
+        if selectedID == nil { selectedID = libraries.first?.id }
+        workDirectories = await bookmarks.resolveStoredWorkDirectories()
+        hasRestoredPersistedState = true
     }
 
     func beginAutomaticDiscovery() {
         guard !didBeginAutomaticDiscovery else { return }
         didBeginAutomaticDiscovery = true
         NotificationController.shared.requestAuthorizationIfNeeded(enabled: notificationsEnabled)
+        flushRecentsOnTermination()
+        // 存档恢复是后台磁盘读：等它就位再启动依赖它的流程（卷监控、过期隔离舱清退、对账、扫描）。
+        Task { [weak self] in
+            guard let self else { return }
+            await self.restoreTask?.value
+            self.startAfterRestore()
+        }
+    }
+
+    private func startAfterRestore() {
         cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
         startSpaceMonitoring()
         if workDirectoryMonitor == nil { workDirectoryMonitor = WorkDirectoryMonitor(store: self) }
         workDirectoryMonitor?.updateWatched(paths: workDirectories.map(\.path))
         if volumeMountMonitor == nil { volumeMountMonitor = VolumeMountMonitor(store: self) }
         volumeMountMonitor?.start()
-        flushRecentsOnTermination()
         pruneOrphanedCaches()
         scheduledCheckController.restart()
         reconcileInterruptedCleanup()

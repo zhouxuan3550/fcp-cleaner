@@ -12,10 +12,22 @@ struct MainWorkspace: View {
     let store: LibraryStore
     let isDropTargeted: Bool
     var searchFocused: FocusState<Bool>.Binding
+    /// 存档恢复在后台进行：短暂宽限期内列表为空属正常，不闪现「还没有资源库」；
+    /// 宽限期后仍未恢复（如磁盘休眠唤醒慢）则照常显示拖放区，不把用户锁在空白界面。
+    @State private var restoreGraceElapsed = false
     var body: some View {
         if store.libraries.isEmpty {
-            EmptyDropZone(store: store, isDropTargeted: isDropTargeted)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if store.hasRestoredPersistedState || restoreGraceElapsed {
+                EmptyDropZone(store: store, isDropTargeted: isDropTargeted)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        restoreGraceElapsed = true
+                    }
+            }
         } else {
             HStack(alignment: .top, spacing: 12) {
                 LibrarySidebar(store: store, searchFocused: searchFocused)

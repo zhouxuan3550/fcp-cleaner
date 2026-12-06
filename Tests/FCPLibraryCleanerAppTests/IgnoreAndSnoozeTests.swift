@@ -53,7 +53,7 @@ struct IgnoreAndSnoozeTests {
 
     @Test("directory ignore gates automatic discovery but not manual add")
 
-    func discoveryGateVersusManualAdd() throws {
+    func discoveryGateVersusManualAdd() async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcpc-ignore-discovery-\(UUID().uuidString)", isDirectory: true)
         let ignoredDir = root.appendingPathComponent("归档", isDirectory: true)
@@ -68,18 +68,24 @@ struct IgnoreAndSnoozeTests {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let ignoredPaths = [ignoredDir.path]
-        let autoFound = LibraryStore.validateCandidates(
-            [ignoredLibrary, freeLibrary],
-            source: .workDirectory,
-            ignoredDirectoryPaths: ignoredPaths
-        )
+        // 候选校验含磁盘探测，生产路径在后台执行；测试同样放后台（主线程调用会触发
+        // MainThreadIOAssert 断言）。
+        let autoFound = await Task.detached(priority: .utility) {
+            LibraryStore.validateCandidates(
+                [ignoredLibrary, freeLibrary],
+                source: .workDirectory,
+                ignoredDirectoryPaths: ignoredPaths
+            )
+        }.value
         #expect(autoFound == [freeLibrary.standardizedFileURL])
 
-        let manuallyAdded = LibraryStore.validateCandidates(
-            [ignoredLibrary, freeLibrary],
-            source: .manualAdd,
-            ignoredDirectoryPaths: ignoredPaths
-        )
+        let manuallyAdded = await Task.detached(priority: .utility) {
+            LibraryStore.validateCandidates(
+                [ignoredLibrary, freeLibrary],
+                source: .manualAdd,
+                ignoredDirectoryPaths: ignoredPaths
+            )
+        }.value
         #expect(Set(manuallyAdded) == Set([ignoredLibrary, freeLibrary].map(\.standardizedFileURL)))
     }
 

@@ -8,13 +8,13 @@ import Testing
 struct CleanupTransactionJournalTests {
     @Test("journal round-trips the confirmed plans and clears atomically")
 
-    func saveLoadClear() throws {
+    func saveLoadClear() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcpc-journal-\(UUID().uuidString)", isDirectory: true)
         let journal = CleanupTransactionJournal(directory: directory)
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        #expect(journal.load() == nil)
+        await #expect(journal.load() == nil)
 
         let libraryURL = URL(fileURLWithPath: "/Volumes/RAID/项目.fcpbundle")
 
@@ -22,21 +22,21 @@ struct CleanupTransactionJournalTests {
 
         let startedAt = Date(timeIntervalSinceReferenceDate: 700_000_000)
 
-        journal.save(CleanupTransaction(startedAt: startedAt, plans: [plan]))
+        await journal.save(CleanupTransaction(startedAt: startedAt, plans: [plan]))
 
-        let loaded = journal.load()
+        let loaded = await journal.load()
         #expect(loaded?.startedAt == startedAt)
         #expect(loaded?.plans.count == 1)
         #expect(loaded?.plans.first?.libraryURL == libraryURL)
         #expect(loaded?.plans.first?.spaceToFree == 50)
 
-        journal.clear()
-        #expect(journal.load() == nil)
+        await journal.clear()
+        await #expect(journal.load() == nil)
     }
 
     @Test("finishing one recovered library preserves the other interrupted plans")
 
-    func finishOnePlanPreservesOthers() throws {
+    func finishOnePlanPreservesOthers() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcpc-journal-multi-\(UUID().uuidString)", isDirectory: true)
         let journal = CleanupTransactionJournal(directory: directory)
@@ -45,13 +45,13 @@ struct CleanupTransactionJournalTests {
         let firstURL = URL(fileURLWithPath: "/Volumes/RAID/第一库.fcpbundle")
 
         let secondURL = URL(fileURLWithPath: "/Volumes/RAID/第二库.fcpbundle")
-        journal.begin(plans: [try makePlan(libraryURL: firstURL), try makePlan(libraryURL: secondURL)])
+        await journal.begin(plans: [try makePlan(libraryURL: firstURL), try makePlan(libraryURL: secondURL)])
 
-        journal.finish(libraryURLs: [firstURL])
-        #expect(journal.load()?.plans.map(\.libraryURL) == [secondURL])
+        await journal.finish(libraryURLs: [firstURL])
+        await #expect(journal.load()?.plans.map(\.libraryURL) == [secondURL])
 
-        journal.finish(libraryURLs: [secondURL])
-        #expect(journal.load() == nil)
+        await journal.finish(libraryURLs: [secondURL])
+        await #expect(journal.load() == nil)
     }
 
     private func makePlan(libraryURL: URL) throws -> CleanupPlan {

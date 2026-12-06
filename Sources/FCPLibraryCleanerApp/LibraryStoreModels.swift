@@ -36,9 +36,15 @@ final class LibraryRecord: Identifiable {
     let id = UUID()
 
     let url: URL
-    let volumeURL: URL
-    let volumeName: String
-    let volumeID: String?
+
+    /// 卷身份。init 只采用调用方预取的值，或纯路径推导的占位值——零磁盘访问；
+    /// 占位记录随后由 `backfillVolumeMetadata` 在后台补齐。
+    private(set) var volumeURL: URL
+    private(set) var volumeName: String
+    private(set) var volumeID: String?
+
+    /// false = 卷身份仍是路径推导的占位值（等待后台回填）。
+    @ObservationIgnored private(set) var hasResolvedVolumeMetadata = false
 
     var scanResult: LibraryScanResult? {
         didSet { cachedSpaceToFree = nil }
@@ -82,27 +88,33 @@ final class LibraryRecord: Identifiable {
         prefetched: ValidatedLibraryCandidate? = nil
     ) {
         self.url = url
-        if let prefetched, let volumeURL = prefetched.volumeURL {
-            // 发现流程已在后台取齐卷信息，主线程建档零文件系统调用。
-            self.volumeURL = volumeURL
-            volumeName = prefetched.volumeName ?? volumeURL.lastPathComponent
-            volumeID = prefetched.volumeID
-        } else {
-            let values = try? url.resourceValues(forKeys: [.volumeURLKey, .volumeNameKey, .volumeUUIDStringKey])
-            self.volumeURL = values?.allValues[.volumeURLKey] as? URL ?? URL(fileURLWithPath: "/")
-            volumeName = values?.volumeName ?? self.volumeURL.lastPathComponent
-            volumeID = values?.volumeUUIDString
-        }
+        // P0-2.2：init 绝不触发文件系统调用。卷信息要么是发现/恢复流程在后台取齐的
+        // 预取值，要么是纯路径推导的占位值；缺的部分由后台回填。
+        let metadata = prefetched?.metadata ?? VolumeMetadata.derived(fromPath: url.path)
+        volumeURL = metadata.volumeURL
+        volumeName = metadata.volumeName
+        volumeID = metadata.volumeID
+        hasResolvedVolumeMetadata = prefetched?.metadata != nil
         lastScanned = restored?.metadata.lastScanned
         lastKnownTotalSize = restored?.metadata.totalAllocatedSize
         lastKnownCleanableSize = restored?.metadata.cleanableSize
-        lastActivity = restored?.metadata.lastActivity ?? prefetched?.lastActivity ?? Self.activityDate(for: url)
+        lastActivity = restored?.metadata.lastActivity ?? metadata.lastActivity
         ignoredUntil = restored?.metadata.ignoredUntil
         discoverySource = restored?.metadata.discoverySourceRaw.flatMap(DiscoverySource.init(rawValue:)) ?? source
     }
 
-    /// 纯 stat 调用，无隔离状态；扫描收尾路径会从后台线程调用。
+    /// 用后台探测结果覆盖卷身份；已有活动时间不被覆盖（它由扫描流程持续刷新）。
+    func applyVolumeMetadata(_ metadata: VolumeMetadata) {
+        volumeURL = metadata.volumeURL
+        volumeName = metadata.volumeName
+        volumeID = metadata.volumeID
+        hasResolvedVolumeMetadata = true
+        if lastActivity == nil { lastActivity = metadata.lastActivity }
+    }
+
+    /// 纯 stat 调用，无隔离状态；只允许在后台线程调用（扫描收尾路径与元数据预取）。
     nonisolated static func activityDate(for libraryURL: URL) -> Date? {
+        MainThreadIOAssert.assertOffMainThread("LibraryRecord.activityDate")
         let database = libraryURL.appendingPathComponent(FCPStructureRules.libraryDatabaseName)
         return (try? FileManager.default.attributesOfItem(atPath: database.path)[.modificationDate]) as? Date
     }
@@ -148,13 +160,10 @@ final class LibraryRecord: Identifiable {
     }
 }
 
-/// 后台发现流程取齐的建档元数据；已入库 URL 的字段为 nil（复用现有记录，不再探测）。
+/// 后台发现流程取齐的建档元数据；已入库 URL 的 metadata 为 nil（复用现有记录，不再探测）。
 struct ValidatedLibraryCandidate: Sendable {
     let url: URL
-    var volumeURL: URL? = nil
-    var volumeName: String? = nil
-    var volumeID: String? = nil
-    var lastActivity: Date? = nil
+    var metadata: VolumeMetadata? = nil
 }
 
 struct CleanupNotice: Identifiable {

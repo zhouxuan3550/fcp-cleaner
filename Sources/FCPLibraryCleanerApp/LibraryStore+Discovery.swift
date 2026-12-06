@@ -144,7 +144,8 @@ extension LibraryStore {
         let existing = Set(workDirectories)
         workDirectories.append(contentsOf: urls.map(\.standardizedFileURL).filter { !existing.contains($0) })
         workDirectories.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-        bookmarks.saveWorkDirectories(workDirectories)
+        // 新目录的书签需要现场创建（磁盘读）：在后台完成。
+        Task { await bookmarks.saveWorkDirectories(workDirectories) }
         workDirectoryMonitor?.updateWatched(paths: workDirectories.map(\.path))
         discoverLibraries()
     }
@@ -154,7 +155,7 @@ extension LibraryStore {
         workDirectoryStatuses.removeValue(forKey: url.standardizedFileURL)
         workDirectoryStatuses.removeValue(forKey: url)
         bookmarks.endAccess(key: url.standardizedFileURL)
-        bookmarks.saveWorkDirectories(workDirectories)
+        Task { await bookmarks.saveWorkDirectories(workDirectories) }
         workDirectoryMonitor?.updateWatched(paths: workDirectories.map(\.path))
         discoverLibraries()
     }
@@ -233,30 +234,8 @@ extension LibraryStore {
                 guard !knownURLs.contains(url) else {
                     return ValidatedLibraryCandidate(url: url)
                 }
-
-                let metadata = prefetchRecordMetadata(for: url)
-                return ValidatedLibraryCandidate(
-                    url: url,
-                    volumeURL: metadata.volumeURL,
-                    volumeName: metadata.volumeName,
-                    volumeID: metadata.volumeID,
-                    lastActivity: metadata.lastActivity
-                )
+                return ValidatedLibraryCandidate(url: url, metadata: VolumeMetadataPrefetcher.metadata(for: url))
             }
-    }
-
-    nonisolated private static func prefetchRecordMetadata(
-        for url: URL
-    ) -> (volumeURL: URL, volumeName: String, volumeID: String?, lastActivity: Date?) {
-        let values = try? url.resourceValues(forKeys: [.volumeURLKey, .volumeNameKey, .volumeUUIDStringKey])
-
-        let volumeURL = values?.allValues[.volumeURLKey] as? URL ?? URL(fileURLWithPath: "/")
-
-        let lastActivity =
-            (try? FileManager.default.attributesOfItem(
-                atPath: url.appendingPathComponent(FCPStructureRules.libraryDatabaseName).path
-            )[.modificationDate]) as? Date
-        return (volumeURL, values?.volumeName ?? volumeURL.lastPathComponent, values?.volumeUUIDString, lastActivity)
     }
 
     @MainActor
@@ -280,11 +259,24 @@ extension LibraryStore {
             recordsByURL[standardizedURL] = record
             newRecords.append(record)
             if selectNewest { selectedID = record.id }
+            if !record.hasResolvedVolumeMetadata { backfillVolumeMetadata(for: record) }
         }
         libraries.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         if selectedID == nil { selectedID = libraries.first?.id }
         for record in newRecords { scan(record, force: false) }
         if !newRecords.isEmpty { saveRecents() }
+    }
+
+    /// 建档时没有卷信息（纯路径推导的占位值）的记录在后台补齐——建档路径本身不做磁盘访问。
+    func backfillVolumeMetadata(for record: LibraryRecord) {
+        let url = record.url
+        Task { [weak self, weak record] in
+            let metadata = await Task.detached(priority: .utility) {
+                VolumeMetadataPrefetcher.metadata(for: url)
+            }.value
+            guard let self, let record, self.libraries.contains(where: { $0.id == record.id }) else { return }
+            record.applyVolumeMetadata(metadata)
+        }
     }
 
     nonisolated static func findLibraries(

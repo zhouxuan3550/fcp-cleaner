@@ -21,8 +21,8 @@ struct CleanupHistoryView: View {
                 Spacer()
                 if !store.entries.isEmpty {
                     Menu {
-                        Button("导出 CSV") { store.presentExportPanel(as: .csv) }
-                        Button("导出 JSON") { store.presentExportPanel(as: .json) }
+                        Button("导出 CSV") { Task { await store.presentExportPanel(as: .csv) } }
+                        Button("导出 JSON") { Task { await store.presentExportPanel(as: .json) } }
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                             .font(AppFont.callout(.medium))
@@ -52,10 +52,17 @@ struct CleanupHistoryView: View {
                 interruptedCleanupBanners(libraryStore)
             }
             if store.entries.isEmpty {
-                Text("暂无记录")
-                    .font(AppFont.callout(.medium))
-                    .foregroundStyle(AppColor.secondaryText)
-                    .frame(maxWidth: .infinity, minHeight: 90)
+                if store.isLoaded {
+                    Text("暂无记录")
+                        .font(AppFont.callout(.medium))
+                        .foregroundStyle(AppColor.secondaryText)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                } else {
+                    // 历史在后台加载（通常一帧内完成）：先不闪现「暂无记录」。
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                }
             } else {
                 ScrollView {
                     LazyVStack(spacing: 8) {
@@ -108,7 +115,7 @@ struct CleanupHistoryView: View {
                                         .buttonStyle(.borderless)
                                         .disabled(isRestoring || store.isBusy)
                                     }
-                                    Button("废纸篓") { store.showInTrash(entry) }
+                                    Button("废纸篓") { Task { await store.showInTrash(entry) } }
                                         .buttonStyle(.borderless)
                                         .disabled(isRestoring || store.isBusy)
                                     if entry.trashedItems.contains(where: { $0.snapshot != nil }) {

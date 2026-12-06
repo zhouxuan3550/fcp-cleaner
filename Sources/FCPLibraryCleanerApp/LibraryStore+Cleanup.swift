@@ -60,27 +60,30 @@ extension LibraryStore {
     // MARK: 中断事务恢复（P4-7）
 
     /// 启动及每次清理收尾时对账：依据事务日志与清理历史的差集重建待清计划。
-    /// 磁盘存在性检查在后台执行（外置盘可能离线），绝不上主线程。
+    /// 历史加载、事务日志读写、磁盘存在性检查全部在后台执行，绝不上主线程。
+    /// 历史与日志都是本函数的输入：两者就位之前不会产出任何对账结果。
     func reconcileInterruptedCleanup() {
         interruptedReconciliationID = UUID()
-
         let reconciliationID = interruptedReconciliationID
-        guard let transaction = cleanupJournal.load() else {
-            if !interruptedCleanups.isEmpty { interruptedCleanups = [] }
-            return
-        }
-        // 历史里已记录移入废纸篓的原始路径视为"已完成"
-        let completedURLs = Set(cleanupHistory.entries.flatMap { $0.trashedItems.map(\.originalURL) })
-
-        let plans = transaction.plans
-        let startedAt = transaction.startedAt
         Task { [weak self] in
+            guard let self else { return }
+            await self.cleanupHistory.waitForLoad()
+            let transaction = await self.cleanupJournal.load()
+            guard reconciliationID == self.interruptedReconciliationID else { return }
+            guard let transaction else {
+                if !self.interruptedCleanups.isEmpty { self.interruptedCleanups = [] }
+                return
+            }
+            // 历史里已记录移入废纸篓的原始路径视为"已完成"
+            let completedURLs = Set(self.cleanupHistory.entries.flatMap { $0.trashedItems.map(\.originalURL) })
+            let plans = transaction.plans
+            let startedAt = transaction.startedAt
             let summaries = await Task.detached(priority: .utility) {
                 Self.resolvePending(from: plans, startedAt: startedAt, completedURLs: completedURLs)
             }.value
-            guard let self, reconciliationID == interruptedReconciliationID else { return }
-            interruptedCleanups = summaries
-            if summaries.isEmpty { cleanupJournal.clear() }
+            guard reconciliationID == self.interruptedReconciliationID else { return }
+            self.interruptedCleanups = summaries
+            if summaries.isEmpty { await self.cleanupJournal.clear() }
         }
     }
 
@@ -134,8 +137,11 @@ extension LibraryStore {
 
     func discardInterruptedCleanup(_ summary: InterruptedCleanupSummary) {
         interruptedCleanups.removeAll { $0.id == summary.id }
-        cleanupJournal.finish(libraryURLs: [summary.libraryURL])
-        reconcileInterruptedCleanup()
+        // 先等日志更新落盘再对账：否则对账会读到旧日志、把刚丢弃的计划重新建出来。
+        Task {
+            await cleanupJournal.finish(libraryURLs: [summary.libraryURL])
+            reconcileInterruptedCleanup()
+        }
     }
 
     private func preflight(record: LibraryRecord, plan: CleanupPlan, isRetry: Bool, initiallyIncludedURLs: Set<URL>? = nil) {
@@ -196,9 +202,9 @@ extension LibraryStore {
         singleCleanupTotal = confirmation.plan.entries.count
         record.cleanupBeforeSize = record.scanResult?.totalAllocatedSize
         record.cleanupAfterSize = nil
-        // 事务日志先于执行落盘：崩溃/断电后可依据它与重扫差集重建待清计划
-        cleanupJournal.begin(plans: [confirmation.plan])
         cleanupTask = Task {
+            // 事务日志先于执行落盘（并等到写完）：崩溃/断电后可依据它与重扫差集重建待清计划
+            await cleanupJournal.begin(plans: [confirmation.plan])
             // 单库清理同样不可被节流打断
             let cleanActivity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiatedAllowingIdleSystemSleep],
@@ -284,7 +290,7 @@ extension LibraryStore {
             // 事务已有结局（成功或已记录的失败），日志使命完成；
             // 取消时保留剩余条目，供中断重建/重试入口继续。
             if !cancelled {
-                cleanupJournal.finish(libraryURLs: [confirmation.plan.libraryURL])
+                await cleanupJournal.finish(libraryURLs: [confirmation.plan.libraryURL])
             }
             // 清理完成后清退过期隔离舱（P1-2）。
             cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
