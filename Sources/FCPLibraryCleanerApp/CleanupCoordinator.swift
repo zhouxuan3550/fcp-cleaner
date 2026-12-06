@@ -40,6 +40,18 @@ final class CleanupCoordinator {
 
     func preflight(_ plan: CleanupPlan) async throws { try await check(plan) }
 
+    /// 批量预检：传入共享的占用快照时，全部计划只扫一遍宿主进程，逐库判断是纯内存前缀匹配
+    /// （131 个库不再各扫一次 FCP 的地址空间）。这只是预检阶段的建议性判断——
+    /// 真正执行每个计划前仍由 `execute` 做实时复核。
+    func preflight(_ plan: CleanupPlan, useSnapshot: LibraryUseSnapshot?) async throws {
+        if let useSnapshot {
+            try await CleanupEngine(isLibraryInUse: { useSnapshot.isInUse($0) })
+                .preflight(plan: plan, verifyContents: false)
+        } else {
+            try await check(plan)
+        }
+    }
+
     func execute(
         _ plan: CleanupPlan, volumeID: String?, snapshotEnabled: Bool = false,
         vaultEnabled: Bool = false,

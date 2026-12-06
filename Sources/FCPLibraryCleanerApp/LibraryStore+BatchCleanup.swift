@@ -43,10 +43,15 @@ extension LibraryStore {
             )
             defer { ProcessInfo.processInfo.endActivity(batchActivity) }
 
+            // 占用检测只扫一遍宿主进程：全部候选共用一份快照，逐库判断是纯内存前缀匹配
+            // （131 个库不再各扫一次 FCP 的地址空间）。真正执行前仍由引擎实时复核。
+            let useSnapshot = await Task.detached(priority: .userInitiated) {
+                LibraryUseDetector().snapshotActiveProcesses()
+            }.value
             var failure: (Error, LibraryRecord)?
             for entry in entries {
                 do {
-                    try await cleanupCoordinator.preflight(entry.plan)
+                    try await cleanupCoordinator.preflight(entry.plan, useSnapshot: useSnapshot)
                 } catch {
                     failure = (error, entry.record)
                     break
