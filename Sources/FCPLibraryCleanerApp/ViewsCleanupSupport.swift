@@ -13,7 +13,59 @@ struct CleanupPreviewEntry: Identifiable {
     var id: URL { entry.item.url }
 }
 
+enum EventAgePreset: Int, CaseIterable, Identifiable {
+    case all = 0
+    case olderThan7Days = 7
+    case olderThan30Days = 30
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .all: String(localized: "全部")
+        case .olderThan7Days: String(localized: ">7 天未改")
+        case .olderThan30Days: String(localized: ">30 天未改")
+        }
+    }
+
+    var batchTitle: String {
+        switch self {
+        case .all: String(localized: "全部")
+        case .olderThan7Days: String(localized: "跳过近 7 天活跃 Event")
+        case .olderThan30Days: String(localized: "跳过近 30 天活跃 Event")
+        }
+    }
+}
+
 enum CleanupPreview {
+    /// 按 Event 活跃时间计算应预选的计划条目（只缩减计划范围，绝不扩大白名单）。
+    /// 当选择 `>7 天未改` / `>30 天未改` 时，排除近 N 天内修改过的 Event 及库级共享缓存，
+    /// 避免打断正在剪辑的时间线。
+    static func includedURLs(
+        for plan: CleanupPlan,
+        eventModifiedDates: [String: Date],
+        preset: EventAgePreset,
+        now: Date = Date()
+    ) -> Set<URL> {
+        let allURLs = Set(plan.entries.map(\.item.url))
+        guard preset != .all else { return allURLs }
+        let cutoff = now.addingTimeInterval(-TimeInterval(preset.rawValue) * 86_400)
+        return Set(
+            plan.entries.compactMap { entry in
+                guard let location = FCPStructureRules.candidateLocation(for: entry.item.url, ruleID: entry.item.ruleID),
+                    let eventName = location.eventName
+                else {
+                    // 共享缓存可能被当前活跃项目引用，按活跃期过滤时保守跳过（用户可手动勾回）。
+                    return nil
+                }
+                if let modified = eventModifiedDates[eventName], modified > cutoff {
+                    return nil
+                }
+                return entry.item.url
+            }
+        )
+    }
+
     static func groups(from plan: CleanupPlan) -> [(category: CacheCategory, total: Int64, entries: [CleanupPreviewEntry])] {
         CacheCategory.cleanableCases.compactMap { category in
             let entries = plan.entries.filter { $0.item.category == category }

@@ -16,11 +16,16 @@ struct SingleCleanConfirmationSheet: View {
 
     /// 用户取消勾选的条目（Event/共享目录级）。默认全选，只允许缩小清理范围。
     @State private var excluded: Set<URL>
+    @State private var activeAgePreset: EventAgePreset = .all
     init(confirmation: CleanConfirmation, store: LibraryStore) {
         self.confirmation = confirmation
         self.store = store
         let allURLs = Set(confirmation.plan.entries.map(\.item.url))
         _excluded = State(initialValue: allURLs.subtracting(confirmation.initiallyIncludedURLs ?? allURLs))
+    }
+
+    private var eventModifiedDates: [String: Date] {
+        confirmation.record.scanResult?.eventModifiedDates ?? [:]
     }
 
     private var includedURLs: Set<URL> {
@@ -55,6 +60,31 @@ struct SingleCleanConfirmationSheet: View {
             Text("可按 Event 或共享目录取消勾选；确认后仅清理所选条目，全部仍逐项复核指纹")
                 .font(AppFont.caption(.medium))
                 .foregroundStyle(AppColor.tertiaryText)
+            if !eventModifiedDates.isEmpty {
+                HStack(spacing: 8) {
+                    Text("按活跃期预选")
+                        .font(AppFont.caption(.medium))
+                        .foregroundStyle(AppColor.secondaryText)
+                    Picker("按活跃期预选", selection: $activeAgePreset) {
+                        ForEach(EventAgePreset.allCases) { preset in
+                            Text(preset.title).tag(preset)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .onChange(of: activeAgePreset) { _, newValue in
+                        let allURLs = Set(confirmation.plan.entries.map(\.item.url))
+                        let keep = CleanupPreview.includedURLs(
+                            for: confirmation.plan,
+                            eventModifiedDates: eventModifiedDates,
+                            preset: newValue
+                        )
+                        excluded = allURLs.subtracting(keep)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
             if let summary = confirmation.record.scanResult?.externalOriginalMedia {
                 ExternalOriginalMediaHint(summary: summary)
             }
@@ -241,6 +271,23 @@ struct BatchCleanConfirmationSheet: View {
     let store: LibraryStore
     @Environment(\.dismiss) private var dismiss
     @State private var expandedLibraryIDs: Set<UUID> = []
+    @State private var agePreset: EventAgePreset = .all
+
+    private var filteredEntries: [BatchCleanupEntry] {
+        guard agePreset != .all else { return confirmation.entries }
+        return confirmation.entries.compactMap { entry in
+            let dates = entry.record.scanResult?.eventModifiedDates ?? [:]
+            let keep = CleanupPreview.includedURLs(for: entry.plan, eventModifiedDates: dates, preset: agePreset)
+            let filtered = entry.plan.filtering(keeping: keep)
+            guard !filtered.entries.isEmpty else { return nil }
+            return BatchCleanupEntry(record: entry.record, plan: filtered)
+        }
+    }
+
+    private var filteredConfirmation: BatchCleanConfirmation {
+        BatchCleanConfirmation(entries: filteredEntries)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -251,13 +298,13 @@ struct BatchCleanConfirmationSheet: View {
                     .background(AppColor.danger)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(String(format: String(localized: "批量清理 %@ 个资源库？"), String(confirmation.entries.count)))
+                    Text(String(format: String(localized: "批量清理 %@ 个资源库？"), String(filteredEntries.count)))
                         .font(AppFont.title(.semibold, design: .rounded))
-                    Text(String(format: String(localized: "共 %@"), String(FormatHelpers.bytes(confirmation.totalSpaceToFree))))
+                    Text(String(format: String(localized: "共 %@"), String(FormatHelpers.bytes(filteredConfirmation.totalSpaceToFree))))
                         .font(AppFont.callout(.medium))
                         .foregroundStyle(AppColor.secondaryText)
                     if let seconds = store.estimatedBatchCleanupDuration(
-                        entries: confirmation.entries.map { (bytes: $0.plan.spaceToFree, volumeID: $0.record.volumeID) }
+                        entries: filteredEntries.map { (bytes: $0.plan.spaceToFree, volumeID: $0.record.volumeID) }
                     ) {
                         Text(String(format: String(localized: "预计耗时 %@"), String(FormatHelpers.estimatedTime(seconds))))
                             .font(AppFont.small(.medium))
@@ -265,9 +312,23 @@ struct BatchCleanConfirmationSheet: View {
                     }
                 }
             }
+            Picker("按活跃期过滤", selection: $agePreset) {
+                ForEach(EventAgePreset.allCases) { preset in
+                    Text(preset.batchTitle).tag(preset)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(confirmation.entries, id: \.record.id) { entry in
+                    if filteredEntries.isEmpty {
+                        Text("所选活跃期内没有可清理的旧 Event")
+                            .font(AppFont.small(.medium))
+                            .foregroundStyle(AppColor.tertiaryText)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.vertical, 24)
+                    }
+                    ForEach(filteredEntries, id: \.record.id) { entry in
                         DisclosureGroup(
                             isExpanded: Binding(
                                 get: { expandedLibraryIDs.contains(entry.record.id) },
@@ -319,7 +380,7 @@ struct BatchCleanConfirmationSheet: View {
                             .padding(.vertical, 7)
                         }
                         .tint(AppColor.secondaryText)
-                        if entry.record.id != confirmation.entries.last?.record.id {
+                        if entry.record.id != filteredEntries.last?.record.id {
                             Divider().overlay(AppColor.border)
                         }
                     }
@@ -334,13 +395,15 @@ struct BatchCleanConfirmationSheet: View {
                 Button("取消") { dismiss() }
                     .buttonStyle(SheetSecondaryButtonStyle())
                 Button {
-                    store.performConfirmedBatchCleanup(confirmation)
+                    store.performConfirmedBatchCleanup(filteredConfirmation)
                     dismiss()
                 } label: {
                     Text("全部移入废纸篓")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(SheetDestructiveButtonStyle())
+                .disabled(filteredEntries.isEmpty)
+                .opacity(filteredEntries.isEmpty ? 0.4 : 1)
             }
         }
         .padding(22)

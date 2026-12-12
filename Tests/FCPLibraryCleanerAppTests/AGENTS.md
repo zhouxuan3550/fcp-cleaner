@@ -23,6 +23,7 @@ OrphanCacheDiscoveryTests.swift: 验证只读孤立缓存识别。
 OrphanVaultTests.swift: 验证 P0-2.3 Finder 清空废纸篓后的孤儿隔离舱感知与释放。
 ScanResultCacheTests.swift: 验证扫描结果缓存写入与复用。
 ScheduledCheckTests.swift: 验证定时检查调度。
+SmartEventPreselectionTests.swift: 验证 P3-5.3 按活跃期智能 Event 预选策略。
 StatePersistenceMigrationTests.swift: 验证 P4-6.2 吞吐/趋势/书签从 UserDefaults 无缝迁移至 State/*.plist。
 TrashPurgeJournalTests.swift: 验证定向删除的中断日志。
 TrashPurgeServiceTests.swift: 验证临时样本上的定向删除约束。
