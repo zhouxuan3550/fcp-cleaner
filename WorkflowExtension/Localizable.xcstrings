@@ -1,36 +1,185 @@
 {
-  "sourceLanguage" : "zh-Hans",
-  "strings" : {
-    "归档就绪：剥离渲染与代理" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Archive Ready: Strip Renders and Proxies" } }
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "FCP Cleaner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner"
+          }
+        }
       }
     },
-    "在 FCP Cleaner 中打开" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in FCP Cleaner" } }
+    "刷新当前资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh the current library"
+          }
+        }
       }
     },
-    "打开 FCP Cleaner 并预选当前库的完整清理" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open FCP Cleaner with the full cleanup for the current library preselected" } }
+    "可安全清理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safely Cleanable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可安全清理"
+          }
+        }
       }
     },
-    "当前资源库" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current Library" } }
+    "含 %@ 个库外原片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ external original media"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含 %@ 个库外原片"
+          }
+        }
       }
     },
-    "刷新当前资源库" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh the current library" } }
+    "含 %@ 个库外原片（%@ 断链）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ external original media (%2$@ broken)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含 %@ 个库外原片（%@ 断链）"
+          }
+        }
       }
     },
-    "FCP Cleaner" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "FCP Cleaner" } }
+    "在 FCP Cleaner 中打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in FCP Cleaner"
+          }
+        }
+      }
+    },
+    "归档就绪：剥离渲染与代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive Ready: Strip Renders and Proxies"
+          }
+        }
+      }
+    },
+    "当前资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Library"
+          }
+        }
+      }
+    },
+    "总大小": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "总大小"
+          }
+        }
+      }
+    },
+    "打开 FCP Cleaner 并预选当前库的完整清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open FCP Cleaner with the full cleanup for the current library preselected"
+          }
+        }
+      }
+    },
+    "无法连接 Final Cut Pro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to Connect to Final Cut Pro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 Final Cut Pro"
+          }
+        }
+      }
+    },
+    "时间线中没有打开的项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Active Project in Timeline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间线中没有打开的项目"
+          }
+        }
+      }
+    },
+    "未检测到打开的项目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Open Project Detected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未检测到打开的项目"
+          }
+        }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

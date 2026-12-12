@@ -8,7 +8,7 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | 4.7.0（Build 470，Phase 1 + Phase 2 全量落地：并发/I/O/性能/架构解耦/发布与 CI 门禁） |
+| 当前版本 | 5.0.0（Build 500，Phase 1 + Phase 2 + Phase 3 全量落地：并发/性能/架构解耦/归档体检/智能预选/Workflow Extension 2.0/CLI 增强/CI 门禁） |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
 | 最低系统 | 主程序 macOS 15.0；Workflow Extension 最低 macOS 15.6 |

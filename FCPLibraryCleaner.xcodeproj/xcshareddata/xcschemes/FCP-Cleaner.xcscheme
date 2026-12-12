@@ -36,6 +36,20 @@
                ReferencedContainer = "container:FCPLibraryCleaner.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "8F18871B7A5B3809490294A4"
+               BuildableName = "fcp-library-scanner"
+               BlueprintName = "fcp-library-scanner"
+               ReferencedContainer = "container:FCPLibraryCleaner.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

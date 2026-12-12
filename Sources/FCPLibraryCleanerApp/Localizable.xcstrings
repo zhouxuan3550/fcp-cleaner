@@ -1,4221 +1,4707 @@
 {
-  "sourceLanguage" : "zh-Hans",
-  "strings" : {
-    "空间说明：废纸篓里的项目与隔离舱克隆共享同一份数据块——在 Finder 清空废纸篓之前，空间不会真正释放；清空后克隆仍会占用到保留期结束或手动释放。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Space note: Trash items and vault clones share the same data blocks — space is not really freed until you empty the Trash in Finder; after that, clones keep occupying space until they expire or you release them." } }
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    " · %@ 天后恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · resumes in %@ days"
+          }
+        }
+      }
+    },
+    " · %@ 项失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · %@ failed"
+          }
+        }
+      }
+    },
+    "%@ · %@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ items"
+          }
+        }
+      }
+    },
+    "%@ · GitHub 仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · GitHub Repository"
+          }
+        }
+      }
+    },
+    "%@ · 移入废纸篓 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · Moved %2$@ to Trash"
+          }
+        }
+      }
+    },
+    "%@ 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ libraries"
+          }
+        }
+      }
+    },
+    "%@ 个批次的克隆仍在占用约 %@ 空间；删除后这些清理将无法原位还原。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ batch(es) of clones still occupy about %2$@; deleting them makes these cleanups impossible to restore in place."
+          }
+        }
+      }
+    },
+    "%@ 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files"
+          }
+        }
+      }
+    },
+    "%@ 个资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ libraries"
+          }
+        }
+      }
+    },
+    "%@ 个（%@ 断链）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ items (%2$@ broken)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个（%@ 断链）"
+          }
+        }
+      }
+    },
+    "%@ 分 %@ 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@m %2$@s"
+          }
+        }
+      }
+    },
+    "%@ 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ min"
+          }
+        }
+      }
+    },
+    "%@ 剩余 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ left"
+          }
+        }
+      }
+    },
+    "%@ 天未使用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unused for %@"
+          }
+        }
+      }
+    },
+    "%@ 小时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hr"
+          }
+        }
+      }
+    },
+    "%@ 小时 %@ 分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@h %2$@m"
+          }
+        }
+      }
+    },
+    "%@ 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sec"
+          }
+        }
+      }
+    },
+    "%@ 空间不足": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is low on space"
+          }
+        }
+      }
+    },
+    "%@ 近30天 %@ · 累计 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: last 30 days %2$@ · all time %3$@"
+          }
+        }
+      }
+    },
+    "%@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ items"
+          }
+        }
+      }
+    },
+    "%@ 项失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ failed"
+          }
+        }
+      }
+    },
+    "%@ 项未完成 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ unfinished · %2$@"
+          }
+        }
+      }
+    },
+    "%@，%@ 个资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ libraries"
+          }
+        }
+      }
+    },
+    "%@，%@ 个资源库，可清理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ libraries, %3$@ cleanable"
+          }
+        }
       }
     },
-    "已释放隔离舱" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vault Released" } }
+    "%@：可清理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ cleanable"
+          }
+        }
       }
     },
-    "废纸篓已清空，隔离舱克隆随之删除，释放约 %@" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Trash was emptied and the vault clones were deleted, freeing about %@" } }
+    "%@：可用 %@，可清理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ available, %3$@ cleanable"
+          }
+        }
       }
     },
-    "废纸篓已清空，隔离舱仍持有块引用" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trash emptied, but vault clones still hold block references" } }
+    "%@：展开查看明细": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: expand details"
+          }
+        }
       }
     },
-    "%@ 个批次的克隆仍在占用约 %@ 空间；删除后这些清理将无法原位还原。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ batch(es) of clones still occupy about %2$@; deleting them makes these cleanups impossible to restore in place." } }
+    "%@：无候选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: no candidates"
+          }
+        }
       }
     },
-    "立即释放" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Release Now" } }
+    "0 字节": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 bytes"
+          }
+        }
       }
     },
-    "删除这些批次的隔离舱克隆，真正回收磁盘空间" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete the vault clones of these batches to actually reclaim disk space" } }
+    "1 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 file"
+          }
+        }
       }
     },
-    "（日志读取超时或被中止，以上为已获取的部分）" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "(Log reading timed out or was aborted; the text above is everything that was retrieved.)" } }
+    "1 分钟以内": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 1 minute"
+          }
+        }
       }
     },
-    "FCP Cleaner" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "FCP Cleaner" } }
+    "1 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day"
+          }
+        }
       }
     },
-    "该 Event 目录 24 小时内有修改，渲染缓存可能正在生成——建议保留" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "This Event folder changed within the last 24 hours, so its render cache may still be generating — keeping it is recommended" } }
+    "1 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 item"
+          }
+        }
       }
     },
-    "清理受阻" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup blocked" } }
+    "3 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 days"
+          }
+        }
       }
     },
-    "重新检查" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check again" } }
+    "7 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days"
+          }
+        }
       }
     },
-    "检查资源库和磁盘状态，仍失败时请重新扫描。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the library and disk, then rescan if the problem persists." } }
+    "7 天内不再提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snooze for 7 days"
+          }
+        }
       }
     },
-    "在 Final Cut Pro 中关闭此资源库；若仍受阻，退出 FCP 后重新检查。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close this library in Final Cut Pro. If it remains blocked, quit Final Cut Pro and check again." } }
+    ">30 天未改": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ">30d inactive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ">30 天未改"
+          }
+        }
       }
     },
-    "连接原磁盘并确认已挂载，然后重新扫描。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reconnect and mount the original disk, then rescan." } }
+    ">7 天未改": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ">7d inactive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ">7 天未改"
+          }
+        }
       }
     },
-    "检查磁盘只读状态和缓存目录的写入权限，再重新检查。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check whether the disk is read-only and whether the cache folder is writable, then check again." } }
+    "Dry Run: %@ 项，%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dry run: %1$@ items, %2$@"
+          }
+        }
       }
     },
-    "在 Finder 中检查资源库和缓存目录的访问权限，再重新检查。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check access to the library and cache folder in Finder, then check again." } }
+    "FCP Cleaner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner"
+          }
+        }
       }
     },
-    "资源库或缓存已变化，请重新扫描后再清理。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The library or cache changed. Rescan before cleaning." } }
+    "FCP Cleaner 定时检查完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Scheduled Check Finished"
+          }
+        }
       }
     },
-    "检查磁盘空间和废纸篓权限，再重新检查。" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check disk space and Trash permissions, then check again." } }
+    "FCP Cleaner 扫描资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Scanning Libraries"
+          }
+        }
       }
     },
-    "概览" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview"
+    "FCP Cleaner 批量预检与清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Batch Preflight & Cleanup"
           }
         }
       }
     },
-    "明细" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details"
+    "FCP Cleaner 清理完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Cleanup Finished"
           }
         }
       }
     },
-    "资源库内容" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library Sections"
+    "FCP Cleaner 清理结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Cleanup Ended"
           }
         }
       }
     },
-    "打开完整记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Full History"
+    "FCP Cleaner 清理资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Cleaning Library"
           }
         }
       }
     },
-    "全部时间" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All Time"
+    "FCP Cleaner 诊断信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FCP Cleaner Diagnostics"
           }
         }
       }
     },
-    "已验证" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verified"
+    "Final Cut Pro 正在使用此资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut Pro is using this library"
           }
         }
       }
     },
-    "1 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 item"
+    "Final Cut Pro 正在使用此资源库，无法原位还原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut Pro is using this library; in-place restore is unavailable"
           }
         }
       }
     },
-    "1 个文件" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 file"
+    "Final Cut Pro 正在使用此资源库，请先关闭该资源库后再清理。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut Pro is using this library. Close it in Final Cut Pro before cleaning."
           }
         }
       }
     },
-    "%@：可清理 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@ cleanable"
+    "Final Cut 自动备份：%@ 个（共 %@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut Backups: %1$@ (%2$@ total)"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut 自动备份：%@ 个（共 %@）"
+          }
         }
       }
     },
-    "%@：无候选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: no candidates"
+    "Final Cut 自动备份：%@ 个（共 %@，超 30 天 %@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut Backups: %1$@ (%2$@ total, %3$@ older than 30d)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Cut 自动备份：%@ 个（共 %@，超 30 天 %@）"
           }
         }
       }
     },
-    "%@：展开查看明细" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: expand details"
+    "GitHub 仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Repository"
           }
         }
       }
     },
-    "选择此 Event 清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select this Event for cleanup"
+    "Original Media 媒体清单（%@ 个文件，共 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original Media inventory (%@ files, %@ total)"
           }
         }
       }
     },
-    "切换当前资源库的批量勾选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toggle current library for batch cleanup"
+    "log show 失败（exit %@）：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "log show failed (exit %1$@): %2$@"
           }
         }
       }
     },
-    "筛选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filter"
+    "log show 无法启动：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not launch log show: %@"
           }
         }
       }
     },
-    "精确大小：%@ 字节" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exact size: %@ bytes"
+    "zip 打包失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zip packaging failed: %@"
           }
         }
       }
     },
-    "展开全部 %@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show all %@ items"
+    "上次可访问 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last accessible %@"
           }
         }
       }
     },
-    "收起明细" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show fewer"
+    "上次扫描估算，待重扫": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate from last scan; pending rescan"
           }
         }
       }
     },
-    "扫描进度" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan progress"
+    "上次清理中断：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last cleanup interrupted: %@"
           }
         }
       }
     },
-    "准备中" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparing"
+    "不保留": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never keep"
           }
         }
       }
     },
-    "%@ · %@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ items"
+    "不到 1 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 1 second"
           }
         }
       }
     },
-    "%@ · GitHub 仓库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · GitHub Repository"
+    "不是有效的 Final Cut Pro 资源库：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a valid Final Cut Pro library: %@"
           }
         }
       }
     },
-    "%@ · 移入废纸篓 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · Moved %2$@ to Trash"
+    "与约一周前的扫描采样相比，资源库总体积的增长量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Growth versus the scan sample taken about a week ago"
           }
         }
       }
     },
-    "%@ 个" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ libraries"
+    "主目录：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home directory: %@"
           }
         }
       }
     },
-    "%@ 个文件" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ files"
+    "亮色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
           }
         }
       }
     },
-    "%@ 个资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ libraries"
+    "仅为排序推荐；是否清理、何时清理完全由你决定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorting suggestions only — whether and when to clean is entirely up to you"
           }
         }
       }
     },
-    "%@ 分 %@ 秒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@m %2$@s"
+    "仅清空本次记录中可验证的废纸篓项目，删除后无法恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only verifiable Trash items in this record are deleted. This cannot be undone."
           }
         }
       }
     },
-    "%@ 分钟" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ min"
+    "仅统计·不清理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observed · Protected"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅统计·不清理"
+          }
         }
       }
     },
-    "%@ 剩余 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ left"
+    "仅识别工作目录中的疑似缓存文件夹，无法确认其是否被其他资源库使用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only suspected cache folders in work directories are listed; whether other libraries reference them cannot be confirmed."
           }
         }
       }
     },
-    "%@ 天未使用" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unused for %@"
+    "从列表移除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from List"
           }
         }
       }
     },
-    "%@ 小时" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ hr"
+    "代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy"
           }
         }
       }
     },
-    "%@ 小时 %@ 分" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@h %2$@m"
+    "代理媒体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy Media"
           }
         }
       }
     },
-    "%@ 秒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sec"
+    "代理媒体: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy Media: %@"
           }
         }
       }
     },
-    "%@ 空间不足" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is low on space"
+    "以下判定基于 %@ 的扫描指纹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The classifications below are based on fingerprints scanned at %@"
           }
         }
       }
     },
-    "%@ 近30天 %@ · 累计 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: last 30 days %2$@ · all time %3$@"
+    "优化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized"
           }
         }
       }
     },
-    "%@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ items"
+    "优化媒体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized Media"
           }
         }
       }
     },
-    "%@ 项失败" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ failed"
+    "优化媒体: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized Media: %@"
           }
         }
       }
     },
-    "%@ 项未完成 · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ unfinished · %2$@"
+    "低于 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below %@"
           }
         }
       }
     },
-    "%@，%@ 个资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@ libraries"
+    "低于 %@ 的资源库会显示在这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libraries below %@ appear here"
           }
         }
       }
     },
-    "%@，%@ 个资源库，可清理 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@ libraries, %3$@ cleanable"
+    "低于 %@ 的资源库会自动跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libraries below %@ are skipped automatically"
           }
         }
       }
     },
-    "%@：可用 %@，可清理 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@ available, %3$@ cleanable"
+    "低于门槛": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below threshold"
           }
         }
       }
     },
-    "1 分钟以内" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Under 1 minute"
+    "体积趋势": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size Trend"
           }
         }
       }
     },
-    "7 天内不再提醒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Snooze for 7 days"
+    "体积趋势：共 %@ 次扫描采样，最新 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size trend: %1$@ samples, latest %2$@"
           }
         }
       }
     },
-    "Dry Run: %@ 项，%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dry run: %1$@ items, %2$@"
+    "光流分析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optical Flow"
           }
         }
       }
     },
-    "FCP Cleaner 定时检查完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Scheduled Check Finished"
+    "全选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select All"
           }
         }
       }
     },
-    "FCP Cleaner 扫描资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Scanning Libraries"
+    "全选可清理资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select All Cleanable Libraries"
           }
         }
       }
     },
-    "FCP Cleaner 批量预检与清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Batch Preflight & Cleanup"
+    "全部扫描完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Scans Finished"
           }
         }
       }
     },
-    "FCP Cleaner 清理完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Cleanup Finished"
+    "全部时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Time"
           }
         }
       }
     },
-    "FCP Cleaner 清理结束" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Cleanup Ended"
+    "全部移入废纸篓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move All to Trash"
           }
         }
       }
     },
-    "FCP Cleaner 清理资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Cleaning Library"
+    "共 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total %@"
           }
         }
       }
     },
-    "FCP Cleaner 诊断信息" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FCP Cleaner Diagnostics"
+    "共享": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared"
           }
         }
       }
     },
-    "Final Cut Pro 正在使用此资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final Cut Pro is using this library"
+    "关于": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
           }
         }
       }
     },
-    "Final Cut Pro 正在使用此资源库，请先关闭该资源库后再清理。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final Cut Pro is using this library. Close it in Final Cut Pro before cleaning."
+    "关闭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
           }
         }
       }
     },
-    "GitHub 仓库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub Repository"
+    "关闭通知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss Notification"
           }
         }
       }
     },
-    "log show 失败（exit %@）：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "log show failed (exit %1$@): %2$@"
+    "其他 %@ 个 Event": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ other Events"
           }
         }
       }
     },
-    "log show 无法启动：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not launch log show: %@"
+    "其他窗口正在处理清理记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another window is processing history records"
           }
         }
       }
     },
-    "zip 打包失败：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zip packaging failed: %@"
+    "其他缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Cache"
           }
         }
       }
     },
-    "上次可访问 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last accessible %@"
+    "其余 %@ 条断链可导出完整清单查看": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more broken links — export the full list to inspect"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其余 %@ 条断链可导出完整清单查看"
+          }
         }
       }
     },
-    "上次清理中断：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last cleanup interrupted: %@"
+    "内置卷清理前自动创建本地快照，误删可整体回滚；快照由系统按需自动回收。外置卷的系统机制不可用，仍以废纸篓为回滚保障。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before cleaning, a local APFS snapshot is created on the internal disk so mistakes can be rolled back; the system reclaims snapshots as needed. External disks lack this system mechanism — Trash remains the rollback guarantee there."
           }
         }
       }
     },
-    "不到 1 秒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Under 1 second"
+    "准备中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing"
           }
         }
       }
     },
-    "不是有效的 Final Cut Pro 资源库：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not a valid Final Cut Pro library: %@"
+    "分析(受保护)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysis (Protected)"
           }
         }
       }
     },
-    "与约一周前的扫描采样相比，资源库总体积的增长量" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Growth versus the scan sample taken about a week ago"
+    "分析文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysis Files"
           }
         }
       }
     },
-    "主目录：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Home directory: %@"
+    "分析文件(受保护): %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysis Files (protected): %@"
           }
         }
       }
     },
-    "亮色" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light"
+    "切换当前资源库的批量勾选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle current library for batch cleanup"
           }
         }
       }
     },
-    "仅为排序推荐；是否清理、何时清理完全由你决定" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sorting suggestions only — whether and when to clean is entirely up to you"
+    "删除这些批次的隔离舱克隆，真正回收磁盘空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the vault clones of these batches to actually reclaim disk space"
           }
         }
       }
     },
-    "仅清空本次记录中可验证的废纸篓项目，删除后无法恢复。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only verifiable Trash items in this record are deleted. This cannot be undone."
+    "到点自动发现并增量扫描，完成后仅发送通知，绝不自动清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discovers and scans incrementally on schedule, then notifies only — never cleans automatically"
           }
         }
       }
     },
-    "仅识别工作目录中的疑似缓存文件夹，无法确认其是否被其他资源库使用。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only suspected cache folders in work directories are listed; whether other libraries reference them cannot be confirmed."
+    "剩余 %@，FCP Cleaner 可清理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left · FCP Cleaner can free %@"
           }
         }
       }
     },
-    "从列表移除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove from List"
+    "剪辑中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing"
           }
         }
       }
     },
-    "代理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy"
+    "加入批量清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Batch"
           }
         }
       }
     },
-    "代理媒体" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy Media"
+    "包含外置缓存 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes external caches %@"
           }
         }
       }
     },
-    "代理媒体: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy Media: %@"
+    "原位还原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore in Place"
           }
         }
       }
     },
-    "以下判定基于 %@ 的扫描指纹" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The classifications below are based on fingerprints scanned at %@"
+    "原位还原完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In-place restore complete"
           }
         }
       }
     },
-    "优化" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optimized"
+    "原位还原未完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In-place restore incomplete"
           }
         }
       }
     },
-    "优化媒体" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optimized Media"
+    "原位还原未完成：原路径已被占用或内容校验未通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore incomplete — the original path is occupied or failed verification"
           }
         }
       }
     },
-    "优化媒体: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optimized Media: %@"
+    "原始媒体/工程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original Media / Projects"
           }
         }
       }
     },
-    "低于 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below %@"
+    "原始媒体与工程数据: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original Media & Projects: %@"
           }
         }
       }
     },
-    "低于 %@ 的资源库会显示在这里" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libraries below %@ appear here"
+    "双击此处选择": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-click to choose"
           }
         }
       }
     },
-    "低于 %@ 的资源库会自动跳过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libraries below %@ are skipped automatically"
+    "发现 %@ 个资源库 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %1$@ libraries · %2$@"
           }
         }
       }
     },
-    "低于门槛" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below threshold"
+    "发现后将自动扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning starts automatically after discovery"
           }
         }
       }
     },
-    "体积趋势" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Size Trend"
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
           }
         }
       }
     },
-    "体积趋势：共 %@ 次扫描采样，最新 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Size trend: %1$@ samples, latest %2$@"
+    "取消全选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect All"
           }
         }
       }
     },
-    "光流分析" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optical Flow"
+    "取消勾选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect"
           }
         }
       }
     },
-    "全选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select All"
+    "取消忽略": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unignore"
           }
         }
       }
     },
-    "全选可清理资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select All Cleanable Libraries"
+    "取消批量清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Batch Cleanup"
           }
         }
       }
     },
-    "全部扫描完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All Scans Finished"
+    "取消批量选择": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Batch Selection"
           }
         }
       }
     },
-    "全部移入废纸篓" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move All to Trash"
+    "取消清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Cleanup"
           }
         }
       }
     },
-    "共 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total %@"
+    "取消选择全部%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect all %1$@"
           }
         }
       }
     },
-    "共享" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shared"
+    "受保护分析文件 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected Analysis Files %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受保护分析文件 %@"
           }
         }
       }
     },
-    "关于" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About"
+    "只显示此磁盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This disk only"
           }
         }
       }
     },
-    "关闭" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
+    "可安全清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe to Clean"
           }
         }
       }
     },
-    "关闭通知" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss Notification"
+    "可按 Event 或共享目录取消勾选；确认后仅清理所选条目，全部仍逐项复核指纹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncheck by Event or shared folder; only checked items are cleaned after fingerprint re-verification"
           }
         }
       }
     },
-    "其他 %@ 个 Event" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ other Events"
+    "可清理体积": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanable Size"
           }
         }
       }
     },
-    "其他窗口正在处理清理记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another window is processing history records"
+    "可清理合计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total cleanable"
           }
         }
       }
     },
-    "其他缓存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other Cache"
+    "可清理空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanable Space"
           }
         }
       }
     },
-    "内置卷清理前自动创建本地快照，误删可整体回滚；快照由系统按需自动回收。外置卷的系统机制不可用，仍以废纸篓为回滚保障。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before cleaning, a local APFS snapshot is created on the internal disk so mistakes can be rolled back; the system reclaims snapshots as needed. External disks lack this system mechanism — Trash remains the rollback guarantee there."
+    "可清理空间低于 %@ 的项目会自动跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libraries below %@ are skipped automatically"
           }
         }
       }
     },
-    "分析(受保护)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analysis (Protected)"
+    "可清理空间低于 %@，已自动跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanable space is below %@ — skipped automatically"
           }
         }
       }
     },
-    "分析文件" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analysis Files"
+    "可用 %@ · 可清理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ available · %2$@ cleanable"
           }
         }
       }
     },
-    "分析文件(受保护): %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analysis Files (protected): %@"
+    "右键资源库可选择「7 天内不再提醒」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right-click a library to snooze reminders for 7 days"
           }
         }
       }
     },
-    "到点自动发现并增量扫描，完成后仅发送通知，绝不自动清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discovers and scans incrementally on schedule, then notifies only — never cleans automatically"
+    "各卷压力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume Pressure"
           }
         }
       }
     },
-    "剩余 %@，FCP Cleaner 可清理 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ left · FCP Cleaner can free %@"
+    "合计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
           }
         }
       }
     },
-    "加入批量清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Batch"
+    "含 %@ 个库外链接原片（%@ 个目标离线），归档前请先核对媒体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ original media files link outside the library (%@ targets offline); verify media before archiving"
           }
         }
       }
     },
-    "包含外置缓存 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes external caches %@"
+    "含 %@ 个库外链接原片，归档移盘前建议先在 FCP 中合并媒体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ original media files link outside the library; consolidate media in FCP before archiving or moving drives"
           }
         }
       }
     },
-    "原始媒体/工程" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original Media / Projects"
+    "命令行工具（fcp-cleaner）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command-Line Tool (fcp-cleaner)"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命令行工具（fcp-cleaner）"
+          }
         }
       }
     },
-    "原始媒体与工程数据: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original Media & Projects: %@"
+    "在 Final Cut Pro 中关闭此资源库；若仍受阻，退出 FCP 后重新检查。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close this library in Final Cut Pro. If it remains blocked, quit Final Cut Pro and check again."
           }
         }
       }
     },
-    "双击此处选择" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-click to choose"
+    "在 Finder 中定位": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal in Finder"
           }
         }
       }
     },
-    "发现 %@ 个资源库 · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Found %1$@ libraries · %2$@"
+    "在 Finder 中打开": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Finder 中打开"
           }
         }
       }
     },
-    "发现后将自动扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanning starts automatically after discovery"
+    "在 Finder 中显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
           }
         }
       }
     },
-    "取消" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
+    "在 Finder 中显示外置缓存目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the external cache folder in Finder"
           }
         }
       }
     },
-    "取消全选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deselect All"
+    "在 Finder 中显示当前资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the current library in Finder"
           }
         }
       }
     },
-    "取消勾选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deselect"
+    "在 Finder 中检查资源库和缓存目录的访问权限，再重新检查。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check access to the library and cache folder in Finder, then check again."
           }
         }
       }
     },
-    "取消忽略" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unignore"
+    "在当前条目完成后停止，已清理部分保留": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops after the current item; already-cleaned items are kept"
           }
         }
       }
     },
-    "取消批量选择" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Batch Selection"
+    "增量复用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache Reused"
           }
         }
       }
     },
-    "取消清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel Cleanup"
+    "增长最快": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastest Growing"
           }
         }
       }
     },
-    "0 字节" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0 bytes"
+    "复制安装命令": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Install Command"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制安装命令"
+          }
         }
       }
     },
-    "疑似" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Likely"
+    "外置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External"
           }
         }
       }
     },
-    "未验证" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unverified"
+    "外置盘诊断": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk Diagnostics"
           }
         }
       }
     },
-    "上次扫描估算，待重扫" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimate from last scan; pending rescan"
+    "外置盘诊断中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnosing disk…"
           }
         }
       }
     },
-    "取消批量清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel Batch Cleanup"
+    "外观": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
           }
         }
       }
     },
-    "清理已取消" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanup Cancelled"
+    "外链位置分布": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External Link Locations"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外链位置分布"
+          }
         }
       }
     },
-    "批量清理已取消" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Batch Cleanup Cancelled"
+    "大小不可用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size unavailable"
           }
         }
       }
     },
-    "在当前条目完成后停止，已清理部分保留" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stops after the current item; already-cleaned items are kept"
+    "安全预检与保护机制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety preflight & protections"
           }
         }
       }
     },
-    "取消选择全部%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deselect all %1$@"
+    "安全预检通过：已检查 Final Cut Pro 占用及磁盘状态，清理前会逐项复核文件指纹，并移入废纸篓。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preflight passed: Final Cut Pro usage and disk state checked, every item re-verified by fingerprint before moving to Trash."
           }
         }
       }
     },
-    "只显示此磁盘" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This disk only"
+    "完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
           }
         }
       }
     },
-    "可安全清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safe to Clean"
+    "完成与空间通知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completion & Space Notifications"
           }
         }
       }
     },
-    "可按 Event 或共享目录取消勾选；确认后仅清理所选条目，全部仍逐项复核指纹" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uncheck by Event or shared folder; only checked items are cleaned after fingerprint re-verification"
+    "完整重新扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full rescan"
           }
         }
       }
     },
-    "可清理体积" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanable Size"
+    "定时检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled Check"
           }
         }
       }
     },
-    "可清理空间" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanable Space"
+    "对指定资源库做增量扫描并等待完成，返回当前可安全清理的空间。名称留空则扫描全部资源库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incrementally scans the given library and waits for completion, returning the currently cleanable size. Leave the name empty to scan all libraries."
           }
         }
       }
     },
-    "可清理空间低于 %@ 的项目会自动跳过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libraries below %@ are skipped automatically"
+    "导出 CSV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export CSV"
           }
         }
       }
     },
-    "可清理空间低于 %@，已自动跳过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanable space is below %@ — skipped automatically"
+    "导出 CSV 清单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export CSV List"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 CSV 清单"
           }
         }
       }
     },
-    "可用 %@ · 可清理 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ available · %2$@ cleanable"
+    "导出 JSON": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export JSON"
           }
         }
       }
     },
-    "右键资源库可选择「7 天内不再提醒」" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right-click a library to snooze reminders for 7 days"
+    "导出 Markdown 报告": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Markdown Report"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 Markdown 报告"
+          }
         }
       }
     },
-    "各卷压力" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volume Pressure"
+    "导出时间：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported at: %@"
           }
         }
       }
     },
-    "合计" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total"
+    "导出清单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export List"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出清单"
           }
         }
       }
     },
-    "在 Finder 中显示" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in Finder"
+    "导出清理记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export History"
           }
         }
       }
     },
-    "在 Finder 中显示当前资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show the current library in Finder"
+    "导出诊断信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Diagnostics"
           }
         }
       }
     },
-    "增量复用" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cache Reused"
+    "导出诊断信息…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Diagnostics…"
           }
         }
       }
     },
-    "增长最快" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fastest Growing"
+    "将已选生成文件移入废纸篓？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the selected generated files to Trash?"
           }
         }
       }
     },
-    "外置" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "External"
+    "将永久删除所有隔离舱克隆，清理历史保留但不再支持原位还原。此操作不可撤销。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All vault clones will be permanently deleted. Cleanup history is kept, but in-place restore will no longer be available. This cannot be undone."
           }
         }
       }
     },
-    "外置盘诊断" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disk Diagnostics"
+    "将生成文件移入废纸篓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move generated files to Trash"
           }
         }
       }
     },
-    "外置盘诊断中…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnosing disk…"
+    "尚未扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not scanned yet"
           }
         }
       }
     },
-    "外观" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appearance"
+    "展开全部 %@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all %@ items"
           }
         }
       }
     },
-    "大小不可用" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Size unavailable"
+    "工作目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work Directories"
           }
         }
       }
     },
-    "安全预检与保护机制" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safety preflight & protections"
+    "已保护分析文件 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysis files protected: %@"
           }
         }
       }
     },
-    "安全预检通过：已检查 Final Cut Pro 占用及磁盘状态，清理前会逐项复核文件指纹，并移入废纸篓。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preflight passed: Final Cut Pro usage and disk state checked, every item re-verified by fingerprint before moving to Trash."
+    "已创建本地快照 %@，系统可按需自动回收": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local snapshot created at %1$@ — reclaimed automatically as needed"
           }
         }
       }
     },
-    "完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
+    "已原位还原 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored in place: %@"
           }
         }
       }
     },
-    "完成与空间通知" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completion & Space Notifications"
+    "已原位还原 %@ 项，%@ 项未完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %1$@ items in place, %2$@ incomplete"
           }
         }
       }
     },
-    "完整重新扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full rescan"
+    "已复制命令": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command Copied"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制命令"
+          }
         }
       }
     },
-    "定时检查" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scheduled Check"
+    "已就绪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
           }
         }
       }
     },
-    "对指定资源库做增量扫描并等待完成，返回当前可安全清理的空间。名称留空则扫描全部资源库。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incrementally scans the given library and waits for completion, returning the currently cleanable size. Leave the name empty to scan all libraries."
+    "已忽略": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignored"
           }
         }
       }
     },
-    "导出 CSV" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export CSV"
+    "已忽略目录（自动发现不再扫描）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignored directories (no longer auto-discovered)"
           }
         }
       }
     },
-    "导出 JSON" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export JSON"
+    "已忽略至 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignored until %@"
           }
         }
       }
     },
-    "导出时间：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exported at: %@"
+    "已恢复 %@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %@ items"
           }
         }
       }
     },
-    "导出清理记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export History"
+    "已恢复 %@ 项，%@ 项失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %1$@ items, %2$@ failed"
           }
         }
       }
     },
-    "导出诊断信息" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export Diagnostics"
+    "已扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanned"
           }
         }
       }
     },
-    "导出诊断信息…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export Diagnostics…"
+    "已检查 %@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked %@ items"
           }
         }
       }
     },
-    "将已选生成文件移入废纸篓？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move the selected generated files to Trash?"
+    "已检查 Final Cut Pro 是否占用资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked whether Final Cut Pro holds the library open"
           }
         }
       }
     },
-    "将生成文件移入废纸篓" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move generated files to Trash"
+    "已检查资源库及目标位置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked the library and destination volume"
           }
         }
       }
     },
-    "尚未扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not scanned yet"
+    "已清空 %@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted %@ items"
           }
         }
       }
     },
-    "工作目录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Work Directories"
+    "已清空 %@ 项，%@ 项未清空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted %1$@ items, %2$@ could not be deleted"
           }
         }
       }
     },
-    "已保护分析文件 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analysis files protected: %@"
+    "已跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
           }
         }
       }
     },
-    "已创建本地快照 %@，系统可按需自动回收" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local snapshot created at %1$@ — reclaimed automatically as needed"
+    "已选 %@ 个资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ libraries selected"
           }
         }
       }
     },
-    "已就绪" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready"
+    "已选 %@/%@ 项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@/%2$@ selected"
           }
         }
       }
     },
-    "已忽略" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignored"
+    "已释放隔离舱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault Released"
           }
         }
       }
     },
-    "已忽略目录（自动发现不再扫描）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignored directories (no longer auto-discovered)"
+    "已验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified"
           }
         }
       }
     },
-    "已忽略至 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignored until %@"
+    "平均执行耗时：%@（%@ 次有记录）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average duration: %1$@ (%2$@ recorded runs)"
           }
         }
       }
     },
-    "已恢复 %@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restored %@ items"
+    "库级共享": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library-level shared"
           }
         }
       }
     },
-    "已恢复 %@ 项，%@ 项失败" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restored %1$@ items, %2$@ failed"
+    "应用版本：%@（Build %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App version: %1$@ (Build %2$@)"
           }
         }
       }
     },
-    "已扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanned"
+    "废纸篓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
           }
         }
       }
     },
-    "已检查 %@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checked %@ items"
+    "废纸篓保护": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash Protection"
           }
         }
       }
     },
-    "已检查 Final Cut Pro 是否占用资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checked whether Final Cut Pro holds the library open"
+    "废纸篓已清空，隔离舱仍持有块引用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash emptied, but vault clones still hold block references"
           }
         }
       }
     },
-    "已检查资源库及目标位置" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checked the library and destination volume"
+    "废纸篓已清空，隔离舱克隆随之删除，释放约 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Trash was emptied and the vault clones were deleted, freeing about %@"
           }
         }
       }
     },
-    "已清空 %@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deleted %@ items"
+    "开启后，波形与缩略图从渲染文件中拆分为独立候选（两者 FCP 秒级重生），高代价渲染文件随之保留，可单独清理。切换后首次扫描会全量重扫。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When enabled, waveforms and thumbnails are split from Render Files as separate candidates (rebuilt in seconds by FCP) while high-cost renders stay protected. Toggling triggers a full rescan on next scan."
           }
         }
       }
     },
-    "已清空 %@ 项，%@ 项未清空" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deleted %1$@ items, %2$@ could not be deleted"
+    "开始清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Cleaning"
           }
         }
       }
     },
-    "已跳过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skipped"
+    "引用关系需在 Final Cut Pro 内对照复查，本报告不判定孤立性。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross-check references inside Final Cut Pro; this report does not determine orphan status."
           }
         }
       }
     },
-    "已选 %@ 个资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ libraries selected"
+    "当前可清理 %@（%@ 个资源库），请打开应用确认后清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ currently cleanable (%2$@ libraries). Open the app to review and clean."
           }
         }
       }
     },
-    "已选 %@/%@ 项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/%2$@ selected"
+    "当前隔离舱：%@ 个批次 · 约 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault: %@ batches · about %@"
           }
         }
       }
     },
-    "平均执行耗时：%@（%@ 次有记录）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Average duration: %1$@ (%2$@ recorded runs)"
+    "当前隔离舱：空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault: empty"
           }
         }
       }
     },
-    "库级共享" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library-level shared"
+    "彻底删除后预计 %@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated reclaim after permanent deletion: %1$@–%2$@"
           }
         }
       }
     },
-    "应用版本：%@（Build %@）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App version: %1$@ (Build %2$@)"
+    "彻底删除后预计可释放 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated reclaim after permanent deletion: %@"
           }
         }
       }
     },
-    "废纸篓" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trash"
+    "待扫描 %@ 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ awaiting scan"
           }
         }
       }
     },
-    "废纸篓保护" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trash Protection"
+    "待清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Clean"
           }
         }
       }
     },
-    "开始清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start Cleaning"
+    "快照与指纹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshot & Fingerprints"
           }
         }
       }
     },
-    "当前可清理 %@（%@ 个资源库），请打开应用确认后清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ currently cleanable (%2$@ libraries). Open the app to review and clean."
+    "忽略": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore"
           }
         }
       }
     },
-    "彻底删除后预计 %@–%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated reclaim after permanent deletion: %1$@–%2$@"
+    "忽略所在目录的全部资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore all libraries in this folder"
           }
         }
       }
     },
-    "彻底删除后预计可释放 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated reclaim after permanent deletion: %@"
+    "总体积": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Size"
           }
         }
       }
     },
-    "待扫描 %@ 个" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ awaiting scan"
+    "总览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
           }
         }
       }
     },
-    "待清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To Clean"
+    "总览：合计、各卷压力与推荐": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview: totals, volume pressure and suggestions"
           }
         }
       }
     },
-    "快照与指纹" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Snapshot & Fingerprints"
+    "恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
           }
         }
       }
     },
-    "忽略" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignore"
+    "所选活跃期内没有可清理的旧 Event": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No older Events match the selected activity window"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选活跃期内没有可清理的旧 Event"
+          }
         }
       }
     },
-    "忽略所在目录的全部资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignore all libraries in this folder"
+    "所选的不是原资源库（%@），请重新选择同一个 .fcpbundle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not the original library (%1$@). Pick the same .fcpbundle again."
           }
         }
       }
     },
-    "总体积" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total Size"
+    "所选资源库暂无候选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No candidates in selected libraries"
           }
         }
       }
     },
-    "总览" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview"
+    "打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
           }
         }
       }
     },
-    "总览：合计、各卷压力与推荐" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview: totals, volume pressure and suggestions"
+    "打开 %@ 的 GitHub 仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the GitHub repository for %1$@"
           }
         }
       }
     },
-    "恢复" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore"
+    "打开完整记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Full History"
           }
         }
       }
     },
-    "所选的不是原资源库（%@），请重新选择同一个 .fcpbundle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That is not the original library (%1$@). Pick the same .fcpbundle again."
+    "打开调色师手册的小红书主页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Colorist Handbook on Xiaohongshu"
           }
         }
       }
     },
-    "打开" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open"
+    "扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan"
           }
         }
       }
     },
-    "打开 %@ 的 GitHub 仓库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the GitHub repository for %1$@"
+    "扫描中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning"
           }
         }
       }
     },
-    "打开调色师手册的小红书主页" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Colorist Handbook on Xiaohongshu"
+    "扫描中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning…"
           }
         }
       }
     },
-    "扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan"
+    "扫描任务最多同时运行 3 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most 3 scans run concurrently"
           }
         }
       }
     },
-    "扫描中" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanning"
+    "扫描后文件已发生变化：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files changed since the scan: %@"
           }
         }
       }
     },
-    "扫描中…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanning…"
+    "扫描在后台进行，可继续浏览其他资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning runs in the background — keep browsing other libraries"
           }
         }
       }
     },
-    "扫描任务最多同时运行 3 个" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At most 3 scans run concurrently"
+    "扫描失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan failed"
           }
         }
       }
     },
-    "扫描后文件已发生变化：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Files changed since the scan: %@"
+    "扫描失败 %@ 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ scans failed"
           }
         }
       }
     },
-    "扫描在后台进行，可继续浏览其他资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanning runs in the background — keep browsing other libraries"
+    "扫描工作目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Work Directories"
           }
         }
       }
     },
-    "扫描失败" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan failed"
+    "扫描资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Libraries"
           }
         }
       }
     },
-    "扫描失败 %@ 个" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ scans failed"
+    "扫描进度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan progress"
           }
         }
       }
     },
-    "扫描工作目录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan Work Directories"
+    "批量清理 %@ 个资源库？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean %@ libraries?"
           }
         }
       }
     },
-    "扫描资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan Libraries"
+    "批量清理完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Cleanup Finished"
           }
         }
       }
     },
-    "批量清理 %@ 个资源库？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clean %@ libraries?"
+    "批量清理已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Cleanup Cancelled"
           }
         }
       }
     },
-    "批量清理完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Batch Cleanup Finished"
+    "批量清理构成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Breakdown"
           }
         }
       }
     },
-    "拖入 .fcpbundle 资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop .fcpbundle libraries here"
+    "把本次清理的文件从隔离舱按原路径移回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move files from this cleanup back to their original paths from the vault"
           }
         }
       }
     },
-    "拖入 .fcpbundle 资源库，或双击选择" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop .fcpbundle libraries here, or double-click to choose"
+    "拖入 .fcpbundle 资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop .fcpbundle libraries here"
           }
         }
       }
     },
-    "拷贝资源库路径" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy Library Path"
+    "拖入 .fcpbundle 资源库，或双击选择": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop .fcpbundle libraries here, or double-click to choose"
           }
         }
       }
     },
-    "按 Event 拆分" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By Event"
+    "拷贝资源库路径": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Library Path"
           }
         }
       }
     },
-    "按名称" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By Name"
+    "按 Event 拆分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Event"
           }
         }
       }
     },
-    "按大小" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By Size"
+    "按名称": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Name"
           }
         }
       }
     },
-    "按最近使用" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By Recent Use"
+    "按大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Size"
           }
         }
       }
     },
-    "按清理记录所在月份统计（当地时间）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grouped by the month of each cleanup (local time)"
+    "按最近使用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Recent Use"
           }
         }
       }
     },
-    "排序：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sort: %@"
+    "按活跃期过滤": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by Activity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按活跃期过滤"
           }
         }
       }
     },
-    "搜索资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search libraries"
+    "按活跃期预选": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preselect by Activity"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按活跃期预选"
+          }
         }
       }
     },
-    "文件" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Files"
+    "按清理记录所在月份统计（当地时间）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grouped by the month of each cleanup (local time)"
           }
         }
       }
     },
-    "文件夹" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folders"
+    "排序：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort: %@"
           }
         }
       }
     },
-    "无法移入废纸篓：%@（%@）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not move to Trash: %1$@ (%2$@)"
+    "搜索资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search libraries"
           }
         }
       }
     },
-    "无法访问（检查磁盘连接与权限）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unreachable — check disk connection and permissions"
+    "支持脚本定时只读巡检、--event / --low-value-only 与 JSON 报告输出": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports scheduled read-only checks, --event / --low-value-only, and JSON reports"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持脚本定时只读巡检、--event / --low-value-only 与 JSON 报告输出"
           }
         }
       }
     },
-    "无法重建待清计划" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not rebuild the pending plan"
+    "收起明细": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show fewer"
           }
         }
       }
     },
-    "日期" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date"
+    "文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
           }
         }
       }
     },
-    "显示" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show"
+    "文件夹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folders"
           }
         }
       }
     },
-    "显示全部磁盘" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show All Disks"
+    "断链（离线）原片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broken (Offline) Original Media"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断链（离线）原片"
+          }
         }
       }
     },
-    "暂无记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No records yet"
+    "无法移入废纸篓：%@（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not move to Trash: %1$@ (%2$@)"
           }
         }
       }
     },
-    "暂无达到门槛的候选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No candidates above the threshold"
+    "无法访问（检查磁盘连接与权限）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreachable — check disk connection and permissions"
           }
         }
       }
     },
-    "暂无需要清理的资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No libraries need cleaning"
+    "无法重建待清计划": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not rebuild the pending plan"
           }
         }
       }
     },
-    "暗色" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark"
+    "日期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
           }
         }
       }
     },
-    "更多操作" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More Actions"
+    "明细": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
           }
         }
       }
     },
-    "最大安全清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum Safe Cleanup"
+    "显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
           }
         }
       }
     },
-    "未发现足够可清理的空间" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not enough cleanable space found"
+    "显示全部磁盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All Disks"
           }
         }
       }
     },
-    "未知" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown"
+    "暂无记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No records yet"
           }
         }
       }
     },
-    "未知卷" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown volume"
+    "暂无达到门槛的候选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No candidates above the threshold"
           }
         }
       }
     },
-    "未知错误" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown error"
+    "暂无需要清理的资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No libraries need cleaning"
           }
         }
       }
     },
-    "未设置" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not set"
+    "暗色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
           }
         }
       }
     },
-    "本周 +%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%@ this week"
+    "更多操作": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Actions"
           }
         }
       }
     },
-    "本月已清理 %@ 次 · 移入废纸篓 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ cleanups this month · %2$@ moved to Trash"
+    "最大安全清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum Safe Cleanup"
           }
         }
       }
     },
-    "本机发现" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On This Mac"
+    "未发现足够可清理的空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough cleanable space found"
           }
         }
       }
     },
-    "本次扫描没有候选目录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No candidate directories in this scan"
+    "未知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
           }
         }
       }
     },
-    "架构：%@ 核 / %@ 内存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Architecture: %1$@ cores / %2$@ memory"
+    "未知卷": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown volume"
           }
         }
       }
     },
-    "查看" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View"
+    "未知错误": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown error"
           }
         }
       }
     },
-    "查看可清理空间" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View Cleanable Space"
+    "未设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
           }
         }
       }
     },
-    "检查更新" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for Updates"
+    "未验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unverified"
           }
         }
       }
     },
-    "检查更新…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checking for Updates…"
+    "本周 +%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%@ this week"
           }
         }
       }
     },
-    "正在处理其他项目" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another operation is in progress"
+    "本周已释放": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freed this week"
           }
         }
       }
     },
-    "正在扫描资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanning library"
+    "本月已清理 %@ 次 · 移入废纸篓 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cleanups this month · %2$@ moved to Trash"
           }
         }
       }
     },
-    "正在查找 FCP 资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looking for FCP libraries"
+    "本机发现": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On This Mac"
           }
         }
       }
     },
-    "正在检查 %@/%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checking %1$@/%2$@"
+    "本次扫描没有候选目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No candidate directories in this scan"
           }
         }
       }
     },
-    "正在清理 %@/%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleaning %1$@/%2$@"
+    "架构：%@ 核 / %@ 内存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Architecture: %1$@ cores / %2$@ memory"
           }
         }
       }
     },
-    "正在读取卷容量…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading volume capacity…"
+    "查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
           }
         }
       }
     },
-    "此值包含操作期间磁盘上其他活动造成的变化" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes changes caused by other disk activity during the operation"
+    "查看可清理空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Cleanable Space"
           }
         }
       }
     },
-    "此目录内未发现 .fcpbundle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No .fcpbundle found in this folder"
+    "检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
           }
         }
       }
     },
-    "每周" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weekly"
+    "检查更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for Updates…"
           }
         }
       }
     },
-    "每天" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily"
+    "检查磁盘只读状态和缓存目录的写入权限，再重新检查。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check whether the disk is read-only and whether the cache folder is writable, then check again."
           }
         }
       }
     },
-    "永久删除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete Permanently"
+    "检查磁盘空间和废纸篓权限，再重新检查。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check disk space and Trash permissions, then check again."
           }
         }
       }
     },
-    "永久删除本次清理的项目？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permanently delete the items from this cleanup?"
+    "检查资源库和磁盘状态，仍失败时请重新扫描。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the library and disk, then rescan if the problem persists."
           }
         }
       }
     },
-    "汇总所有资源库当前可安全清理的空间，并打开 FCP Cleaner 主窗口。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Summarizes the cleanable space across all libraries and opens the main window."
+    "概览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
           }
         }
       }
     },
-    "没有可恢复的项目" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing restorable"
+    "正在处理其他项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another operation is in progress"
           }
         }
       }
     },
-    "没有可清空的项目；项目可能已变化或缺少校验信息" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing deletable — items may have changed or lack verification data"
+    "正在扫描资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning library"
           }
         }
       }
     },
-    "没有已忽略的资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No ignored libraries"
+    "正在查找 FCP 资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for FCP libraries"
           }
         }
       }
     },
-    "没有已跳过的资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No skipped libraries"
+    "正在检查 %@/%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking %1$@/%2$@"
           }
         }
       }
     },
-    "没有扫描任务" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No scan tasks"
+    "正在清理 %@/%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleaning %1$@/%2$@"
           }
         }
       }
     },
-    "没有访问权限：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No access permission: %@"
+    "正在读取卷容量…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading volume capacity…"
           }
         }
       }
     },
-    "波形缓存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waveform Cache"
+    "正在释放…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Releasing…"
           }
         }
       }
     },
-    "洞察" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Insights"
+    "此值包含操作期间磁盘上其他活动造成的变化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes changes caused by other disk activity during the operation"
           }
         }
       }
     },
-    "添加" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
+    "此目录内未发现 .fcpbundle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No .fcpbundle found in this folder"
           }
         }
       }
     },
-    "添加资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Library"
+    "每周": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
           }
         }
       }
     },
-    "清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clean"
+    "每天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
           }
         }
       }
     },
-    "清理前创建 APFS 快照" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create APFS snapshot before cleaning"
+    "永久删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Permanently"
           }
         }
       }
     },
-    "清理前检查未通过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preflight failed"
+    "永久删除本次清理的项目？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently delete the items from this cleanup?"
           }
         }
       }
     },
-    "清理前逐项复核文件指纹" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every item's fingerprint re-verified before cleaning"
+    "汇总所有资源库当前可安全清理的空间，并打开 FCP Cleaner 主窗口。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarizes the cleanable space across all libraries and opens the main window."
           }
         }
       }
     },
-    "清理安全" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanup Safety"
+    "没有可恢复的项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing restorable"
           }
         }
       }
     },
-    "清理所选 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clean Selected %1$@"
+    "没有可清空的项目；项目可能已变化或缺少校验信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing deletable — items may have changed or lack verification data"
           }
         }
       }
     },
-    "清理记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanup History"
+    "没有已忽略的资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No ignored libraries"
           }
         }
       }
     },
-    "清理记录已不存在" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The history record no longer exists"
+    "没有已跳过的资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No skipped libraries"
           }
         }
       }
     },
-    "清理项目" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleanup Items"
+    "没有扫描任务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No scan tasks"
           }
         }
       }
     },
-    "清空" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete All"
+    "没有访问权限：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access permission: %@"
           }
         }
       }
     },
-    "清空本次" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete This Record"
+    "波形缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waveform Cache"
           }
         }
       }
     },
-    "清除搜索" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Search"
+    "洞察": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insights"
           }
         }
       }
     },
-    "渲染" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Render"
+    "添加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
           }
         }
       }
     },
-    "渲染文件" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Render Files"
+    "添加资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Library"
           }
         }
       }
     },
-    "渲染文件: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Render Files: %@"
+    "清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean"
           }
         }
       }
     },
-    "点按只显示此磁盘的资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click to show libraries on this disk only"
+    "清理前创建 APFS 快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create APFS snapshot before cleaning"
           }
         }
       }
     },
-    "版本 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %@"
+    "清理前对候选目录做同卷 APFS 克隆（零额外占用），支持一键原位还原；到期自动清退。外置卷库的舱位在该卷根目录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before cleaning, candidates are cloned within the same APFS volume (zero extra space) and can be restored in place; expired batches are purged automatically. For libraries on external disks the vault lives at that volume's root."
           }
         }
       }
     },
-    "现在最值得清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top Candidates Now"
+    "清理前检查未通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preflight failed"
           }
         }
       }
     },
-    "生成扫描目录树" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Generate scan directory tree"
+    "清理前逐项复核文件指纹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every item's fingerprint re-verified before cleaning"
           }
         }
       }
     },
-    "疑似孤立缓存（%@）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suspected orphan caches (%1$@)"
+    "清理受阻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup blocked"
           }
         }
       }
     },
-    "磁盘在线 · 只读" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Online · read-only"
+    "清理安全": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup Safety"
           }
         }
       }
     },
-    "磁盘在线 · 可写" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Online · writable"
+    "清理已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup Cancelled"
           }
         }
       }
     },
-    "磁盘已断开" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disk disconnected"
+    "清理所选 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Selected %1$@"
           }
         }
       }
     },
-    "磁盘已断开或未挂载" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disk disconnected or unmounted"
+    "清理记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup History"
           }
         }
       }
     },
-    "磁盘权限" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disk Permissions"
+    "清理记录已不存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The history record no longer exists"
           }
         }
       }
     },
-    "磁盘预警：%@ GB" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disk warning: %@ GB"
+    "清理项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup Items"
           }
         }
       }
     },
-    "移入废纸篓" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move to Trash"
+    "清空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete All"
           }
         }
       }
     },
-    "移入废纸篓 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved %@ to Trash"
+    "清空本次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete This Record"
           }
         }
       }
     },
-    "移入废纸篓 %@ · %@ 个资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved %1$@ to Trash · %2$@ libraries"
+    "清除搜索": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Search"
           }
         }
       }
     },
-    "移入废纸篓 %@ · %@ 项 · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved %1$@ to Trash · %2$@ items · %3$@"
+    "渲染": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Render"
           }
         }
       }
     },
-    "移入废纸篓后可恢复" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recoverable after moving to Trash"
+    "渲染文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Render Files"
           }
         }
       }
     },
-    "移除 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove %1$@"
+    "渲染文件: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Render Files: %@"
           }
         }
       }
     },
-    "稳定分析" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stabilization"
+    "点按只显示此磁盘的资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to show libraries on this disk only"
           }
         }
       }
     },
-    "等待扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting to Scan"
+    "版本 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
           }
         }
       }
     },
-    "筛选：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filter: %@"
+    "现在最值得清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Candidates Now"
           }
         }
       }
     },
-    "系统：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System: %@"
+    "生成扫描目录树": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate scan directory tree"
           }
         }
       }
     },
-    "约 %@ 分钟" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About %@ min"
+    "用法：fcp-library-scanner [scan] [--path] <资源库.fcpbundle> [--json | --format json] [--plan | --dry-run]": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage: fcp-library-scanner [scan] [--path] <library.fcpbundle> [--json | --format json] [--plan | --dry-run]"
           }
         }
       }
     },
-    "约 %@ 小时 %@ 分钟" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About %1$@ hr %2$@ min"
+    "疑似": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Likely"
           }
         }
       }
     },
-    "缓存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cache"
+    "疑似孤立缓存（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspected orphan caches (%1$@)"
           }
         }
       }
     },
-    "缩略图缓存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thumbnail Cache"
+    "磁盘在线 · 只读": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online · read-only"
           }
         }
       }
     },
-    "自动扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto Scan"
+    "磁盘在线 · 可写": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online · writable"
           }
         }
       }
     },
-    "自动扫描 · 安全清理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto-scan · Safe cleaning"
+    "磁盘已断开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk disconnected"
           }
         }
       }
     },
-    "自动扫描未能启动" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto discovery failed to start"
+    "磁盘已断开或未挂载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk disconnected or unmounted"
           }
         }
       }
     },
-    "自动扫描资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan libraries automatically"
+    "磁盘权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk Permissions"
           }
         }
       }
     },
-    "自动扫描资源库 (空格键)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan libraries automatically (space bar)"
+    "磁盘预警：%@ GB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk warning: %@ GB"
           }
         }
       }
     },
-    "记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History"
+    "移入废纸篓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash"
           }
         }
       }
     },
-    "设为工作目录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set as Work Directory"
+    "移入废纸篓 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %@ to Trash"
           }
         }
       }
     },
-    "设置" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settings"
+    "移入废纸篓 %@ · %@ 个资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %1$@ to Trash · %2$@ libraries"
           }
         }
       }
     },
-    "设置…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settings…"
+    "移入废纸篓 %@ · %@ 项 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %1$@ to Trash · %2$@ items · %3$@"
           }
         }
       }
     },
-    "识别缓存 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recognized cache %@"
+    "移入废纸篓后可恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recoverable after moving to Trash"
           }
         }
       }
     },
-    "诊断信息导出失败" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostics export failed"
+    "移除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
           }
         }
       }
     },
-    "诊断信息已导出" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostics exported"
+    "移除 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %1$@"
           }
         }
       }
     },
-    "该资源库一周内体积增长最快" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This library grew the fastest over the past week"
+    "稳定分析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilization"
           }
         }
       }
     },
-    "请至少勾选一个条目" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check at least one item"
+    "空间说明：废纸篓里的项目与隔离舱克隆共享同一份数据块——在 Finder 清空废纸篓之前，空间不会真正释放；清空后克隆仍会占用到保留期结束或手动释放。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space note: Trash items and vault clones share the same data blocks — space is not really freed until you empty the Trash in Finder; after that, clones keep occupying space until they expire or you release them."
           }
         }
       }
     },
-    "请选择 .fcpbundle 资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose .fcpbundle libraries"
+    "立即释放": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release Now"
           }
         }
       }
     },
-    "调色师手册 · 小红书" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colorist Handbook · Xiaohongshu"
+    "立即释放全部隔离舱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release all vaults now"
           }
         }
       }
     },
-    "调色师手册开发 · B 站主页" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colorist Handbook Dev · Bilibili"
+    "等待扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to Scan"
           }
         }
       }
     },
-    "调色师手册开发，打开 B 站主页" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colorist Handbook Dev — open the Bilibili page"
+    "筛选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
           }
         }
       }
     },
-    "资源库 %@ 个" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ libraries"
+    "筛选：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter: %@"
           }
         }
       }
     },
-    "资源库「%@」当前不在线或已从列表移除，请先连接磁盘" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library “%1$@” is offline or was removed. Connect the disk first."
+    "精确大小：%@ 字节": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact size: %@ bytes"
           }
         }
       }
     },
-    "资源库占用细分：总计 %@。其中渲染文件 %@，代理媒体 %@，优化媒体 %@，受保护分析文件 %@，原始工程素材 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library usage breakdown: %1$@ total — render files %2$@, proxy media %3$@, optimized media %4$@, protected analysis %5$@, original media & projects %6$@"
+    "系统：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System: %@"
           }
         }
       }
     },
-    "资源库名称" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library Name"
+    "约 %@ 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ min"
           }
         }
       }
     },
-    "资源库大小" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library Size"
+    "约 %@ 小时 %@ 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %1$@ hr %2$@ min"
           }
         }
       }
     },
-    "资源库所在磁盘为只读，无法移入废纸篓。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The library's disk is read-only — cannot move to Trash."
+    "缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache"
           }
         }
       }
     },
-    "资源库所在磁盘已离线或无法访问。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The library's disk is offline or unreachable."
+    "缩略图缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thumbnail Cache"
           }
         }
       }
     },
-    "资源库操作" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library Actions"
+    "自动扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Scan"
           }
         }
       }
     },
-    "资源库显示名，留空扫描全部" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library display name; leave empty to scan all"
+    "自动扫描 · 安全清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-scan · Safe cleaning"
           }
         }
       }
     },
-    "资源库未能完整扫描，无法创建清理计划：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The library could not be fully scanned; no cleanup plan possible: %@"
+    "自动扫描未能启动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto discovery failed to start"
           }
         }
       }
     },
-    "资源库结构无法确认：%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library structure could not be confirmed: %@"
+    "自动扫描资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan libraries automatically"
           }
         }
       }
     },
-    "资源库：%@ 个（已扫描 %@，其中增量复用 %@，失败 %@）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libraries: %1$@ total (%2$@ scanned, %3$@ cache reused, %4$@ failed)"
+    "自动扫描资源库 (空格键)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan libraries automatically (space bar)"
           }
         }
       }
     },
-    "跟随系统" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
+    "记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
           }
         }
       }
     },
-    "跳过此项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skip this item"
+    "设为工作目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as Work Directory"
           }
         }
       }
     },
-    "近 %@ 次采样" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last %@ samples"
+    "设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
           }
         }
       }
     },
-    "进程检查" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Process Check"
+    "设置…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
           }
         }
       }
     },
-    "退出" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit"
+    "识别缓存 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized cache %@"
           }
         }
       }
     },
-    "选择 Final Cut Pro 资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Final Cut Pro Libraries"
+    "诊断信息导出失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics export failed"
           }
         }
       }
     },
-    "选择全部%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select all %1$@"
+    "诊断信息已导出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics exported"
           }
         }
       }
     },
-    "选择工作目录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Work Directories"
+    "该 Event 目录 24 小时内有修改，渲染缓存可能正在生成——建议保留": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Event folder changed within the last 24 hours, so its render cache may still be generating — keeping it is recommended"
           }
         }
       }
     },
-    "选择资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Libraries"
+    "该记录没有隔离舱批次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No vault batch for this record"
           }
         }
       }
     },
-    "选择资源库…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Libraries…"
+    "该资源库一周内体积增长最快": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This library grew the fastest over the past week"
           }
         }
       }
     },
-    "通知与外观" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications & Appearance"
+    "请至少勾选一个条目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check at least one item"
           }
         }
       }
     },
-    "重建待清计划" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebuild Pending Plan"
+    "请选择 .fcpbundle 资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose .fcpbundle libraries"
           }
         }
       }
     },
-    "重新包含此项" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Re-include this item"
+    "调色师手册 · 小红书": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colorist Handbook · Xiaohongshu"
           }
         }
       }
     },
-    "重新扫描" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rescan"
+    "调色师手册开发 · B 站主页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colorist Handbook Dev · Bilibili"
           }
         }
       }
     },
-    "重新扫描已设置的工作目录，返回正在扫描的工作目录列表。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Re-scans the configured work directories and returns the list currently being scanned."
+    "调色师手册开发，打开 B 站主页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colorist Handbook Dev — open the Bilibili page"
           }
         }
       }
     },
-    "重新扫描当前资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rescan the current library"
+    "资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
           }
         }
       }
     },
-    "重新扫描（⌘R）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rescan (⌘R)"
+    "资源库 %@ 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ libraries"
           }
         }
       }
     },
-    "重新授权" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reauthorize"
+    "资源库「%@」当前不在线或已从列表移除，请先连接磁盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library “%1$@” is offline or was removed. Connect the disk first."
           }
         }
       }
     },
-    "重新授权未完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reauthorization incomplete"
+    "资源库内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Sections"
           }
         }
       }
     },
-    "重新授权访问" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reauthorize Access"
+    "资源库占用细分：总计 %@。其中渲染文件 %@，代理媒体 %@，优化媒体 %@，受保护分析文件 %@，原始工程素材 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library usage breakdown: %1$@ total — render files %2$@, proxy media %3$@, optimized media %4$@, protected analysis %5$@, original media & projects %6$@"
           }
         }
       }
     },
-    "重新授权资源库访问" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reauthorize Library Access"
+    "资源库名称": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Name"
           }
         }
       }
     },
-    "重试失败项 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry %1$@ Failed Items"
+    "资源库大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Size"
           }
         }
       }
     },
-    "重试失败项目？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry failed items?"
+    "资源库或缓存已变化，请重新扫描后再清理。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library or cache changed. Rescan before cleaning."
           }
         }
       }
     },
-    "错误：%@\\n" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error: %@\\n"
+    "资源库所在磁盘为只读，无法移入废纸篓。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library's disk is read-only — cannot move to Trash."
           }
         }
       }
     },
-    "项目已不在废纸篓" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Items are no longer in the Trash"
+    "资源库所在磁盘已离线或无法访问。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library's disk is offline or unreachable."
           }
         }
       }
     },
-    "预检未通过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preflight failed"
+    "资源库操作": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Actions"
           }
         }
       }
     },
-    "预检通过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preflight passed"
+    "资源库显示名，留空扫描全部": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library display name; leave empty to scan all"
           }
         }
       }
     },
-    "预计耗时 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated duration %@"
+    "资源库未能完整扫描，无法创建清理计划：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library could not be fully scanned; no cleanup plan possible: %@"
           }
         }
       }
     },
-    "（近 %@ 分钟无日志）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(No log entries in the last %1$@ minutes)"
+    "资源库结构无法确认：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library structure could not be confirmed: %@"
           }
         }
       }
     },
-    "原位还原" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore in Place"
+    "资源库：%@ 个（已扫描 %@，其中增量复用 %@，失败 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libraries: %1$@ total (%2$@ scanned, %3$@ cache reused, %4$@ failed)"
           }
         }
       }
     },
-    "隔离舱保留期" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vault Retention"
+    "跟随系统": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
           }
         }
       }
     },
-    "不保留" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Never keep"
+    "跳过此项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip this item"
           }
         }
       }
     },
-    "1 天" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 day"
+    "跳过近 30 天活跃 Event": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Events active <30d"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过近 30 天活跃 Event"
+          }
         }
       }
     },
-    "3 天" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 days"
+    "跳过近 7 天活跃 Event": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Events active <7d"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过近 7 天活跃 Event"
           }
         }
       }
     },
-    "7 天" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "7 days"
+    "近 %@ 次采样": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last %@ samples"
           }
         }
       }
     },
-    "该记录没有隔离舱批次" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No vault batch for this record"
+    "进程检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Process Check"
           }
         }
       }
     },
-    "原位还原未完成：原路径已被占用或内容校验未通过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore incomplete — the original path is occupied or failed verification"
+    "连接原磁盘并确认已挂载，然后重新扫描。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect and mount the original disk, then rescan."
           }
         }
       }
     },
-    "隔离舱批次已过期清退，无法原位还原" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The vault batch has expired and cannot be restored"
+    "退出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
           }
         }
       }
     },
-    "已原位还原 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restored in place: %@"
+    "退出码 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit code %@"
           }
         }
       }
     },
-    "清理前对候选目录做同卷 APFS 克隆（零额外占用），支持一键原位还原；到期自动清退。外置卷库的舱位在该卷根目录。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before cleaning, candidates are cloned within the same APFS volume (zero extra space) and can be restored in place; expired batches are purged automatically. For libraries on external disks the vault lives at that volume's root."
+    "选择 Final Cut Pro 资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Final Cut Pro Libraries"
           }
         }
       }
     },
-    "批量清理构成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Batch Breakdown"
+    "选择全部%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all %1$@"
           }
         }
       }
     },
-    "所选资源库暂无候选" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No candidates in selected libraries"
+    "选择工作目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Work Directories"
           }
         }
       }
     },
-    "移除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove"
+    "选择此 Event 清理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select this Event for cleanup"
           }
         }
       }
     },
-    " · %@ 天后恢复" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · resumes in %@ days"
+    "选择资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Libraries"
           }
         }
       }
     },
-    " · %@ 项失败" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@ failed"
+    "选择资源库…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Libraries…"
           }
         }
       }
     },
-    "Final Cut Pro 正在使用此资源库，无法原位还原" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final Cut Pro is using this library; in-place restore is unavailable"
+    "通知与外观": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications & Appearance"
           }
         }
       }
     },
-    "Original Media 媒体清单（%@ 个文件，共 %@）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original Media inventory (%@ files, %@ total)"
+    "释放": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release"
           }
         }
       }
     },
-    "剪辑中" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editing"
+    "释放全部隔离舱？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release all vaults?"
           }
         }
       }
     },
-    "原位还原完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In-place restore complete"
+    "重建待清计划": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuild Pending Plan"
           }
         }
       }
     },
-    "原位还原未完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In-place restore incomplete"
+    "重新包含此项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-include this item"
           }
         }
       }
     },
-    "可清理合计" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total cleanable"
+    "重新扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan"
           }
         }
       }
     },
-    "含 %@ 个库外链接原片（%@ 个目标离线），归档前请先核对媒体" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ original media files link outside the library (%@ targets offline); verify media before archiving"
+    "重新扫描已设置的工作目录，返回正在扫描的工作目录列表。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-scans the configured work directories and returns the list currently being scanned."
           }
         }
       }
     },
-    "含 %@ 个库外链接原片，归档移盘前建议先在 FCP 中合并媒体" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ original media files link outside the library; consolidate media in FCP before archiving or moving drives"
+    "重新扫描当前资源库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan the current library"
           }
         }
       }
     },
-    "在 Finder 中定位" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reveal in Finder"
+    "重新扫描（⌘R）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan (⌘R)"
           }
         }
       }
     },
-    "在 Finder 中显示外置缓存目录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show the external cache folder in Finder"
+    "重新授权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reauthorize"
           }
         }
       }
     },
-    "将永久删除所有隔离舱克隆，清理历史保留但不再支持原位还原。此操作不可撤销。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All vault clones will be permanently deleted. Cleanup history is kept, but in-place restore will no longer be available. This cannot be undone."
+    "重新授权未完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reauthorization incomplete"
           }
         }
       }
     },
-    "已原位还原 %@ 项，%@ 项未完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restored %1$@ items in place, %2$@ incomplete"
+    "重新授权访问": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reauthorize Access"
           }
         }
       }
     },
-    "开启后，波形与缩略图从渲染文件中拆分为独立候选（两者 FCP 秒级重生），高代价渲染文件随之保留，可单独清理。切换后首次扫描会全量重扫。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, waveforms and thumbnails are split from Render Files as separate candidates (rebuilt in seconds by FCP) while high-cost renders stay protected. Toggling triggers a full rescan on next scan."
+    "重新授权资源库访问": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reauthorize Library Access"
           }
         }
       }
     },
-    "引用关系需在 Final Cut Pro 内对照复查，本报告不判定孤立性。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cross-check references inside Final Cut Pro; this report does not determine orphan status."
+    "重新检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
           }
         }
       }
     },
-    "当前隔离舱：%@ 个批次 · 约 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vault: %@ batches · about %@"
+    "重构低价值缓存（波形/缩略图）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuild Low-Value Caches (Waveforms / Thumbnails)"
           }
         }
       }
     },
-    "当前隔离舱：空" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vault: empty"
+    "重试失败项 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry %1$@ Failed Items"
           }
         }
       }
     },
-    "把本次清理的文件从隔离舱按原路径移回" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move files from this cleanup back to their original paths from the vault"
+    "重试失败项目？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry failed items?"
           }
         }
       }
     },
-    "本周已释放" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Freed this week"
+    "错误：%@\\n": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error: %@\\n"
           }
         }
       }
     },
-    "正在释放…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Releasing…"
+    "隔离舱保留期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault Retention"
           }
         }
       }
     },
-    "用法：fcp-library-scanner [scan] [--path] <资源库.fcpbundle> [--json | --format json] [--plan | --dry-run]" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usage: fcp-library-scanner [scan] [--path] <library.fcpbundle> [--json | --format json] [--plan | --dry-run]"
+    "隔离舱批次已过期清退，无法原位还原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault batch has expired and cannot be restored"
           }
         }
       }
     },
-    "立即释放全部隔离舱" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Release all vaults now"
+    "项目已不在废纸篓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items are no longer in the Trash"
           }
         }
       }
     },
-    "资源库" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Library"
+    "预检未通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preflight failed"
           }
         }
       }
     },
-    "退出码 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exit code %@"
+    "预检通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preflight passed"
           }
         }
       }
     },
-    "释放" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Release"
+    "预计耗时 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated duration %@"
           }
         }
       }
     },
-    "释放全部隔离舱？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Release all vaults?"
+    "（仅列出前 200 项）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(First 200 items only)"
           }
         }
       }
     },
-    "重构低价值缓存（波形/缩略图）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebuild Low-Value Caches (Waveforms / Thumbnails)"
+    "（日志读取超时或被中止，以上为已获取的部分）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(Log reading timed out or was aborted; the text above is everything that was retrieved.)"
           }
         }
       }
     },
-    "（仅列出前 200 项）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(First 200 items only)"
+    "（近 %@ 分钟无日志）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(No log entries in the last %1$@ minutes)"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }
