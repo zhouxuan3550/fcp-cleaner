@@ -35,6 +35,7 @@ targets:
     platform: macOS
     sources:
       - WorkflowExtension
+      - path: Sources/FCPLibraryCleanerApp/WorkflowSnapshotBridge.swift
       - path: Assets/FCP-Cleaner.icns
         buildPhase: resources
     settings:

@@ -59,6 +59,7 @@ ViewsSettingsAndHistory.swift: 独立设置与全局历史窗口内容。
 ViewsSidebar.swift: 资源库筛选、方向键选择、扫描进度和批量操作。
 VolumeMountMonitor.swift: 监视挂载状态。
 WorkDirectoryMonitor.swift: 监视工作目录变化。
+WorkflowSnapshotBridge.swift: 跨进程只读快照桥接（主 App 写入、Workflow Extension 2.0 读取空间健康卡）。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 

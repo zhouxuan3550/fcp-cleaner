@@ -3,14 +3,16 @@ import SwiftUI
 
 @MainActor
 final class WorkflowExtensionModel: ObservableObject {
-    @Published private(set) var libraryName = "未检测到打开的项目"
+    @Published private(set) var libraryName = String(localized: "未检测到打开的项目")
     @Published private(set) var libraryURL: URL?
     @Published private(set) var hostVersion = "Final Cut Pro"
+    @Published private(set) var snapshot: WorkflowLibrarySnapshot?
 
     func refresh() {
         guard let host = WorkflowHostBridge.hostObject() else {
-            libraryName = "无法连接 Final Cut Pro"
+            libraryName = String(localized: "无法连接 Final Cut Pro")
             libraryURL = nil
+            snapshot = nil
             return
         }
 
@@ -21,12 +23,15 @@ final class WorkflowExtensionModel: ObservableObject {
         }
 
         guard let library = WorkflowHostBridge.activeLibrary(from: host) else {
-            libraryName = "时间线中没有打开的项目"
+            libraryName = String(localized: "时间线中没有打开的项目")
             libraryURL = nil
+            snapshot = nil
             return
         }
-        libraryName = WorkflowHostBridge.stringValue(library, selector: "name") ?? "当前资源库"
-        libraryURL = WorkflowHostBridge.urlValue(library, selector: "url")
+        libraryName = WorkflowHostBridge.stringValue(library, selector: "name") ?? String(localized: "当前资源库")
+        let url = WorkflowHostBridge.urlValue(library, selector: "url")
+        libraryURL = url
+        snapshot = url.flatMap { WorkflowSnapshotBridge.loadSnapshot(for: $0) }
     }
 }
 
@@ -72,7 +77,6 @@ enum WorkflowHostBridge {
 }
 
 @objc(WorkflowExtensionViewController)
-
 final class WorkflowExtensionViewController: NSViewController {
     private let model = WorkflowExtensionModel()
 
@@ -88,10 +92,6 @@ final class WorkflowExtensionViewController: NSViewController {
     override func viewDidAppear() {
         super.viewDidAppear()
         model.refresh()
-    }
-
-    override func viewWillDisappear() {
-        super.viewWillDisappear()
     }
 
     private func openContainingApp(archiveIntent: Bool = false) {
@@ -113,6 +113,16 @@ private struct WorkflowExtensionView: View {
     @ObservedObject var model: WorkflowExtensionModel
     let openApp: (Bool) -> Void
 
+    private static let byteFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter
+    }()
+
+    private func formatBytes(_ bytes: Int64) -> String {
+        Self.byteFormatter.string(fromByteCount: bytes)
+    }
+
     var body: some View {
         ZStack {
             LinearGradient(
@@ -120,7 +130,7 @@ private struct WorkflowExtensionView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 16, weight: .bold))
@@ -142,15 +152,15 @@ private struct WorkflowExtensionView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                     .buttonStyle(.plain)
-                    .help("刷新当前资源库")
+                    .help(String(localized: "刷新当前资源库"))
                 }
 
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("当前资源库")
+                    Text(String(localized: "当前资源库"))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                     Text(model.libraryName)
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
                         .lineLimit(1)
                     if let url = model.libraryURL {
                         Text(url.path)
@@ -161,12 +171,16 @@ private struct WorkflowExtensionView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
+                .padding(12)
                 .background(.white.opacity(0.06))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                if let snapshot = model.snapshot {
+                    snapshotHealthCard(snapshot)
+                }
 
                 Button(action: { openApp(false) }) {
-                    Label("在 FCP Cleaner 中打开", systemImage: "arrow.up.forward.app.fill")
+                    Label(String(localized: "在 FCP Cleaner 中打开"), systemImage: "arrow.up.forward.app.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -174,21 +188,85 @@ private struct WorkflowExtensionView: View {
                 .tint(Color(red: 0.50, green: 0.27, blue: 0.94))
                 .disabled(model.libraryURL == nil)
 
-                // v5.0 4.2：归档就绪交接——跳转主 App 并预选当前库。
-                // 扩展受 API 限制不执行清理；主 App 仍走完整预检 + 确认弹窗。
+                // 归档就绪交接：跳转主 App 并预选当前库，扩展本身保持只读不执行清理。
                 Button(action: { openApp(true) }) {
-                    Label("归档就绪：剥离渲染与代理", systemImage: "archivebox")
+                    Label(String(localized: "归档就绪：剥离渲染与代理"), systemImage: "archivebox")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .tint(.white)
                 .disabled(model.libraryURL == nil)
-                .help("打开 FCP Cleaner 并预选当前库的完整清理")
+                .help(String(localized: "打开 FCP Cleaner 并预选当前库的完整清理"))
             }
-            .padding(20)
+            .padding(18)
         }
         .preferredColorScheme(.dark)
-        .frame(minWidth: 360, minHeight: 280)
+        .frame(minWidth: 360, minHeight: 320)
+    }
+
+    private func snapshotHealthCard(_ snapshot: WorkflowLibrarySnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "总大小"))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Text(formatBytes(snapshot.totalAllocatedSize))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(String(localized: "可安全清理"))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Text(formatBytes(snapshot.cleanableSize))
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(red: 0.65, green: 0.45, blue: 1.0))
+                        .monospacedDigit()
+                }
+            }
+
+            if snapshot.cleanableSize > 0 {
+                GeometryReader { proxy in
+                    let total = max(1, Double(snapshot.cleanableSize))
+                    let renderW = proxy.size.width * (Double(snapshot.renderBytes) / total)
+                    let proxyW = proxy.size.width * (Double(snapshot.proxyBytes) / total)
+                    let optW = max(0, proxy.size.width - renderW - proxyW)
+                    HStack(spacing: 1) {
+                        if snapshot.renderBytes > 0 {
+                            Rectangle().fill(Color(red: 0.55, green: 0.34, blue: 0.96)).frame(width: max(2, renderW))
+                        }
+                        if snapshot.proxyBytes > 0 {
+                            Rectangle().fill(Color(red: 0.25, green: 0.68, blue: 0.98)).frame(width: max(2, proxyW))
+                        }
+                        if snapshot.optimizedBytes > 0 {
+                            Rectangle().fill(Color(red: 0.96, green: 0.62, blue: 0.24)).frame(width: max(2, optW))
+                        }
+                    }
+                    .clipShape(Capsule())
+                }
+                .frame(height: 6)
+            }
+
+            if snapshot.externalSymlinkCount > 0 {
+                Label(
+                    snapshot.brokenSymlinkCount > 0
+                        ? String(
+                            format: String(localized: "含 %@ 个库外原片（%@ 断链）"),
+                            String(snapshot.externalSymlinkCount), String(snapshot.brokenSymlinkCount)
+                        )
+                        : String(format: String(localized: "含 %@ 个库外原片"), String(snapshot.externalSymlinkCount)),
+                    systemImage: "link"
+                )
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(snapshot.brokenSymlinkCount > 0 ? .red : .orange)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

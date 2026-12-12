@@ -31,6 +31,7 @@ VolumeFSEventsHubTests.swift: 验证按卷单流复用、路径路由无短路�
 VolumeFairScanQueueTests.swift: 验证 P1-3.2 跨卷公平扫描调度与防队头阻塞。
 VolumeHotPlugTests.swift: 验证磁盘断开与重连状态。
 WorkflowCallbackTests.swift: 验证 Workflow Extension 回调状态。
+WorkflowSnapshotBridgeTests.swift: 验证 P3-5.2 Workflow Extension 2.0 共享只读快照桥接。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 - `VaultManagerTests.swift` - 隔离舱闭环/T-PERF-03/清退/汇总与一键清退

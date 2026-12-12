@@ -128,6 +128,24 @@ extension LibraryStore {
                     totalAllocatedSize: result.totalAllocatedSize,
                     cleanableSize: result.confirmedCleanableSize
                 )
+                let renderBytes = result.cacheItems.filter { $0.category == .renderFiles }.reduce(Int64(0)) { $0 + $1.allocatedSize }
+                let proxyBytes = result.cacheItems.filter { $0.category == .proxyMedia }.reduce(Int64(0)) { $0 + $1.allocatedSize }
+                let optimizedBytes = result.cacheItems.filter { $0.category == .optimizedMedia }.reduce(Int64(0)) {
+                    $0 + $1.allocatedSize
+                }
+                WorkflowSnapshotBridge.upsert(
+                    WorkflowLibrarySnapshot(
+                        libraryPath: record.url.standardizedFileURL.path,
+                        totalAllocatedSize: result.totalAllocatedSize,
+                        cleanableSize: result.confirmedCleanableSize,
+                        renderBytes: renderBytes,
+                        proxyBytes: proxyBytes,
+                        optimizedBytes: optimizedBytes,
+                        externalSymlinkCount: result.externalOriginalMedia?.externalSymlinkCount ?? 0,
+                        brokenSymlinkCount: result.externalOriginalMedia?.brokenSymlinkCount ?? 0,
+                        lastScannedAt: record.lastScanned
+                    )
+                )
                 saveRecents()
                 evaluateLowSpace()
                 if request.preserveLastCleanup, record.lastCleanup != nil {
