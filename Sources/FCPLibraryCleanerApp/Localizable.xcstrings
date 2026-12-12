@@ -23,7 +23,7 @@
     },
     "%@ 个批次的克隆仍在占用约 %@ 空间；删除后这些清理将无法原位还原。" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$d batch(es) of clones still occupy about %2$@; deleting them makes these cleanups impossible to restore in place." } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ batch(es) of clones still occupy about %2$@; deleting them makes these cleanups impossible to restore in place." } }
       }
     },
     "立即释放" : {
