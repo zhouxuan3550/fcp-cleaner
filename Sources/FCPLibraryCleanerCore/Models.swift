@@ -47,6 +47,10 @@ public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
     public let storage: CacheStorage
     public let fingerprint: FileFingerprint
     public let reclaimableEstimate: ReclaimableSpaceEstimate?
+
+    /// 与位置 / inode 无关的内容签名（批量遍历路径产出；旧缓存与回退路径为 nil）。
+    /// 隔离舱据此登记克隆的完整性依据，入舱时不必再遍历一遍克隆。
+    public let relativeFingerprint: RelativeFingerprint?
     public var id: URL { url }
 
     public init(
@@ -58,7 +62,8 @@ public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
         ruleID: String,
         storage: CacheStorage = .library,
         fingerprint: FileFingerprint,
-        reclaimableEstimate: ReclaimableSpaceEstimate? = nil
+        reclaimableEstimate: ReclaimableSpaceEstimate? = nil,
+        relativeFingerprint: RelativeFingerprint? = nil
     ) {
         self.url = url
         self.category = category
@@ -69,6 +74,7 @@ public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
         self.storage = storage
         self.fingerprint = fingerprint
         self.reclaimableEstimate = reclaimableEstimate
+        self.relativeFingerprint = relativeFingerprint
     }
 }
 

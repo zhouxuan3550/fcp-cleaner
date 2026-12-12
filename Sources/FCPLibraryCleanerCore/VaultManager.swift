@@ -5,6 +5,7 @@
 
 import Darwin
 import Foundation
+import Synchronization
 
 /// 隔离舱批次记录：一次清理对应一个批次目录。
 public struct VaultRecord: Codable, Sendable, Equatable {
@@ -31,15 +32,23 @@ public struct VaultEntry: Codable, Sendable, Equatable {
     /// 原路径指纹（信息记录用；跨路径哈希含父路径，不用于克隆核验）。
     public let fingerprint: FileFingerprint
 
-    /// 克隆创建时在舱内路径上取的指纹——还原完整性核验的唯一依据
-    /// （contentsSignature 含父路径，跨路径比较必然不等）。
-    public let vaultFingerprint: FileFingerprint
+    /// 克隆创建时在舱内路径上取的指纹（信息记录用）。
+    public let vaultFingerprint: FileFingerprint?
 
-    public init(originalURL: URL, vaultURL: URL, fingerprint: FileFingerprint, vaultFingerprint: FileFingerprint) {
+    /// 相对路径内容签名——还原完整性核验的唯一依据。clonefile 克隆与原树的
+    /// 文件名 / 大小 / 修改时间一致而 inode 不同，只有这份与位置无关的签名可跨路径比较。
+    /// 旧批次档案缺该字段按 nil 解码（此时还原核验退回 vaultFingerprint）。
+    public let relativeFingerprint: RelativeFingerprint?
+
+    public init(
+        originalURL: URL, vaultURL: URL, fingerprint: FileFingerprint,
+        vaultFingerprint: FileFingerprint?, relativeFingerprint: RelativeFingerprint?
+    ) {
         self.originalURL = originalURL
         self.vaultURL = vaultURL
         self.fingerprint = fingerprint
         self.vaultFingerprint = vaultFingerprint
+        self.relativeFingerprint = relativeFingerprint
     }
 }
 
@@ -139,27 +148,60 @@ public enum VaultManager {
         var entries: [VaultEntry] = []
         let entriesDirectory = batchDirectory.appendingPathComponent("entries", isDirectory: true)
         try? fileManager.createDirectory(at: entriesDirectory, withIntermediateDirectories: true)
-        for (index, entry) in plan.entries.enumerated() {
-            guard isSameVolume(entry.item.url, volumeMountPath: volumeMount) else { continue }
 
-            let destination =
-                entriesDirectory
-                .appendingPathComponent("\(index)_\(entry.item.url.lastPathComponent)", isDirectory: true)
-            guard clonefile(entry.item.url.path, destination.path, 0) == 0 else { continue }
-            // 指纹是全子树遍历（可能数万次 stat），绝不放调用线程（P0-1 缺陷 2）。
-            // 取不到克隆指纹说明内容正在变化——放弃该条目并删克隆（P0-1 缺陷 4）。
-            guard let vaultFingerprint = try? CleanupPlan.fingerprint(for: destination) else {
-                try? fileManager.removeItem(at: destination)
-                continue
-            }
-            entries.append(
-                VaultEntry(
-                    originalURL: entry.item.url,
-                    vaultURL: destination,
-                    fingerprint: entry.item.fingerprint,
-                    vaultFingerprint: vaultFingerprint
-                ))
+        // 入舱核验依据的解析：
+        // 1) 首选扫描阶段登记的相对签名——零额外遍历；
+        // 2) 旧缓存条目没有相对签名时，才对**原树**补一遍遍历取相对签名（执行前复核本就要
+        //    遍历原树，这里不再对克隆做第二遍）。
+        // clonefile 是内核级原子操作：克隆失败只发生在原树与舱位不同卷 / 目标已存在时，
+        // 与内容是否变化无关——因此「克隆成立 ⇒ 内容与执行前复核通过的原树一致」。
+        @Sendable func verificationBasis(for item: CacheItem) -> RelativeFingerprint? {
+            item.relativeFingerprint ?? (try? RelativeFingerprint.capture(at: item.url))
         }
+
+        let total = plan.entries.count
+        let next = Mutex(0)
+        let collected = Mutex<[VaultEntry?]>(Array(repeating: nil, count: total))
+        // 有界并发：最多 4 个入舱任务。并发更高不再有收益（clonefile 是内核级元数据操作，
+        // 亚毫秒级），反而与正在进行的清理遍历争抢 CPU 与磁盘队列。
+        let intakeGate = DispatchSemaphore(value: 4)
+        DispatchQueue.concurrentPerform(iterations: max(1, total)) { _ in
+            intakeGate.wait()
+            defer { intakeGate.signal() }
+            while true {
+                let index = next.withLock { index -> Int in
+                    guard index < total else { return -1 }
+                    index += 1
+                    return index - 1
+                }
+                guard index >= 0 else { return }
+                let entry = plan.entries[index]
+                guard isSameVolume(entry.item.url, volumeMountPath: volumeMount) else { continue }
+
+                let destination =
+                    entriesDirectory
+                    .appendingPathComponent("\(index)_\(entry.item.url.lastPathComponent)", isDirectory: true)
+                guard clonefile(entry.item.url.path, destination.path, 0) == 0 else { continue }
+                guard let relative = verificationBasis(for: entry.item) else {
+                    // 取不到核验签名说明内容正在变化——放弃该条目并删克隆（fail-closed）。
+                    try? fileManager.removeItem(at: destination)
+                    continue
+                }
+                // 舱内指纹仅作信息记录，取不到不阻塞（可由并发路径完成）。
+                let vaultFingerprint = try? CleanupPlan.fingerprint(for: destination)
+                collected.withLock { slots in
+                    slots[index] = VaultEntry(
+                        originalURL: entry.item.url,
+                        vaultURL: destination,
+                        fingerprint: entry.item.fingerprint,
+                        vaultFingerprint: vaultFingerprint,
+                        relativeFingerprint: relative
+                    )
+                }
+            }
+        }
+        entries = collected.withLock { $0.compactMap { $0 } }
+
         guard !entries.isEmpty else {
             // 无一条入舱：清掉已创建的空批次；外层目录仅在为空时清理，避免误删同秒兄弟批次。
             try? fileManager.removeItem(at: batchDirectory)
@@ -275,9 +317,16 @@ public enum VaultManager {
         var conflicts: [URL] = []
         var integrityFailures: [URL] = []
         for entry in record.entries {
-            // 还原前核验：克隆在舱内路径上的指纹必须与入舱记录一致（防改动）。
-            let current = try? CleanupPlan.fingerprint(for: entry.vaultURL)
-            guard current == entry.vaultFingerprint else {
+            // 还原前核验（防改动）：优先比对相对签名（与位置无关，跨路径可比）。
+            // 旧批次档案没有相对签名时退回舱内绝对指纹（clonefile 保留内容与修改时间，
+            // 但 inode 会变——vaultFingerprint 是入舱时在舱内路径上取的，仍可对克隆本体复核）。
+            var verified = false
+            if let expected = entry.relativeFingerprint, let current = try? RelativeFingerprint.capture(at: entry.vaultURL) {
+                verified = current == expected
+            } else if let expected = entry.vaultFingerprint, let current = try? CleanupPlan.fingerprint(for: entry.vaultURL) {
+                verified = current == expected
+            }
+            guard verified else {
                 integrityFailures.append(entry.originalURL)
                 continue
             }

@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 
 /// Reads directory entries in batches without following symbolic links.
 /// Unsupported attributes are reported to the caller rather than guessed.
@@ -48,7 +49,8 @@ enum BulkDirectoryWalker {
         // 512KB 实测甜点：扩展格式记录约 750B/条，128KB 仅容纳 ~170 条导致
         // getattrlistbulk 调用次数暴涨（100k 文件扫描 384ms → 48ms，8×）；
         // 1MB 因超出 L2 反而变慢（63ms）。
-        var buffer = [UInt8](repeating: 0, count: 512 * 1024)
+        var buffer = takeBuffer()
+        defer { returnBuffer(buffer) }
         try walkDirectory(
             fd: fd, path: path, depth: 0, buffer: &buffer, includePrivateSize: includePrivateSize, includeChangeTime: includeChangeTime,
             rootDevice: stayOnRootDevice ? rootInfo.st_dev : nil, shouldDescend: shouldDescend, visit: visit)
@@ -178,5 +180,76 @@ enum BulkDirectoryWalker {
                 }
             }
         }
+    }
+
+    // MARK: - 512KB 缓冲池
+
+    /// 每次遍历借用、用完归还。清理一个候选要遍历多棵树（执行前复核、移入废纸篓后的快照），
+    /// 不再为每次遍历重新分配 512KB 并吃一轮缺页。缓冲内容会被 getattrlistbulk 完整覆盖，
+    /// 解析只读已返回条目范围内的字节，因此归还前无需清零。
+    private static let bufferPool = Mutex<[[UInt8]]>([])
+    private static let bufferSize = 512 * 1024
+    private static let maxPooledBuffers = 8
+
+    private static func takeBuffer() -> [UInt8] {
+        bufferPool.withLock { $0.popLast() } ?? [UInt8](repeating: 0, count: bufferSize)
+    }
+
+    private static func returnBuffer(_ buffer: [UInt8]) {
+        bufferPool.withLock { pool in
+            if pool.count < maxPooledBuffers { pool.append(buffer) }
+        }
+    }
+
+    // MARK: - 单遍复核采集
+
+    /// 单遍复核的产出：内容指纹、相对签名与废纸篓身份快照来自**同一次**遍历。
+    struct VerificationBundle: Sendable {
+        let fingerprint: FileFingerprint
+        let relative: RelativeFingerprint?
+
+        /// nil = 树内存在快照无法表达的特殊文件（与原先 `try? TrashItemSnapshot.capture` 得到 nil 一致）。
+        let snapshot: TrashItemSnapshot?
+    }
+
+    /// 一次 getattrlistbulk 遍历同时产出三项，取代原先「指纹遍历 + 快照遍历」两遍，
+    /// 并消除两遍之间的时间窗。根目录在遍历前后必须保持稳定，否则整份结果作废
+    /// （原先快照会失败而指纹可能照常通过；现在一律按「内容已变化」处理，只紧不松）。
+    static func captureVerificationBundle(at url: URL) throws -> VerificationBundle {
+        var root = stat()
+        guard lstat(url.path, &root) == 0, root.st_mode & S_IFMT == S_IFDIR else {
+            // 让错误类型与纯指纹路径完全一致。
+            _ = try CleanupPlan.fingerprint(for: url)
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        var pathBuffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+        guard url.path.withCString({ realpath($0, &pathBuffer) }) != nil,
+            let canonical = String(bytes: pathBuffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, encoding: .utf8)
+        else { throw BulkDirectoryWalker.Failure.unsupported }
+
+        var fingerprint = FingerprintAccumulator()
+        var relative = RelativeFingerprintAccumulator(canonicalRoot: canonical)
+        var trash = TrashItemSnapshot.Accumulator()
+        trash.addRoot(root)
+        var snapshotUnsupported = false
+        try walk(url, includeChangeTime: true, stayOnRootDevice: true) { entry in
+            fingerprint.add(entry)
+            try relative.add(entry, canonicalRoot: canonical)
+            if !snapshotUnsupported {
+                do {
+                    try trash.add(entry, canonicalRoot: canonical)
+                } catch BulkDirectoryWalker.Failure.unsupported {
+                    snapshotUnsupported = true
+                }
+            }
+        }
+        var after = stat()
+        guard lstat(url.path, &after) == 0 else { throw CocoaError(.fileReadUnknown) }
+        let snapshot = try trash.finish(root: root, after: after)
+        return VerificationBundle(
+            fingerprint: fingerprint.fingerprint,
+            relative: relative.fingerprint,
+            snapshot: snapshotUnsupported ? nil : snapshot
+        )
     }
 }

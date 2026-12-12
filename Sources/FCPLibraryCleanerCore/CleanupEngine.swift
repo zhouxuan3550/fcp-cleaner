@@ -112,10 +112,11 @@ public struct CleanupEngine: Sendable {
                     validationThrottle.didValidate(at: .now)
                 }
                 try validateEntryStorage(entry, fallbackVolume: libraryVolume, fileManager: fileManager)
-                try validate(entry, libraryURL: plan.libraryURL, fileManager: fileManager, verifyContents: true)
-                // A missing or mismatched snapshot disables later permanent
+                // 单遍复核：指纹复核与「移入废纸篓前的身份快照」出自同一次遍历。
+                // A missing snapshot (special file types) disables later permanent
                 // deletion; it must not prevent the reversible move to Trash.
-                let beforeTrash = try? TrashItemSnapshot.capture(at: entry.item.url)
+                let beforeTrash = try validate(
+                    entry, libraryURL: plan.libraryURL, fileManager: fileManager, verifyContents: true)
 
                 var resultingURL: NSURL?
                 try fileManager.trashItem(at: entry.item.url, resultingItemURL: &resultingURL)
@@ -222,12 +223,15 @@ public struct CleanupEngine: Sendable {
         }
     }
 
+    /// - Parameter verifyContents: true 时做单遍内容复核，并返回移入废纸篓前的身份快照
+    ///   （nil = 树内存在快照无法表达的特殊文件，或 verifyContents 为 false）。
+    /// - Returns: 废纸篓身份快照。
     private static func validate(
         _ entry: CleanupPlanEntry,
         libraryURL: URL,
         fileManager: FileManager,
         verifyContents: Bool
-    ) throws {
+    ) throws -> TrashItemSnapshot? {
         guard entry.item.confidence == .confirmed,
             FCPStructureRules.matchesConfirmedCandidate(
                 entry.item.url,
@@ -252,11 +256,17 @@ public struct CleanupEngine: Sendable {
         guard values.isDirectory == true, values.isSymbolicLink != true else {
             throw CleanupError.fileChanged(entry.item.url)
         }
-        if verifyContents {
-            guard try CleanupPlan.fingerprint(for: entry.item.url) == entry.fingerprint else {
-                throw CleanupError.fileChanged(entry.item.url)
-            }
+        guard verifyContents else { return nil }
+        let bundle = try CleanupPlan.verificationBundle(for: entry.item.url)
+        guard bundle.fingerprint == entry.fingerprint else {
+            throw CleanupError.fileChanged(entry.item.url)
         }
+        // 相对签名把原树与隔离舱里登记的签名钉在一起：clonefile 克隆与原树的文件名 / 大小 /
+        // 修改时间一致，原树自扫描以来没变，克隆就与登记值一致——入舱因此不必再遍历克隆。
+        if let expected = entry.item.relativeFingerprint, let actual = bundle.relative, actual != expected {
+            throw CleanupError.fileChanged(entry.item.url)
+        }
+        return bundle.snapshot
     }
 
     private static func validateCoreData(_ snapshots: [CoreDataSnapshot]) throws {

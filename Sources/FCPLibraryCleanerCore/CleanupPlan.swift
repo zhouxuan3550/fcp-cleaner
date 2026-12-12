@@ -18,6 +18,52 @@ public struct FileFingerprint: Codable, Hashable, Sendable {
 struct FingerprintMeasurement: Sendable {
     let fingerprint: FileFingerprint
     let reclaimable: ReclaimableSpaceEstimate?
+
+    /// 与位置 / inode 无关的内容签名；只有批量遍历路径能产出（回退路径为 nil）。
+    var relative: RelativeFingerprint? = nil
+}
+
+/// 指纹累加器：与遍历方式解耦。扫描阶段与清理前的单遍复核采集器共用同一套哈希规则，
+/// 保证两条路径对同一棵树算出完全相同的 FileFingerprint。各项均为可交换求和，与遍历顺序无关。
+struct FingerprintAccumulator {
+    private(set) var allocatedSize: Int64 = 0
+    private(set) var logicalSize: Int64 = 0
+    private(set) var entryCount = 0
+    private(set) var contentsSignature: UInt64 = 0
+    private var parentHashes: [String: FNVHasher] = [:]
+
+    mutating func add(_ entry: BulkDirectoryWalker.Entry) {
+        guard entry.type != UInt32(VDIR.rawValue), entry.type != UInt32(VLNK.rawValue) else { return }
+        allocatedSize += entry.allocatedSize
+        logicalSize += entry.logicalSize
+        entryCount += 1
+        var hasher: FNVHasher
+        if let parent = parentHashes[entry.parentPath] {
+            hasher = parent
+        } else {
+            var parent = FNVHasher()
+            parent.combine(entry.parentPath.utf8)
+            if entry.parentPath != "/" { parent.combine(UInt8(ascii: "/")) }
+            parentHashes[entry.parentPath] = parent
+            hasher = parent
+        }
+        hasher.combine(entry.name.utf8)
+        hasher.combine(UInt8(ascii: "|"))
+        hasher.combine(entry.allocatedSize)
+        hasher.combine(UInt8(ascii: "|"))
+        hasher.combine(entry.logicalSize)
+        hasher.combine(UInt8(ascii: "|"))
+        hasher.combine(entry.modificationTime)
+        hasher.combine(UInt8(ascii: "|"))
+        hasher.combine(entry.fileID)
+        contentsSignature &+= hasher.hash
+    }
+
+    var fingerprint: FileFingerprint {
+        FileFingerprint(
+            allocatedSize: allocatedSize, logicalSize: logicalSize,
+            entryCount: entryCount, contentsSignature: contentsSignature)
+    }
 }
 
 public struct CleanupPlanEntry: Codable, Hashable, Sendable, Identifiable {
@@ -126,13 +172,19 @@ public struct CleanupPlan: Codable, Sendable {
         // statfs 失败（目录恰在枚举后被删除等）只降级空间估算，绝不让单目录
         // 以“卷离线”中止整库扫描；指纹阶段对消失目录另有逐项容错。
         let includeEstimate = (try? ReclaimableSpaceEstimate.isAPFS(url)) == true
+        return try scanMeasurement(for: url, includeEstimate: includeEstimate)
+    }
+
+    static func scanMeasurement(for url: URL, includeEstimate: Bool) throws -> FingerprintMeasurement {
         do {
             return try bulkMeasurement(for: url, includeEstimate: includeEstimate)
         } catch BulkDirectoryWalker.Failure.unsupported {
+            // 扩展属性（私有大小估算）不受支持时退回不带估算的批量遍历；批量接口本身
+            // 不受支持时退回 Foundation 枚举（没有相对签名）。
             do {
-                return try FingerprintMeasurement(fingerprint: bulkFingerprint(for: url), reclaimable: nil)
+                return try bulkMeasurement(for: url, includeEstimate: false)
             } catch BulkDirectoryWalker.Failure.unsupported {
-                return try FingerprintMeasurement(fingerprint: foundationFingerprint(for: url), reclaimable: nil)
+                return FingerprintMeasurement(fingerprint: try foundationFingerprint(for: url), reclaimable: nil)
             } catch is BulkDirectoryWalker.Failure {
                 throw CleanupError.permissionDenied(url)
             }
@@ -141,47 +193,39 @@ public struct CleanupPlan: Codable, Sendable {
         }
     }
 
+    /// 清理执行前的单遍复核：一次遍历同时产出内容指纹、相对签名与废纸篓身份快照
+    /// （原先是指纹遍历 + 快照遍历两遍，中间还有时间窗）。
+    static func verificationBundle(for url: URL) throws -> BulkDirectoryWalker.VerificationBundle {
+        do {
+            return try BulkDirectoryWalker.captureVerificationBundle(at: url)
+        } catch BulkDirectoryWalker.Failure.unsupported {
+            // 文件系统不支持批量接口：退回各自的原有路径（两遍遍历只在这类文件系统上发生）。
+            return try BulkDirectoryWalker.VerificationBundle(
+                fingerprint: fingerprint(for: url), relative: nil, snapshot: try? TrashItemSnapshot.capture(at: url))
+        } catch is BulkDirectoryWalker.Failure {
+            throw CleanupError.permissionDenied(url)
+        }
+    }
+
     private static func bulkMeasurement(for url: URL, includeEstimate: Bool) throws -> FingerprintMeasurement {
-        var allocatedSize: Int64 = 0
-        var logicalSize: Int64 = 0
-        var entryCount = 0
-        var contentsSignature: UInt64 = 0
-        var parentHashes: [String: FNVHasher] = [:]
+        var fingerprint = FingerprintAccumulator()
         var estimate = ReclaimableSpaceEstimate.Accumulator()
+        var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+        guard url.path.withCString({ realpath($0, &buffer) }) != nil,
+            let canonical = String(bytes: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, encoding: .utf8)
+        else { throw BulkDirectoryWalker.Failure.unsupported }
+        var relative = RelativeFingerprintAccumulator(canonicalRoot: canonical)
         // stayOnRootDevice：候选目录里混入子挂载点 / 云盘挂载点时拒绝给出指纹，
         // 而不是把另一块盘上的内容算进来（与 TrashItemSnapshot 的边界一致）。
         try BulkDirectoryWalker.walk(url, includePrivateSize: includeEstimate, stayOnRootDevice: true) { entry in
             if includeEstimate { estimate.add(entry) }
-            guard entry.type != UInt32(VDIR.rawValue), entry.type != UInt32(VLNK.rawValue) else { return }
-            allocatedSize += entry.allocatedSize
-            logicalSize += entry.logicalSize
-            entryCount += 1
-            var hasher: FNVHasher
-            if let parent = parentHashes[entry.parentPath] {
-                hasher = parent
-            } else {
-                var parent = FNVHasher()
-                parent.combine(entry.parentPath.utf8)
-                if entry.parentPath != "/" { parent.combine(UInt8(ascii: "/")) }
-                parentHashes[entry.parentPath] = parent
-                hasher = parent
-            }
-            hasher.combine(entry.name.utf8)
-            hasher.combine(UInt8(ascii: "|"))
-            hasher.combine(entry.allocatedSize)
-            hasher.combine(UInt8(ascii: "|"))
-            hasher.combine(entry.logicalSize)
-            hasher.combine(UInt8(ascii: "|"))
-            hasher.combine(entry.modificationTime)
-            hasher.combine(UInt8(ascii: "|"))
-            hasher.combine(entry.fileID)
-            contentsSignature &+= hasher.hash
+            fingerprint.add(entry)
+            try relative.add(entry, canonicalRoot: canonical)
         }
         return FingerprintMeasurement(
-            fingerprint: FileFingerprint(
-                allocatedSize: allocatedSize, logicalSize: logicalSize,
-                entryCount: entryCount, contentsSignature: contentsSignature),
-            reclaimable: includeEstimate ? estimate.result : nil
+            fingerprint: fingerprint.fingerprint,
+            reclaimable: includeEstimate ? estimate.result : nil,
+            relative: relative.fingerprint
         )
     }
 
@@ -256,46 +300,53 @@ public struct CleanupPlan: Codable, Sendable {
             contentsSignature: contentsSignature
         )
     }
+}
 
-    private struct FNVHasher {
-        private(set) var hash: UInt64 = 1_469_598_103_934_665_603
+/// FNV-1a 64：指纹类累加器共用的哈希原语。
+struct FNVHasher {
+    private(set) var hash: UInt64 = 1_469_598_103_934_665_603
 
-        @inline(__always)
+    @inline(__always)
 
-        mutating func combine(_ byte: UInt8) {
-            hash = (hash ^ UInt64(byte)) &* 1_099_511_628_211
+    mutating func combine(_ byte: UInt8) {
+        hash = (hash ^ UInt64(byte)) &* 1_099_511_628_211
+    }
+
+    @inline(__always)
+
+    mutating func combine<S: Sequence>(_ bytes: S) where S.Element == UInt8 {
+        for byte in bytes {
+            combine(byte)
         }
+    }
 
-        @inline(__always)
+    @inline(__always)
 
-        mutating func combine<S: Sequence>(_ bytes: S) where S.Element == UInt8 {
+    mutating func combine(_ value: Int64) {
+        combine(UInt64(bitPattern: value))
+    }
+
+    @inline(__always)
+
+    mutating func combine(_ value: UInt32) {
+        combine(UInt64(value))
+    }
+
+    @inline(__always)
+
+    mutating func combine(_ value: UInt64) {
+        var v = value.littleEndian
+        withUnsafeBytes(of: &v) { bytes in
             for byte in bytes {
                 combine(byte)
             }
         }
+    }
 
-        @inline(__always)
+    @inline(__always)
 
-        mutating func combine(_ value: Int64) {
-            combine(UInt64(bitPattern: value))
-        }
-
-        @inline(__always)
-
-        mutating func combine(_ value: UInt64) {
-            var v = value.littleEndian
-            withUnsafeBytes(of: &v) { bytes in
-                for byte in bytes {
-                    combine(byte)
-                }
-            }
-        }
-
-        @inline(__always)
-
-        mutating func combine(_ value: Double) {
-            combine(value.bitPattern)
-        }
+    mutating func combine(_ value: Double) {
+        combine(value.bitPattern)
     }
 }
 

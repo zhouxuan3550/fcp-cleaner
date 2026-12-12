@@ -226,7 +226,7 @@ public struct LibraryScanner: Sendable {
                 cacheItems.append(
                     makeCacheItem(
                         url: url, rule: rule, storage: storage, ruleID: ruleID, fingerprint: fingerprint,
-                        reclaimableEstimate: measurement.reclaimable))
+                        reclaimableEstimate: measurement.reclaimable, relativeFingerprint: measurement.relative))
             case .observed(let rule, let url):
                 observedCacheItems.append(
                     ObservedCacheItem(
@@ -415,7 +415,7 @@ public struct LibraryScanner: Sendable {
                             try throwIfCancelled(control)
                             return try includeEstimate
                                 ? CleanupPlan.scanMeasurement(for: url)
-                                : FingerprintMeasurement(fingerprint: CleanupPlan.fingerprint(for: url), reclaimable: nil)
+                                : CleanupPlan.scanMeasurement(for: url, includeEstimate: false)
                         }
                         return (index, measurement)
                     }
@@ -487,7 +487,8 @@ public struct LibraryScanner: Sendable {
         storage: CacheStorage,
         ruleID: String?,
         fingerprint: FileFingerprint,
-        reclaimableEstimate: ReclaimableSpaceEstimate?
+        reclaimableEstimate: ReclaimableSpaceEstimate?,
+        relativeFingerprint: RelativeFingerprint?
     ) -> CacheItem {
         CacheItem(
             url: url,
@@ -498,7 +499,8 @@ public struct LibraryScanner: Sendable {
             ruleID: ruleID ?? rule.id,
             storage: storage,
             fingerprint: fingerprint,
-            reclaimableEstimate: reclaimableEstimate
+            reclaimableEstimate: reclaimableEstimate,
+            relativeFingerprint: relativeFingerprint
         )
     }
 
