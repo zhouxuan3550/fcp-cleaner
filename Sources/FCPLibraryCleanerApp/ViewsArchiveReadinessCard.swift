@@ -158,3 +158,47 @@ struct ArchiveReadinessCard: View {
         try? Data(content.utf8).write(to: destination, options: .atomic)
     }
 }
+
+/// 详情页「明细」Tab 只读受保护分析构成条（FCP 10/11 Optical Flow / Magnetic Mask 等）。
+struct ProtectedAnalysisSummaryRow: View {
+    let observedItems: [ObservedCacheItem]
+    @State private var features: [ObservedAnalysisFeature] = []
+
+    private var totalBytes: Int64 {
+        observedItems.reduce(0) { $0 + $1.allocatedSize }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "lock.shield")
+                    .font(AppFont.small(.semibold))
+                    .foregroundStyle(AppColor.secondaryText)
+                Text(String(format: String(localized: "受保护分析文件 %@"), String(FormatHelpers.bytes(totalBytes))))
+                    .font(AppFont.small(.semibold))
+                    .foregroundStyle(AppColor.secondaryText)
+                Spacer(minLength: 0)
+                Text("仅统计·不清理")
+                    .font(AppFont.caption(.medium))
+                    .foregroundStyle(AppColor.tertiaryText)
+            }
+            if !features.isEmpty {
+                let summary = features.prefix(5).map { "\($0.name) \(FormatHelpers.bytes($0.allocatedSize))" }.joined(separator: " · ")
+                Text(summary)
+                    .font(AppFont.caption(design: .monospaced))
+                    .foregroundStyle(AppColor.tertiaryText)
+                    .lineLimit(2)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .task(id: observedItems.map(\.url)) {
+            let items = observedItems
+            features = await Task.detached(priority: .utility) {
+                ObservedAnalysisBreakdown.inspect(observedItems: items)
+            }.value
+        }
+    }
+}

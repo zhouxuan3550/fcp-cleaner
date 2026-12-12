@@ -225,6 +225,9 @@ struct ScanResultsView: View {
                             ArchiveReadinessCard(libraryName: library.displayName, summary: summary)
                         }
                         CleanupList(result: result, scannedAt: library.lastScanned)
+                        if !result.observedCacheItems.isEmpty {
+                            ProtectedAnalysisSummaryRow(observedItems: result.observedCacheItems)
+                        }
                     case .records:
                         LibraryHistoryPanel(library: library, store: store)
                     }

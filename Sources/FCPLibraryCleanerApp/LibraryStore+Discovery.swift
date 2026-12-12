@@ -49,7 +49,14 @@ extension LibraryStore {
                 let knownLibraries = Array(Set(libraries.map(\.url) + outcome.byRoot.values.flatMap { $0 }))
                 orphanDiscoveryTask = Task {
                     let references = await Task.detached(priority: .utility) {
-                        knownLibraries.compactMap { FCPStructureRules.externalCacheRoot(for: $0) }
+                        knownLibraries.flatMap { lib -> [URL] in
+                            var roots: [URL] = []
+                            if let linkRoot = FCPStructureRules.externalCacheRoot(for: lib) {
+                                roots.append(linkRoot)
+                            }
+                            roots.append(contentsOf: ExternalCacheBookmarkProbe.probeCacheRoots(in: lib))
+                            return roots
+                        }
                     }.value
                     let candidates = outcome.orphanCandidates.candidates(referencedRoots: references)
                     for candidate in candidates {

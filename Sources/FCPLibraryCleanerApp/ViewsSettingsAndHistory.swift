@@ -10,6 +10,7 @@ import SwiftUI
 struct AppSettings: View {
     @Bindable var store: LibraryStore
     @State private var vaultSummary: VaultSummary?
+    @State private var backupsSummary: FinalCutBackupsSummary?
     @State private var showsPurgeAllConfirmation = false
     @State private var isPurgingAllVaults = false
     var body: some View {
@@ -184,6 +185,32 @@ struct AppSettings: View {
                 .font(AppFont.caption(.medium))
                 .foregroundStyle(AppColor.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
+            if let backupsSummary, backupsSummary.totalBackupCount > 0 {
+                HStack(spacing: 10) {
+                    Text(
+                        backupsSummary.staleCountOver30Days > 0
+                            ? String(
+                                format: String(localized: "Final Cut 自动备份：%@ 个（共 %@，超 30 天 %@）"),
+                                String(backupsSummary.totalBackupCount),
+                                String(FormatHelpers.bytes(backupsSummary.totalAllocatedSize)),
+                                String(FormatHelpers.bytes(backupsSummary.staleBytesOver30Days))
+                            )
+                            : String(
+                                format: String(localized: "Final Cut 自动备份：%@ 个（共 %@）"),
+                                String(backupsSummary.totalBackupCount),
+                                String(FormatHelpers.bytes(backupsSummary.totalAllocatedSize))
+                            )
+                    )
+                    .font(AppFont.callout(.medium))
+                    .foregroundStyle(AppColor.secondaryText)
+                    Spacer(minLength: 0)
+                    Button(String(localized: "在 Finder 中打开")) {
+                        NSWorkspace.shared.open(backupsSummary.backupsRoot)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
             Divider()
             sectionHeader(String(localized: "通知与外观"))
             Toggle("完成与空间通知", isOn: $store.notificationsEnabled)
@@ -208,7 +235,10 @@ struct AppSettings: View {
         .padding(24)
         .frame(maxWidth: 680, alignment: .leading)
         .frame(maxWidth: .infinity)
-        .task { await refreshVaultSummary() }
+        .task {
+            await refreshVaultSummary()
+            backupsSummary = await FinalCutBackupsAudit.audit()
+        }
         .alert(String(localized: "释放全部隔离舱？"), isPresented: $showsPurgeAllConfirmation) {
             Button(String(localized: "释放"), role: .destructive) {
                 Task { await purgeAllVaults() }
