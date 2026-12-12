@@ -44,16 +44,31 @@ struct FCPLibraryScannerCLI {
 
         let url = URL(fileURLWithPath: path)
         if BatchOperations.isBatchDirectory(url) {
-            let code = await BatchOperations.runScan(directory: url, json: parsed.json, dryRun: parsed.dryRun)
+            let code = await BatchOperations.runScan(
+                directory: url,
+                json: parsed.json,
+                dryRun: parsed.dryRun,
+                lowValueOnly: parsed.lowValueOnly,
+                eventPattern: parsed.eventPattern,
+                maxDepth: parsed.maxDepth
+            )
             Foundation.exit(code)
         }
         do {
-            let result = try await LibraryScanner().scan(libraryURL: url)
+            let result = try await LibraryScanner().scan(
+                libraryURL: url,
+                control: ScanControl(),
+                onProgress: { _ in },
+                lowValueCacheEnabled: parsed.lowValueOnly
+            )
 
-            let plan =
+            var plan =
                 parsed.dryRun
-                ? try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+                ? try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: parsed.lowValueOnly))
                 : nil
+            if let existing = plan {
+                plan = filterPlan(existing, eventPattern: parsed.eventPattern)
+            }
             if parsed.json {
                 if let plan {
                     print(try CLIJSON.encode(DryRunReport(scan: result, plan: plan)))
@@ -99,14 +114,27 @@ struct FCPLibraryScannerCLI {
         let libraryURL = URL(fileURLWithPath: path)
         if BatchOperations.isBatchDirectory(libraryURL) {
             let code = await BatchOperations.runClean(
-                directory: libraryURL, force: parsed.force, keepDays: parsed.keepDays, json: parsed.json
+                directory: libraryURL,
+                force: parsed.force,
+                keepDays: parsed.keepDays,
+                lowValueOnly: parsed.lowValueOnly,
+                eventPattern: parsed.eventPattern,
+                maxDepth: parsed.maxDepth,
+                useVault: parsed.useVault,
+                json: parsed.json
             )
             Foundation.exit(code)
         }
         do {
-            let result = try await LibraryScanner().scan(libraryURL: libraryURL)
+            let result = try await LibraryScanner().scan(
+                libraryURL: libraryURL,
+                control: ScanControl(),
+                onProgress: { _ in },
+                lowValueCacheEnabled: parsed.lowValueOnly
+            )
 
-            var plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+            var plan = try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: parsed.lowValueOnly))
+            plan = filterPlan(plan, eventPattern: parsed.eventPattern)
             // --keep-days：候选目录在 N 天内有修改则跳过（保护进行中工程）。
             if parsed.keepDays > 0 {
                 let cutoff = Date().addingTimeInterval(-Double(parsed.keepDays) * 86_400)
@@ -121,7 +149,7 @@ struct FCPLibraryScannerCLI {
             }
             guard !plan.entries.isEmpty else {
                 if parsed.json {
-                    print("{\"entries\": [], \"status\": \"nothing-to-clean\"}")
+                    print("{\"entries\": [], \"schemaVersion\": 1, \"status\": \"nothing-to-clean\"}")
                 } else {
                     print("没有可清理的候选目录。")
                 }
@@ -141,11 +169,20 @@ struct FCPLibraryScannerCLI {
             let engine = CleanupEngine()  // 默认 init：真实 lsof 占用检测（T-SAFE-04）
             _ = try await engine.preflight(plan: plan, verifyContents: true)
 
+            let vaultRecord: VaultRecord? =
+                parsed.useVault
+                ? await VaultManager.createVaultSnapshot(for: plan, vaultRoot: VaultManager.vaultRoot(for: libraryURL))
+                : nil
+
             let outcome = try await engine.execute(plan: plan)
             if parsed.json {
-                print(
-                    "{\"moved\": \(outcome.movedToTrash.count), \"freedBytes\": \(outcome.freedAllocatedSize), \"errors\": \(outcome.errors.count)}"
+                let report = CleanExecutionReport(
+                    moved: outcome.movedToTrash.count,
+                    freedBytes: outcome.freedAllocatedSize,
+                    errors: outcome.errors.count,
+                    vaultID: vaultRecord?.id.uuidString
                 )
+                print(try CLIJSON.encode(report))
             } else {
                 print("移入废纸篓 \(outcome.movedToTrash.count) 项，释放 \(outcome.freedAllocatedSize) 字节，\(outcome.errors.count) 项失败。")
                 for error in outcome.errors {

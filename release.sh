@@ -24,6 +24,7 @@ DMG_NAME="FCP-Cleaner-${VERSION}-universal.dmg"
 STAGING_DIR="Distribution/dmg-staging-$(date +%Y%m%d)-v${BUILD}"
 DERIVED_DATA="build/XcodeRelease"
 PRODUCT_APP="${DERIVED_DATA}/Build/Products/Release/${APP_NAME}.app"
+PRODUCT_CLI="${DERIVED_DATA}/Build/Products/Release/fcp-library-scanner"
 RELEASE_APP="build/release-product/${APP_NAME}.app"
 DEVELOPER_ID_APP="${DEVELOPER_ID_APP:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
@@ -125,11 +126,21 @@ for BINARY in "${PRODUCT_APP}/Contents/MacOS/${EXECUTABLE}" "${WORKFLOW_EXECUTAB
 done
 echo "  ✓ 主程序、App 图标、Workflow Extension、App Intents 完整"
 
-# ─── 5. 复制并签名完整 App（由内而外） ───
+# ─── 5. 复制、嵌入 CLI 并签名完整 App（由内而外） ───
 echo ""
-echo "▶ [5/8] 代码签名..."
+echo "▶ [5/8] 嵌入 CLI 与代码签名..."
 mkdir -p "$(dirname "${RELEASE_APP}")"
 ditto "${PRODUCT_APP}" "${RELEASE_APP}"
+if [ -x "${PRODUCT_CLI}" ]; then
+    CLI_ARCHS=$(lipo -archs "${PRODUCT_CLI}")
+    if [[ " ${CLI_ARCHS} " != *" arm64 "* || " ${CLI_ARCHS} " != *" x86_64 "* ]]; then
+        echo "  ✗ CLI 非 universal2 二进制: ${PRODUCT_CLI} (${CLI_ARCHS})"
+        exit 1
+    fi
+    mkdir -p "${RELEASE_APP}/Contents/Helpers"
+    cp "${PRODUCT_CLI}" "${RELEASE_APP}/Contents/Helpers/fcp-cleaner"
+    chmod +x "${RELEASE_APP}/Contents/Helpers/fcp-cleaner"
+fi
 xattr -cr "${RELEASE_APP}"
 
 sign_target() {
@@ -158,6 +169,10 @@ if [ -d "${SPARKLE_FW}" ]; then
     else
         codesign --force --deep --sign - "${SPARKLE_FW}"
     fi
+fi
+
+if [ -x "${RELEASE_APP}/Contents/Helpers/fcp-cleaner" ]; then
+    sign_target "${RELEASE_APP}/Contents/Helpers/fcp-cleaner"
 fi
 
 sign_target "${RELEASE_APP}/Contents/PlugIns/FCP-Cleaner-Workflow.appex" \

@@ -189,4 +189,36 @@ struct CLIBehaviorTests {
         let unknownFlag = try runCLI(["clean", "--path", library.path, "--bogus"])
         #expect(unknownFlag.exit == 2)
     }
+
+    @Test("WP-5 自动化参数：schemaVersion=1、--event 精确过滤、--max-depth 限制目录发现深度")
+    func automationFlagsAndSchemaVersion() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let shallowDir = base.appendingPathComponent("Work", isDirectory: true)
+        let deepDir = shallowDir.appendingPathComponent("Level1/Level2", isDirectory: true)
+        let shallowLib = try makeLibrary(name: "Shallow", in: shallowDir)
+        _ = try makeLibrary(name: "Deep", in: deepDir)
+
+        // 在 Shallow 库增加第二个 Event 以验证 --event 过滤
+        let secondEvent = shallowLib.appendingPathComponent("Event Two/Render Files", isDirectory: true)
+        try FileManager.default.createDirectory(at: secondEvent, withIntermediateDirectories: true)
+        try Data("ev2".utf8).write(to: shallowLib.appendingPathComponent("Event Two/CurrentVersion.fcpevent"))
+        try Data(repeating: 0x22, count: 4096).write(to: secondEvent.appendingPathComponent("frame.bin"))
+
+        // 1) --event 仅保留匹配 Event Two 的计划条目，且 JSON 含 schemaVersion = 1
+        let filteredRun = try runCLI(["clean", "--path", shallowLib.path, "--event", "Two", "--json"])
+        #expect(filteredRun.exit == 0, "\(filteredRun.stderr)")
+        let filteredJSON = try #require(try JSONSerialization.jsonObject(with: Data(filteredRun.stdout.utf8)) as? [String: Any])
+        #expect(filteredJSON["schemaVersion"] as? Int == 1)
+        let plan = try #require(filteredJSON["plan"] as? [String: Any])
+        let entries = try #require(plan["entries"] as? [[String: Any]])
+        #expect(entries.count == 1)
+
+        // 2) --max-depth 1 只发现直属库 Shallow，不进入深层 Level1/Level2
+        let depthRun = try runCLI(["scan", "--path", shallowDir.path, "--max-depth", "1", "--json"])
+        #expect(depthRun.exit == 0, "\(depthRun.stderr)")
+        let depthJSON = try #require(try JSONSerialization.jsonObject(with: Data(depthRun.stdout.utf8)) as? [String: Any])
+        #expect(depthJSON["schemaVersion"] as? Int == 1)
+        let libs = try #require(depthJSON["libraries"] as? [[String: Any]])
+        #expect(libs.count == 1)
+    }
 }

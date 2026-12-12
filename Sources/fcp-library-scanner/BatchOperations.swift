@@ -8,8 +8,12 @@ import Foundation
 
 enum BatchOperations {
     /// 递归发现目录下全部有效 .fcpbundle：遇包即 skipDescendants，
-    /// 不穿透符号链接，隐藏目录跳过。
-    static func discoverLibraries(in directory: URL, fileManager: FileManager = .default) -> [URL] {
+    /// 不穿透符号链接，隐藏目录跳过；支持 maxDepth 限制递归深度。
+    static func discoverLibraries(
+        in directory: URL,
+        maxDepth: Int? = nil,
+        fileManager: FileManager = .default
+    ) -> [URL] {
         guard
             let enumerator = fileManager.enumerator(
                 at: directory,
@@ -18,6 +22,7 @@ enum BatchOperations {
             )
         else { return [] }
 
+        let baseComponentsCount = directory.standardizedFileURL.pathComponents.count
         var found: [URL] = []
         for case let url as URL in enumerator {
             guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { continue }
@@ -25,12 +30,17 @@ enum BatchOperations {
                 if values.isDirectory == true { enumerator.skipDescendants() }
                 continue
             }
-            guard values.isDirectory == true,
-                url.pathExtension.lowercased() == "fcpbundle"
-            else { continue }
-            enumerator.skipDescendants()
-            if LibraryDiscoveryRules.isValidLibraryBundle(url, fileManager: fileManager) {
-                found.append(url)
+            guard values.isDirectory == true else { continue }
+            let depth = max(1, url.standardizedFileURL.pathComponents.count - baseComponentsCount)
+            if url.pathExtension.lowercased() == "fcpbundle" {
+                enumerator.skipDescendants()
+                if LibraryDiscoveryRules.isValidLibraryBundle(url, fileManager: fileManager) {
+                    found.append(url)
+                }
+                continue
+            }
+            if let maxDepth, depth >= maxDepth {
+                enumerator.skipDescendants()
             }
         }
         return found.sorted { $0.path < $1.path }
@@ -46,8 +56,15 @@ enum BatchOperations {
 
     // MARK: - 批量只读扫描
 
-    static func runScan(directory: URL, json: Bool, dryRun: Bool) async -> Int32 {
-        let libraries = discoverLibraries(in: directory)
+    static func runScan(
+        directory: URL,
+        json: Bool,
+        dryRun: Bool,
+        lowValueOnly: Bool = false,
+        eventPattern: String? = nil,
+        maxDepth: Int? = nil
+    ) async -> Int32 {
+        let libraries = discoverLibraries(in: directory, maxDepth: maxDepth)
 
         var reports: [BatchLibraryScanReport] = []
         var failedPaths: [String] = []
@@ -55,12 +72,20 @@ enum BatchOperations {
         var totalCleanable: Int64 = 0
         for library in libraries {
             do {
-                let result = try await LibraryScanner().scan(libraryURL: library)
+                let result = try await LibraryScanner().scan(
+                    libraryURL: library,
+                    control: ScanControl(),
+                    onProgress: { _ in },
+                    lowValueCacheEnabled: lowValueOnly
+                )
 
-                let plan =
+                var plan =
                     dryRun
-                    ? try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+                    ? try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: lowValueOnly))
                     : nil
+                if let existing = plan {
+                    plan = filterPlan(existing, eventPattern: eventPattern)
+                }
                 totalAllocated += result.totalAllocatedSize
                 totalCleanable += result.confirmedCleanableSize
                 reports.append(BatchLibraryScanReport(path: library.path, scan: result, plan: plan, error: nil))
@@ -94,15 +119,32 @@ enum BatchOperations {
 
     // MARK: - 批量清理（默认 Dry-Run）
 
-    static func runClean(directory: URL, force: Bool, keepDays: Int, json: Bool) async -> Int32 {
-        let libraries = discoverLibraries(in: directory)
+    static func runClean(
+        directory: URL,
+        force: Bool,
+        keepDays: Int,
+        lowValueOnly: Bool = false,
+        eventPattern: String? = nil,
+        maxDepth: Int? = nil,
+        useVault: Bool = true,
+        json: Bool
+    ) async -> Int32 {
+        let libraries = discoverLibraries(in: directory, maxDepth: maxDepth)
 
         var reports: [BatchLibraryCleanReport] = []
         var failedPaths: [String] = []
         var preflightFailures = 0
         var anyFailure = false
         for library in libraries {
-            let report = await cleanOne(library: library, force: force, keepDays: keepDays, json: json)
+            let report = await cleanOne(
+                library: library,
+                force: force,
+                keepDays: keepDays,
+                lowValueOnly: lowValueOnly,
+                eventPattern: eventPattern,
+                useVault: useVault,
+                json: json
+            )
             reports.append(report)
             switch report.status {
             case "preflight-failed":
@@ -120,9 +162,7 @@ enum BatchOperations {
             print((try? CLIJSON.encode(BatchCleanReport(libraries: reports, failedPaths: failedPaths))) ?? "{}")
         } else {
             let cleaned = reports.filter { $0.status == "cleaned" }
-
             let moved = cleaned.reduce(0) { $0 + ($1.moved ?? 0) }
-
             let freed = cleaned.reduce(Int64(0)) { $0 + ($1.freedBytes ?? 0) }
             if force {
                 print("批量清理：\(libraries.count) 个资源库，移入废纸篓 \(moved) 项，释放 \(freed) 字节，失败 \(failedPaths.count) 个。")
@@ -135,12 +175,26 @@ enum BatchOperations {
         return anyFailure ? 4 : 0
     }
 
-    private static func cleanOne(library: URL, force: Bool, keepDays: Int, json: Bool) async -> BatchLibraryCleanReport {
+    private static func cleanOne(
+        library: URL,
+        force: Bool,
+        keepDays: Int,
+        lowValueOnly: Bool,
+        eventPattern: String?,
+        useVault: Bool,
+        json: Bool
+    ) async -> BatchLibraryCleanReport {
         let result: LibraryScanResult
         var plan: CleanupPlan
         do {
-            result = try await LibraryScanner().scan(libraryURL: library)
-            plan = try CleanupPlan(scanResult: result, categories: Set(CacheCategory.cleanableCases))
+            result = try await LibraryScanner().scan(
+                libraryURL: library,
+                control: ScanControl(),
+                onProgress: { _ in },
+                lowValueCacheEnabled: lowValueOnly
+            )
+            plan = try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: lowValueOnly))
+            plan = filterPlan(plan, eventPattern: eventPattern)
         } catch {
             if !json { fputs("错误：\(library.path)（\(error.localizedDescription)）\n", stderr) }
             return BatchLibraryCleanReport(
@@ -178,6 +232,9 @@ enum BatchOperations {
             return BatchLibraryCleanReport(
                 path: library.path, status: "preflight-failed", moved: nil, freedBytes: nil, errorCount: nil, plan: nil,
                 error: error.localizedDescription)
+        }
+        if useVault {
+            _ = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: VaultManager.vaultRoot(for: library))
         }
         do {
             let outcome = try await engine.execute(plan: plan)

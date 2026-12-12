@@ -151,6 +151,7 @@ schemes:
       targets:
         FCP-Cleaner: all
         FCP-Cleaner-Workflow: all
+        fcp-library-scanner: all
     test:
       config: Debug
       # 测试运行同样开着 Main Thread Checker（AppKit 线程误用即停）。

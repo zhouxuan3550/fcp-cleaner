@@ -11,6 +11,7 @@ struct AppSettings: View {
     @Bindable var store: LibraryStore
     @State private var vaultSummary: VaultSummary?
     @State private var backupsSummary: FinalCutBackupsSummary?
+    @State private var copiedCLIInstallCommand = false
     @State private var showsPurgeAllConfirmation = false
     @State private var isPurgingAllVaults = false
     var body: some View {
@@ -221,6 +222,28 @@ struct AppSettings: View {
                 }
             }
             .pickerStyle(.segmented)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("命令行工具（fcp-cleaner）")
+                        .font(AppFont.callout(.medium))
+                    Text("支持脚本定时只读巡检、--event / --low-value-only 与 JSON 报告输出")
+                        .font(AppFont.caption())
+                        .foregroundStyle(AppColor.tertiaryText)
+                }
+                Spacer(minLength: 0)
+                Button(copiedCLIInstallCommand ? String(localized: "已复制命令") : String(localized: "复制安装命令")) {
+                    let helperPath =
+                        Bundle.main.bundleURL
+                        .appendingPathComponent("Contents/Helpers/fcp-cleaner")
+                        .path
+                    let cmd = "sudo ln -sf \"\(helperPath)\" /usr/local/bin/fcp-cleaner"
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(cmd, forType: .string)
+                    copiedCLIInstallCommand = true
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
             Divider()
             sectionHeader(String(localized: "关于"))
             BrandLinksView(

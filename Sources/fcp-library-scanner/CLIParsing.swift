@@ -13,6 +13,9 @@ struct ScanArguments: Equatable {
     var path: String?
     var json = false
     var dryRun = false
+    var lowValueOnly = false
+    var eventPattern: String?
+    var maxDepth: Int?
     var showHelp = false
 }
 
@@ -20,14 +23,20 @@ struct CleanArguments: Equatable {
     var path: String?
     var force = false
     var keepDays = 0
+    var lowValueOnly = false
+    var eventPattern: String?
+    var maxDepth: Int?
+    var useVault = true
     var json = false
     var showHelp = false
 }
 
 enum CLIParsing {
-    static let scanUsage = "用法：fcp-library-scanner [scan] [--path] <资源库.fcpbundle 或目录> [--json | --format json] [--plan | --dry-run]"
+    static let scanUsage =
+        "用法：fcp-library-scanner [scan] [--path] <资源库.fcpbundle 或目录> [--json | --format json] [--plan | --dry-run] [--low-value-only] [--event <名称>] [--max-depth N]"
     static let scanUsageNote = "只读扫描，不会删除或移动文件。指向目录时批量发现其中全部 .fcpbundle。"
-    static let cleanUsage = "用法：fcp-library-scanner clean --path <资源库.fcpbundle 或目录> [--keep-days N] [--force] [--json]"
+    static let cleanUsage =
+        "用法：fcp-library-scanner clean --path <资源库.fcpbundle 或目录> [--keep-days N] [--low-value-only] [--event <名称>] [--max-depth N] [--vault | --no-vault] [--force] [--json]"
     static let cleanUsageNote = "默认 Dry-Run：仅输出计划，绝不落盘。--force 执行真实清理（含完整预检与逐项指纹复核）。"
 
     static func parseScan(_ arguments: [String]) throws -> ScanArguments {
@@ -60,6 +69,20 @@ enum CLIParsing {
                 }
             case "--plan", "--dry-run":
                 result.dryRun = true
+            case "--low-value-only":
+                result.lowValueOnly = true
+            case "--event":
+                index += 1
+                guard index < arguments.count, !arguments[index].isEmpty else {
+                    throw CLIUsageError(message: "错误：--event 需要 Event 名称匹配模式")
+                }
+                result.eventPattern = arguments[index]
+            case "--max-depth":
+                index += 1
+                guard index < arguments.count, let depth = Int(arguments[index]), depth >= 1 else {
+                    throw CLIUsageError(message: "错误：--max-depth 需要 >= 1 的整数")
+                }
+                result.maxDepth = depth
             default:
                 if arg.hasPrefix("-") {
                     throw CLIUsageError(message: "错误：未知参数 \(arg)")
@@ -90,6 +113,24 @@ enum CLIParsing {
                 result.json = true
             case "--dry-run":
                 result.force = false
+            case "--low-value-only":
+                result.lowValueOnly = true
+            case "--vault":
+                result.useVault = true
+            case "--no-vault":
+                result.useVault = false
+            case "--event":
+                index += 1
+                guard index < arguments.count, !arguments[index].isEmpty else {
+                    throw CLIUsageError(message: "错误：--event 需要 Event 名称匹配模式")
+                }
+                result.eventPattern = arguments[index]
+            case "--max-depth":
+                index += 1
+                guard index < arguments.count, let depth = Int(arguments[index]), depth >= 1 else {
+                    throw CLIUsageError(message: "错误：--max-depth 需要 >= 1 的整数")
+                }
+                result.maxDepth = depth
             case "--keep-days":
                 index += 1
                 guard index < arguments.count else {
