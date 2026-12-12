@@ -149,12 +149,12 @@ final class VolumeFSEventsHub: Sendable {
             self.queue = queue
         }
 
-        func start() -> Bool {
-            let since = FSEventsGetCurrentEventId()
+        func start(sinceEventID: UInt64?) -> Bool {
+            let candidate = sinceEventID ?? FSEventsGetCurrentEventId()
             let startEventID =
-                (since == 0 || since == UInt64.max)
+                (candidate == 0 || candidate == UInt64.max)
                 ? UInt64(kFSEventStreamEventIdSinceNow)
-                : since
+                : candidate
 
             var context = FSEventStreamContext(
                 version: 0,
@@ -256,10 +256,13 @@ final class VolumeFSEventsHub: Sendable {
     init() {}
 
     /// 为 checkpoint 的所有根注册长期监视；失败时回滚全部已登记项并返回 false。
+    /// - Parameter sinceEventID: 新建卷级流时的起始事件 ID（通常传入 `open` 入口采集的 `before` 检查点 ID），
+    ///   保证紧接在 `open` 之前的写入不会落入“回放流已停、新流晚启”的事件 ID 缝隙。
     @discardableResult
     func watch(
         checkpoint: FSEventsCheckpoint,
         id: UUID,
+        sinceEventID: UInt64? = nil,
         onChange: @escaping @Sendable () -> Void
     ) -> Bool {
         var byDevice: [dev_t: [String]] = [:]
@@ -278,7 +281,7 @@ final class VolumeFSEventsHub: Sendable {
                 } else {
                     let channel = VolumeChannel(device: device)
                     channel.routes.withLock { $0.insert(paths: relativePaths, watchID: id, onChange: onChange) }
-                    guard channel.start() else {
+                    guard channel.start(sinceEventID: sinceEventID) else {
                         // 回滚本次已加入的既有 channel 与新建 channel。
                         for (_, existing) in map {
                             existing.routes.withLock { $0.remove(watchID: id) }

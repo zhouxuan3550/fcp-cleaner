@@ -69,6 +69,27 @@ final class FSEventsLiveLease: Sendable {
             checkpoint.hasSameRoots(as: before)
         else { return nil }
 
+        // 1) 先以 `before` 的事件 ID 在 Hub 挂好长期监视，再启动历史回放流：
+        //    - 早于注册时刻已被 fseventsd 持久化的变更，必被随后的回放流捕获并拒绝缓存；
+        //    - 晚于注册时刻才分配 ID 或迟到投递的变更，必被已就位的 Hub 流捕获并触发 onChange。
+        let watchID = UUID()
+        let hubSince = before.roots.map(\.eventID).min()
+        let sawLiveChangeDuringReplay = Mutex(false)
+        let wrappedOnChange: @Sendable () -> Void = {
+            sawLiveChangeDuringReplay.withLock { $0 = true }
+            onChange()
+        }
+        guard hub.watch(checkpoint: checkpoint, id: watchID, sinceEventID: hubSince, onChange: wrappedOnChange) else {
+            return nil
+        }
+
+        var keepHubWatch = false
+        defer {
+            if !keepHubWatch {
+                hub.unwatch(id: watchID)
+            }
+        }
+
         let replayQueue = DispatchQueue(label: "com.fcpcleaner.fsevents-replay", qos: .utility)
         var streams: [FSEventStreamRef] = []
         var states: [FSEventsReplayState] = []
@@ -120,7 +141,7 @@ final class FSEventsLiveLease: Sendable {
             guard FSEventStreamStart(stream) else { return nil }
         }
 
-        // 1) 等待所有根的历史回放到位并确认无变更。
+        // 2) 等待所有根的历史回放到位并确认无变更。
         for state in states {
             guard state.wake.wait(timeout: .now() + 3) == .success, state.result == .unchanged else {
                 return nil
@@ -128,23 +149,13 @@ final class FSEventsLiveLease: Sendable {
         }
         for stream in streams { FSEventStreamFlushSync(stream) }
         replayQueue.sync {}
-        guard states.allSatisfy({ $0.result == .unchanged }) else { return nil }
-
-        // 2) 在回放流仍存活期间注册长期 Hub 监视，保证交接零盲窗。
-        let watchID = UUID()
-        guard hub.watch(checkpoint: checkpoint, id: watchID, onChange: onChange) else { return nil }
-
-        // 3) 再做一次收口检查：若交接期间发生变更，立即回滚 Hub 注册并返回 nil。
-        for stream in streams { FSEventStreamFlushSync(stream) }
-        replayQueue.sync {}
         guard states.allSatisfy({ $0.result == .unchanged }),
+            !sawLiveChangeDuringReplay.withLock({ $0 }),
             let after = FSEventsCheckpoint.capture(libraryURL: libraryURL),
             checkpoint.hasSameRoots(as: after)
-        else {
-            hub.unwatch(id: watchID)
-            return nil
-        }
+        else { return nil }
 
+        keepHubWatch = true
         return FSEventsLiveLease(hub: hub, watchID: watchID)
     }
 }
