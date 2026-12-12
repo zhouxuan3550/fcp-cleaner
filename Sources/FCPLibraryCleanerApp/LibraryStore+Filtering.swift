@@ -98,29 +98,45 @@ extension LibraryStore {
     }
 
     var filteredLibraries: [LibraryRecord] {
-        let base: [LibraryRecord]
-        switch libraryFilter {
-        case .waiting:
-            base = selectedVolumeURL == nil ? waitingLibraries : waitingLibraries.filter { $0.volumeURL == selectedVolumeURL }
-        case .scanning: base = scanningLibraries
-        case .skipped: base = skippedLibraries
-        case .ignored:
-            base = selectedVolumeURL == nil ? ignoredLibraries : ignoredLibraries.filter { $0.volumeURL == selectedVolumeURL }
-        }
+        let recordsHash = CatalogFilterMemo.recordsHash(
+            libraries,
+            ignoredDirectories: ignoredLibraryDirectories,
+            cleanableSize: { knownCleanableSize(for: $0) }
+        )
+        let signature = CatalogFilterMemo.FilterSignature(
+            libraryFilter: libraryFilter,
+            inactivityFilter: inactivityFilter,
+            selectedVolumeURL: selectedVolumeURL,
+            librarySort: librarySort,
+            searchText: searchText,
+            ignoredDirectoryCount: ignoredLibraryDirectories.count,
+            recordsHash: recordsHash
+        )
+        return catalogMemo.filtered(signature: signature) {
+            let base: [LibraryRecord]
+            switch libraryFilter {
+            case .waiting:
+                base = selectedVolumeURL == nil ? waitingLibraries : waitingLibraries.filter { $0.volumeURL == selectedVolumeURL }
+            case .scanning: base = scanningLibraries
+            case .skipped: base = skippedLibraries
+            case .ignored:
+                base = selectedVolumeURL == nil ? ignoredLibraries : ignoredLibraries.filter { $0.volumeURL == selectedVolumeURL }
+            }
 
-        var result = base.filter(matchesInactivity)
-        if !searchText.isEmpty {
-            result = result.filter { $0.displayName.localizedStandardContains(searchText) }
+            var result = base.filter(matchesInactivity)
+            if !searchText.isEmpty {
+                result = result.filter { $0.displayName.localizedStandardContains(searchText) }
+            }
+            switch librarySort {
+            case .sizeDescending:
+                result.sort { knownCleanableSize(for: $0) > knownCleanableSize(for: $1) }
+            case .name:
+                result.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            case .recentActivity:
+                result.sort { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }
+            }
+            return result
         }
-        switch librarySort {
-        case .sizeDescending:
-            result.sort { knownCleanableSize(for: $0) > knownCleanableSize(for: $1) }
-        case .name:
-            result.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
-        case .recentActivity:
-            result.sort { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }
-        }
-        return result
     }
 
     var batchCleanableLibraries: [LibraryRecord] {
@@ -130,25 +146,37 @@ extension LibraryStore {
     }
 
     var countsByFilter: [LibraryFilter: Int] {
-        var counts: [LibraryFilter: Int] = [
-            .waiting: 0,
-            .scanning: 0,
-            .skipped: 0,
-            .ignored: 0,
-        ]
-        for record in libraries {
-            guard matchesInactivity(record) else { continue }
-            if record.isScanning || record.isQueued {
-                counts[.scanning, default: 0] += 1
-            } else if isLibraryIgnored(record) {
-                counts[.ignored, default: 0] += 1
-            } else if knownCleanableSize(for: record) >= Self.minimumCleanableSize {
-                counts[.waiting, default: 0] += 1
-            } else {
-                counts[.skipped, default: 0] += 1
+        let recordsHash = CatalogFilterMemo.recordsHash(
+            libraries,
+            ignoredDirectories: ignoredLibraryDirectories,
+            cleanableSize: { knownCleanableSize(for: $0) }
+        )
+        let signature = CatalogFilterMemo.CountsSignature(
+            inactivityFilter: inactivityFilter,
+            ignoredDirectoryCount: ignoredLibraryDirectories.count,
+            recordsHash: recordsHash
+        )
+        return catalogMemo.counts(signature: signature) {
+            var counts: [LibraryFilter: Int] = [
+                .waiting: 0,
+                .scanning: 0,
+                .skipped: 0,
+                .ignored: 0,
+            ]
+            for record in libraries {
+                guard matchesInactivity(record) else { continue }
+                if record.isScanning || record.isQueued {
+                    counts[.scanning, default: 0] += 1
+                } else if isLibraryIgnored(record) {
+                    counts[.ignored, default: 0] += 1
+                } else if knownCleanableSize(for: record) >= Self.minimumCleanableSize {
+                    counts[.waiting, default: 0] += 1
+                } else {
+                    counts[.skipped, default: 0] += 1
+                }
             }
+            return counts
         }
-        return counts
     }
 
     func count(for filter: LibraryFilter) -> Int {
@@ -235,23 +263,9 @@ extension LibraryStore {
         }
     }
 
-    /// 按筛选档缓存的截止时刻：Calendar.date(byAdding:) 单次微秒级，但
-    /// filteredLibraries/countsByFilter 每次渲染都会对全部记录各调一次，
-    /// 截止值在渲染帧内不变，缓存后整轮只剩一次日历运算。
+    /// 按筛选档缓存的截止时刻（以 computedAt 为基点缓存 60 秒）。
     private func inactivityCutoff() -> Date? {
-        guard inactivityFilter != .all else { return nil }
-
-        let now = Date()
-        if let inactivityCutoffCache,
-            inactivityCutoffCache.filter == inactivityFilter,
-            now.timeIntervalSince(inactivityCutoffCache.cutoff) < 60
-        {
-            return inactivityCutoffCache.cutoff
-        }
-
-        let cutoff = Calendar.current.date(byAdding: .day, value: -inactivityFilter.rawValue, to: now) ?? now
-        inactivityCutoffCache = (inactivityFilter, cutoff)
-        return cutoff
+        catalogMemo.inactivityCutoff(for: inactivityFilter)
     }
 
     func matchesInactivity(_ record: LibraryRecord) -> Bool {

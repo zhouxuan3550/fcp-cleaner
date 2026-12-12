@@ -1,5 +1,5 @@
-// [INPUT]: Core 扫描与清理模型、系统权限和 App 持久化服务。
-// [OUTPUT]: 可观察的资源库状态中心（存储属性、偏好持久化与启动引导）。
+// [INPUT]: Core 扫描与清理模型、系统权限、独立子 Store（AppPreferencesStore / CleanupWorkflowState）与持久化服务。
+// [OUTPUT]: 资源库协调状态中心（组合偏好/清理状态子容器与目录浏览态，负责启动引导与协调）。
 // [POS]: 模型见 LibraryStoreModels.swift；筛选/偏好/扫描/清理见同名扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -16,149 +16,204 @@ final class LibraryStore: NSObject {
 
     nonisolated static let minimumCleanableSize: Int64 = 200 * 1_024 * 1_024
 
+    // MARK: - 独立子状态容器（按更新频次隔离观察图）
+
+    let preferences: AppPreferencesStore
+    let cleanupState = CleanupWorkflowState()
+    let cleanupHistory = CleanupHistoryStore()
+
+    // MARK: - 目录浏览与筛选态
+
     var libraries: [LibraryRecord] = []
     var workDirectories: [URL] = []
     var workDirectoryStatuses: [URL: WorkDirectoryStatus] = [:]
     var possibleOrphanCaches: [PossibleOrphanCache] = []
-
-    /// 目录级忽略集（标准化的绝对路径）。仅作用于自动发现与列表分层，
-    /// 手动添加/拖入不受影响；绝不影响清理链路。
-    var ignoredLibraryDirectories: [String] = UserDefaults.standard.stringArray(forKey: "ignoredLibraryDirectories") ?? [] {
-        didSet {
-            UserDefaults.standard.set(ignoredLibraryDirectories, forKey: "ignoredLibraryDirectories")
-        }
-    }
-
     var selectedID: LibraryRecord.ID?
     var lastKeyboardSelectionID: LibraryRecord.ID?
     var selectedVolumeURL: URL?
     var libraryFilter: LibraryFilter = .waiting
     var inactivityFilter: InactivityFilter = .all
-
-    var librarySort = LibrarySort(rawValue: UserDefaults.standard.string(forKey: "librarySort") ?? "") ?? .sizeDescending {
-        didSet {
-            UserDefaults.standard.set(librarySort.rawValue, forKey: "librarySort")
-        }
-    }
-
     var searchText = ""
+    var batchSelectedIDs = Set<LibraryRecord.ID>()
+    var isDiscovering = false
+    var discoveryError: String?
+    var lowSpaceWarnings: [DiskSpaceWarning] = []
+    var showsDashboard = false
 
-    var appearanceMode = AppearanceMode(rawValue: UserDefaults.standard.integer(forKey: "appearanceMode")) ?? .dark {
-        didSet {
-            UserDefaults.standard.set(appearanceMode.rawValue, forKey: "appearanceMode")
+    /// 存档恢复是否完成。完成前列表可能还是空的——界面据此不闪现「还没有资源库」。
+    private(set) var hasRestoredPersistedState = false
+
+    // MARK: - 偏好属性转发（委托给 AppPreferencesStore，保持调用方与 Binding 兼容）
+
+    var ignoredLibraryDirectories: [String] {
+        get { preferences.ignoredLibraryDirectories }
+        set { preferences.ignoredLibraryDirectories = newValue }
+    }
+
+    var librarySort: LibrarySort {
+        get { preferences.librarySort }
+        set { preferences.librarySort = newValue }
+    }
+
+    var appearanceMode: AppearanceMode {
+        get { preferences.appearanceMode }
+        set { preferences.appearanceMode = newValue }
+    }
+
+    var notificationsEnabled: Bool {
+        get { preferences.notificationsEnabled }
+        set {
+            preferences.notificationsEnabled = newValue
+            NotificationController.shared.requestAuthorizationIfNeeded(enabled: newValue)
         }
     }
 
-    var batchSelectedIDs = Set<LibraryRecord.ID>()
+    var lowValueCacheSplitEnabled: Bool {
+        get { preferences.lowValueCacheSplitEnabled }
+        set {
+            let oldValue = preferences.lowValueCacheSplitEnabled
+            preferences.lowValueCacheSplitEnabled = newValue
+            lowValueCacheModeDidChange(from: oldValue)
+        }
+    }
+
+    var vaultRetentionDays: Int {
+        get { preferences.vaultRetentionDays }
+        set { preferences.vaultRetentionDays = newValue }
+    }
+
+    var cleanupSnapshotsEnabled: Bool {
+        get { preferences.cleanupSnapshotsEnabled }
+        set { preferences.cleanupSnapshotsEnabled = newValue }
+    }
+
+    var lowSpaceWarningGB: Int {
+        get { preferences.lowSpaceWarningGB }
+        set {
+            preferences.lowSpaceWarningGB = newValue
+            evaluateLowSpace()
+        }
+    }
+
+    var scheduledCheckFrequency: ScheduledCheckFrequency {
+        get { preferences.scheduledCheckFrequency }
+        set {
+            preferences.scheduledCheckFrequency = newValue
+            scheduledCheckController.restart()
+        }
+    }
+
+    // MARK: - 清理流程状态转发（委托给 CleanupWorkflowState）
+
+    var cleanConfirmation: CleanConfirmation? {
+        get { cleanupState.cleanConfirmation }
+        set { cleanupState.cleanConfirmation = newValue }
+    }
+
+    var batchCleanConfirmation: BatchCleanConfirmation? {
+        get { cleanupState.batchCleanConfirmation }
+        set { cleanupState.batchCleanConfirmation = newValue }
+    }
+
+    var isBatchCleaning: Bool {
+        get { cleanupState.isBatchCleaning }
+        set { cleanupState.isBatchCleaning = newValue }
+    }
+
+    var isCleaning: Bool {
+        get { cleanupState.isCleaning }
+        set { cleanupState.isCleaning = newValue }
+    }
+
+    var isPreflighting: Bool {
+        get { cleanupState.isPreflighting }
+        set { cleanupState.isPreflighting = newValue }
+    }
+
+    var cleanupPreparationCompleted: Int {
+        get { cleanupState.cleanupPreparationCompleted }
+        set { cleanupState.cleanupPreparationCompleted = newValue }
+    }
+
+    var cleanupPreparationTotal: Int {
+        get { cleanupState.cleanupPreparationTotal }
+        set { cleanupState.cleanupPreparationTotal = newValue }
+    }
+
+    var batchCleanupCompleted: Int {
+        get { cleanupState.batchCleanupCompleted }
+        set { cleanupState.batchCleanupCompleted = newValue }
+    }
+
+    var batchCleanupTotal: Int {
+        get { cleanupState.batchCleanupTotal }
+        set { cleanupState.batchCleanupTotal = newValue }
+    }
+
+    var singleCleanupCompleted: Int {
+        get { cleanupState.singleCleanupCompleted }
+        set { cleanupState.singleCleanupCompleted = newValue }
+    }
+
+    var singleCleanupTotal: Int {
+        get { cleanupState.singleCleanupTotal }
+        set { cleanupState.singleCleanupTotal = newValue }
+    }
+
+    var cleaningLibraryID: LibraryRecord.ID? {
+        get { cleanupState.cleaningLibraryID }
+        set { cleanupState.cleaningLibraryID = newValue }
+    }
+
+    var cleanupSummary: CleanupSummary? {
+        get { cleanupState.cleanupSummary }
+        set { cleanupState.cleanupSummary = newValue }
+    }
+
+    var cleanupNotice: CleanupNotice? {
+        get { cleanupState.cleanupNotice }
+        set { cleanupState.cleanupNotice = newValue }
+    }
+
+    var pendingCleanupNotices: [CleanupNotice] {
+        get { cleanupState.pendingCleanupNotices }
+        set { cleanupState.pendingCleanupNotices = newValue }
+    }
+
+    var pendingArchiveIntent: URL? {
+        get { cleanupState.pendingArchiveIntent }
+        set { cleanupState.pendingArchiveIntent = newValue }
+    }
+
+    var interruptedCleanups: [InterruptedCleanupSummary] {
+        get { cleanupState.interruptedCleanups }
+        set { cleanupState.interruptedCleanups = newValue }
+    }
+
+    var orphanedVaultEntries: [CleanupHistoryEntry] {
+        get { cleanupState.orphanedVaultEntries }
+        set { cleanupState.orphanedVaultEntries = newValue }
+    }
 
     var canToggleSelectedLibraryInBatch: Bool {
         guard let selected = selectedLibrary, !isPreflighting, !isCleaning else { return false }
         return batchCleanableLibraries.contains { $0.id == selected.id }
     }
 
-    var cleanConfirmation: CleanConfirmation?
-    var batchCleanConfirmation: BatchCleanConfirmation?
-    var isBatchCleaning = false
-    var isCleaning = false
-    var isPreflighting = false
-    var cleanupPreparationCompleted = 0
-    var cleanupPreparationTotal = 0
-    var batchCleanupCompleted = 0
-    var batchCleanupTotal = 0
-    var isDiscovering = false
-    var discoveryError: String?
-    var cleanupNotice: CleanupNotice?
-    var pendingCleanupNotices: [CleanupNotice] = []
-
-    /// Workflow Extension「归档就绪」意图：等该库首次扫描完成后自动进入确认弹窗。
-    var pendingArchiveIntent: URL?
-    var singleCleanupCompleted = 0
-    var singleCleanupTotal = 0
-    var cleaningLibraryID: LibraryRecord.ID?
-    var cleanupSummary: CleanupSummary?
-
-    /// 上次清理中断后重建的待清计划摘要（历史页入口），处置完毕自动清空。
-    var interruptedCleanups: [InterruptedCleanupSummary] = []
-
-    var lowSpaceWarnings: [DiskSpaceWarning] = []
-
-    /// 废纸篓孤儿隔离舱批次：废纸篓已被用户清空、克隆仍持块引用。
-    /// 感知定时器回填；历史页与仪表盘提示条据此展示「立即释放」。
-    var orphanedVaultEntries: [CleanupHistoryEntry] = []
-
-    var notificationsEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true {
-        didSet {
-            UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
-            NotificationController.shared.requestAuthorizationIfNeeded(enabled: notificationsEnabled)
-        }
-    }
-
-    /// 低价值缓存重构开关：开启后扫描将波形/缩略图从渲染文件中拆分为独立
-    /// 候选（高代价渲染文件随之保留），可单独清理。默认关闭。
-    /// 运行期切换即时重扫（WP-2）；init 阶段赋值不触发 didSet。
-    var lowValueCacheSplitEnabled = UserDefaults.standard.bool(forKey: "lowValueCacheSplitEnabled") {
-        didSet {
-            UserDefaults.standard.set(lowValueCacheSplitEnabled, forKey: "lowValueCacheSplitEnabled")
-            lowValueCacheModeDidChange(from: oldValue)
-        }
-    }
-
-    /// 隔离舱原位还原保留天数（0 = 关闭）。clonefile 同卷零占用。
-    var vaultRetentionDays = UserDefaults.standard.object(forKey: "vaultRetentionDays") as? Int ?? 3 {
-        didSet {
-            UserDefaults.standard.set(vaultRetentionDays, forKey: "vaultRetentionDays")
-        }
-    }
-
-    /// 清理前对内置卷创建 APFS 本地快照（外置卷系统机制不可用，自动跳过）。
-    var cleanupSnapshotsEnabled = UserDefaults.standard.object(forKey: "cleanupSnapshotsEnabled") as? Bool ?? true {
-        didSet {
-            UserDefaults.standard.set(cleanupSnapshotsEnabled, forKey: "cleanupSnapshotsEnabled")
-        }
-    }
-
-    var showsDashboard = false
-
-    var lowSpaceWarningGB = max(10, UserDefaults.standard.integer(forKey: "lowSpaceWarningGB")) {
-        didSet {
-            UserDefaults.standard.set(lowSpaceWarningGB, forKey: "lowSpaceWarningGB")
-            evaluateLowSpace()
-        }
-    }
-
-    var scheduledCheckFrequency =
-        ScheduledCheckFrequency(
-            rawValue: UserDefaults.standard.string(forKey: ScheduledCheckController.frequencyStorageKey) ?? ""
-        ) ?? .off
-    {
-        didSet {
-            UserDefaults.standard.set(scheduledCheckFrequency.rawValue, forKey: ScheduledCheckController.frequencyStorageKey)
-            scheduledCheckController.restart()
-        }
-    }
-
-    let cleanupHistory = CleanupHistoryStore()
+    // MARK: - 内部服务与调度句柄（不参与 SwiftUI 观察）
 
     @ObservationIgnored let cleanupCoordinator = CleanupCoordinator()
-
-    @ObservationIgnored let bookmarks = SecurityScopedBookmarkManager()
-
+    @ObservationIgnored let bookmarks: SecurityScopedBookmarkManager
     @ObservationIgnored private lazy var scheduledCheckController = ScheduledCheckController(store: self)
-
     @ObservationIgnored let cleanupJournal = CleanupTransactionJournal()
-
     @ObservationIgnored var interruptedReconciliationID = UUID()
-
     @ObservationIgnored let scanCache = ScanResultCache()
-
     @ObservationIgnored var metadataQuery: NSMetadataQuery?
     @ObservationIgnored private var didBeginAutomaticDiscovery = false
     @ObservationIgnored var discoveryRunID = UUID()
-
     @ObservationIgnored var orphanDiscoveryTask: Task<Void, Never>?
     @ObservationIgnored var pendingMergeCount = 0
     @ObservationIgnored let scanQueue = LibraryScanQueue()
-
     @ObservationIgnored var noticeDismissalTask: Task<Void, Never>?
 
     /// 当前清理执行任务（单库/批量共用）；cancelCleanup() 通过它协作式取消。
@@ -181,8 +236,8 @@ final class LibraryStore: NSObject {
     /// 忽略目录的标准前缀缓存（供 LibraryStore+Orphans 的 isLibraryIgnored 使用）。
     @ObservationIgnored var ignoredPrefixCache: (source: [String], prefixes: [String])?
 
-    /// 未使用时长筛选的截止时刻缓存（供 LibraryStore+Filtering 使用）。
-    @ObservationIgnored var inactivityCutoffCache: (filter: InactivityFilter, cutoff: Date)?
+    /// 派生列表、计数与非活跃截止时刻缓存（供 LibraryStore+Filtering 使用）。
+    @ObservationIgnored let catalogMemo = CatalogFilterMemo()
 
     /// 菜单项禁用态（诊断导出进行中）。
     var isExportingDiagnostics: Bool { isExportingDiagnosticsInternal }
@@ -190,19 +245,23 @@ final class LibraryStore: NSObject {
     /// 启动恢复任务；依赖存档的流程经它等待（自动发现、过期隔离舱清退、对账）。
     @ObservationIgnored private(set) var restoreTask: Task<Void, Never>?
 
-    /// 存档恢复是否完成。完成前列表可能还是空的——界面据此不闪现「还没有资源库」。
-    private(set) var hasRestoredPersistedState = false
-
-    /// 单例入口是 shared；internal init 供测试构造隔离实例
-    /// （@testable 下可见），避免测试并发修改共享状态。
-    override init() {
+    /// 单例入口是 shared；internal init 供测试构造隔离实例（可注入独立偏好与书签管理器）。
+    init(
+        preferences: AppPreferencesStore = AppPreferencesStore(),
+        bookmarks: SecurityScopedBookmarkManager = SecurityScopedBookmarkManager(),
+        restoreOnInit: Bool = true
+    ) {
+        self.preferences = preferences
+        self.bookmarks = bookmarks
         super.init()
-
-        if UserDefaults.standard.object(forKey: "lowSpaceWarningGB") == nil { lowSpaceWarningGB = 100 }
-        // 书签解析与卷信息探测是磁盘读（休眠机械盘 / 网络卷可达数秒）：在后台完成，
-        // 首帧不再为此等待。恢复完成前列表为空，依赖它的流程经 restoreTask 等待。
-        restoreTask = Task { [weak self] in
-            await self?.restorePersistedState()
+        if restoreOnInit {
+            // 书签解析与卷信息探测是磁盘读（休眠机械盘 / 网络卷可达数秒）：在后台完成，
+            // 首帧不再为此等待。恢复完成前列表为空，依赖它的流程经 restoreTask 等待。
+            restoreTask = Task { [weak self] in
+                await self?.restorePersistedState()
+            }
+        } else {
+            hasRestoredPersistedState = true
         }
     }
 

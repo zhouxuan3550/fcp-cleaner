@@ -5,6 +5,7 @@
 
 APFSSnapshotGuardTests.swift: 验证快照条件与失败回退。
 AppIntentsTests.swift: 验证只读快捷指令入口。
+CatalogMemoAndPreferencesTests.swift: 验证 P4-6.1 偏好隔离、清理状态转发与派生列表 memoization。
 CleanupCoordinatorTests.swift: 验证执行结果、吞吐记录和 Event 路径预选。
 CleanableDisplaySizeTests.swift: 验证「可清理」唯一展示口径与清理落账一致性。
 CleanupHistoryFileTests.swift: 验证历史文件持久化。

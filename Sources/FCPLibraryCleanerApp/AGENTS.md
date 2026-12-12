@@ -5,6 +5,7 @@
 
 APFSSnapshotGuard.swift: 清理前创建并核对 APFS 快照。
 AppIntents.swift: 暴露只读快捷指令入口。
+AppPreferencesStore.swift: 独立可观察轻量偏好容器（UserDefaults 注入与隔离）。
 AppStateDirectory.swift: 结构化状态文件统一目录（Application Support/com.fcpcleaner.app/State/）。
 BrandLinksView.swift: 品牌及外部链接视图。
 ButtonStyles.swift: 共用按钮样式与减少动态效果适配。
@@ -16,6 +17,7 @@ VolumeMetadataPrefetcher.swift: 卷元数据后台预取（LibraryRecord.init �
 CleanupSummaryModels.swift: 清理摘要与展示状态模型。
 CleanupThroughputStore.swift: 按磁盘保存清理吞吐样本。
 CleanupTransactionJournal.swift: 记录可恢复的清理事务。
+CleanupWorkflowState.swift: 独立可观察清理流程状态容器（确认弹窗/进度/通知/中断事务/孤儿隔离舱）。
 ContentView.swift: 组合主窗口、弹窗和通知浮层。
 DashboardView.swift: 汇总卷压力和清理推荐。
 DesignTokens.swift: 颜色、字体、布局及兼容玻璃效果。
@@ -26,6 +28,7 @@ FSEventsHistoryProbe.swift: 校验历史事件能否支持缓存复用。
 FSEventsLiveLease.swift: 历史回放校验与交接零盲窗租约，长期监视委托给 VolumeFSEventsHub。
 VolumeFSEventsHub.swift: 按物理卷复用的 FSEvents 总线（每卷单流 + 排序路径表路由 + Mutex 线程安全）。
 FinderServiceProvider.swift: 与 Finder 服务交互。
+LibraryCatalogMemo.swift: 派生列表、筛选计数与非活跃截止时刻的零脏风险 memoization。
 LibraryScanQueue.swift: 调度多资源库扫描请求。
 LibrarySizeTrend.swift: 保存资源库体积趋势。
 LibraryStore+BatchCleanup.swift: 批量清理请求、确认与逐库执行。
