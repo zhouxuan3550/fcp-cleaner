@@ -16,7 +16,8 @@ LibraryUseDetector.swift: 检查目标资源库是否被 Final Cut Pro 使用。
 Models.swift: 定义跨模块扫描、候选和清理数据模型。
 OriginalMediaLinkAudit.swift: 只读审计 Original Media 库外符号链接（不穿透链接、不入清理计划）。
 ReclaimableSpaceEstimate.swift: 估算 APFS 独占可释放空间。
-ScanControl.swift: 传播扫描取消请求。
+ScanControl.swift: 传播扫描取消请求（Synchronization.Mutex）。
+SubprocessRunner.swift: 统一子进程执行器（真正并发排空 stdout/stderr 与强制超时终止）。
 TrashItemSnapshot.swift: 记录废纸篓条目身份以支持后续核对。
 VolumeMountRules.swift: 核对挂载卷和文件系统状态。
 VolumeScanProfile.swift: 按设备特征确定扫描额度。

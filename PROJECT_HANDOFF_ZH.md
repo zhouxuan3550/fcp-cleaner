@@ -8,15 +8,15 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | 4.5.1（Build 453，界面重叠、浮层清晰度与清理状态视觉精修） |
+| 当前版本 | 4.7.0（Build 470，Phase 1 + Phase 2 全量落地：并发/I/O/性能/架构解耦/发布与 CI 门禁） |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
-| 最低系统 | 主程序 macOS 15.0；Workflow Extension macOS 15.6 |
+| 最低系统 | 主程序 macOS 15.0；Workflow Extension 最低 macOS 15.6 |
 | 当前架构 | universal2（arm64 + x86_64） |
 | Bundle ID | `com.fcpcleaner.app` |
 | 更新框架 | Sparkle exact 2.9.6（feed 已上线） |
-| 最新安装包 | `Distribution/FCP-Cleaner-4.5.0-universal.dmg`（release.sh 正式产物：含 Workflow 扩展 + App Intents + 归档就绪按钮 + 隔离舱闭环；待验收后发布） |
-| 自动测试 | 193 项测试（swift-testing；192 启用通过 + 1 项 FSEvents 时序测试按预期禁用） |
+| 最新安装包 | 以 `release.sh <版本> <构建号>` 产出为准（见 GitHub Releases） |
+| 自动测试 | 以 `swift test` 与 `python3 Scripts/ci_gates.py` 实测为准（1 项 FSEvents 单次立即回放时序测试按预期禁用） |
 
 产品用途：扫描 Final Cut Pro 的 `.fcpbundle` 资源库，只清理能够明确确认、可由 FCP 重新生成的渲染文件、代理媒体和优化媒体，并将其移动到 macOS 废纸篓。
 

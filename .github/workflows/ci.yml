@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Test & Quality Gates (macOS)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Static architecture & l10n gates
+        run: python3 Scripts/ci_gates.py
+
+      - name: Swift Test (Core + App)
+        run: swift test
+
+      - name: Build CLI scanner
+        run: swift build --product fcp-library-scanner
+
+      - name: Filesystem compatibility matrix (APFS / HFS+ / ExFAT)
+        run: Scripts/fs_matrix.sh
