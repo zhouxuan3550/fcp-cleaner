@@ -1,6 +1,7 @@
 import AppKit
 import FCPLibraryCleanerCore
 import Foundation
+import Synchronization
 import UniformTypeIdentifiers
 
 // MARK: - 发现：Spotlight / 工作目录 / 手动添加与候选校验
@@ -296,31 +297,14 @@ extension LibraryStore {
                 continue
             }
 
-            final class LockedFlag: @unchecked Sendable {
-                private let lock = NSLock()
-
-                private var value = false
-                var isSet: Bool {
-                    lock.lock()
-                    defer { lock.unlock() }
-                    return value
-                }
-
-                func set() {
-                    lock.lock()
-                    value = true
-                    lock.unlock()
-                }
-            }
-
-            let hadError = LockedFlag()
+            let hadError = Mutex(false)
             guard
                 let enumerator = fileManager.enumerator(
                     at: standardizedRoot,
                     includingPropertiesForKeys: keys,
                     options: [.skipsHiddenFiles, .skipsPackageDescendants],
                     errorHandler: { _, _ in
-                        hadError.set()
+                        hadError.withLock { $0 = true }
                         return true
                     }
                 )
@@ -343,7 +327,7 @@ extension LibraryStore {
                     orphanCandidates.observe(url, under: standardizedRoot)
                 }
             }
-            if hadError.isSet { failedRoots.insert(standardizedRoot) }
+            if hadError.withLock({ $0 }) { failedRoots.insert(standardizedRoot) }
             byRoot[standardizedRoot] = found.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
         }
         return (byRoot, failedRoots, orphanCandidates)

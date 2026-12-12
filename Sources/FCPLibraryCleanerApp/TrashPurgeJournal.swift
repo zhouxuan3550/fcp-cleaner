@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-final class TrashPurgeLock: @unchecked Sendable {
+final class TrashPurgeLock: Sendable {
     private let descriptor: Int32
     private init(_ descriptor: Int32) { self.descriptor = descriptor }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 
 /// 语义字体令牌：全部界面文字经这些档位取字体，跟随系统
 /// 「辅助功能 → 显示 → 文字大小」设置缩放（Dynamic Type）。
@@ -175,25 +176,28 @@ enum LayoutMetrics {
 }
 
 enum FormatHelpers {
+    private struct ByteCacheState: @unchecked Sendable {
+        let formatter: ByteCountFormatter
+        var cache: [Int64: String] = [:]
+
+        init() {
+            let formatter = ByteCountFormatter()
+            formatter.countStyle = .file
+            self.formatter = formatter
+        }
+    }
+
     /// ByteCountFormatter 的类方法每次调用都会新建 formatter 实例，而侧栏行、
     /// 徽标、菜单栏面板每次渲染都会取字节串——共享实例 + 字节串缓存，
     /// 让重复渲染从「每次微秒级格式化」变成字典命中。
-    private static let byteFormatterLock = NSLock()
-    private nonisolated(unsafe) static let byteFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }()
-    private nonisolated(unsafe) static var byteStringCache: [Int64: String] = [:]
+    private static let byteCache = Mutex(ByteCacheState())
 
     /// 系统 locale 变化（区域格式切换）时清空字节串缓存；
     /// App 语言切换需重启进程，缓存随进程天然失效。
     private nonisolated(unsafe) static let localeObserver: NSObjectProtocol = NotificationCenter.default.addObserver(
         forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main
     ) { _ in
-        byteFormatterLock.lock()
-        byteStringCache.removeAll()
-        byteFormatterLock.unlock()
+        byteCache.withLock { $0.cache.removeAll() }
     }
 
     static func bytes(_ bytes: Int64) -> String {
@@ -201,19 +205,19 @@ enum FormatHelpers {
         // ByteCountFormatter 无 locale 入口且跟随系统语言：系统英文 + App 中文时
         // 0 会输出英文 "Zero KB"。0 值走本地化文案，与界面语言保持一致。
         if bytes == 0 { return String(localized: "0 字节") }
-        byteFormatterLock.lock()
-        defer { byteFormatterLock.unlock() }
-        if let cached = byteStringCache[bytes] {
-            return cached
-        }
+        return byteCache.withLock { state in
+            if let cached = state.cache[bytes] {
+                return cached
+            }
 
-        let string = byteFormatter.string(fromByteCount: bytes)
-        // 缓存有界：扫描期间字节数单调递增会产生大量一次性值，超限直接重置。
-        if byteStringCache.count >= 512 {
-            byteStringCache.removeAll(keepingCapacity: true)
+            let string = state.formatter.string(fromByteCount: bytes)
+            // 缓存有界：扫描期间字节数单调递增会产生大量一次性值，超限直接重置。
+            if state.cache.count >= 512 {
+                state.cache.removeAll(keepingCapacity: true)
+            }
+            state.cache[bytes] = string
+            return string
         }
-        byteStringCache[bytes] = string
-        return string
     }
 
     static func estimatedTime(_ seconds: Double) -> String {

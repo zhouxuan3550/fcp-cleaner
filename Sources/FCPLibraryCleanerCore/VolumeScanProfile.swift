@@ -1,25 +1,29 @@
+// [INPUT]: 目录 URL、statfs 与 DiskArbitration/IOKit 设备属性。
+// [OUTPUT]: VolumeScanProfile（按物理介质划分的卷并发上限）与线程安全缓存。
+// [POS]: Core 卷分类器；驱动 VolumeTraversalScheduler 与 LibraryScanQueue。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Darwin
 import DiskArbitration
 import Foundation
 import IOKit
+import Synchronization
 
-private final class VolumeProfileCache: @unchecked Sendable {
+private final class VolumeProfileCache: Sendable {
     static let shared = VolumeProfileCache()
 
-    private let lock = NSLock()
-
-    private var profiles: [String: VolumeScanProfile] = [:]
+    private let profiles = Mutex<[String: VolumeScanProfile]>([:])
 
     func profile(for key: String, make: () -> VolumeScanProfile) -> VolumeScanProfile {
-        lock.lock()
-        defer { lock.unlock() }
-        if let profile = profiles[key] { return profile }
+        profiles.withLock { cache in
+            if let profile = cache[key] { return profile }
 
-        let profile = make()
-        // DiskArbitration 瞬时失败得到 unknown（整卷降级串行遍历）；这类结果
-        // 不入缓存，下一次解析重试，避免一次抖动把卷永久固化成串行。
-        if profile.kind != .unknown { profiles[key] = profile }
-        return profile
+            let profile = make()
+            // DiskArbitration 瞬时失败得到 unknown（整卷降级串行遍历）；这类结果
+            // 不入缓存，下一次解析重试，避免一次抖动把卷永久固化成串行。
+            if profile.kind != .unknown { cache[key] = profile }
+            return profile
+        }
     }
 }
 

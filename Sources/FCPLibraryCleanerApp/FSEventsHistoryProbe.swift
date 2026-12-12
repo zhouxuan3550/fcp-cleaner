@@ -1,6 +1,12 @@
+// [INPUT]: FSEventsCheckpoint 与目标资源库 URL。
+// [OUTPUT]: FSEventsReplayState、FSEventsHistoryProbe（一次性历史事件探针）。
+// [POS]: App 实时缓存层；提供历史回放状态机与实验性探针（Mutex 线程安全）。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import CoreServices
 import Darwin
 import Foundation
+import Synchronization
 
 enum FSEventsHistoryResult: Sendable, Equatable {
     case unchanged
@@ -8,64 +14,63 @@ enum FSEventsHistoryResult: Sendable, Equatable {
     case unavailable
 }
 
-final class FSEventsReplayState: @unchecked Sendable {
-    private let lock = NSLock()
+final class FSEventsReplayState: Sendable {
+    private struct State: Sendable {
+        var historyDone = false
+        var changed = false
+        var didNotifyChange = false
+    }
 
-    private var historyDone = false
-    private var changed = false
-    private var didNotifyChange = false
+    private let state = Mutex(State())
     let wake = DispatchSemaphore(value: 0)
-
     private let onChange: (@Sendable () -> Void)?
 
     init(onChange: (@Sendable () -> Void)? = nil) { self.onChange = onChange }
 
     func receive(_ flags: UnsafePointer<FSEventStreamEventFlags>, count: Int) {
-        lock.lock()
-
+        var sawHistoryDone = false
         var sawChange = false
         for index in 0..<count {
-            let value = flags[index]
-            if value == FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) {
-                historyDone = true
+            if flags[index] == FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) {
+                sawHistoryDone = true
             } else {
                 // Includes ordinary events, dropped history, wrap, root changes and mounts.
-                changed = true
                 sawChange = true
             }
         }
 
-        let shouldWake = changed || historyDone
-        let shouldNotify = sawChange && historyDone && !didNotifyChange
-        if shouldNotify { didNotifyChange = true }
-        lock.unlock()
+        let (shouldWake, shouldNotify) = state.withLock { current -> (Bool, Bool) in
+            if sawHistoryDone { current.historyDone = true }
+            if sawChange { current.changed = true }
+            let wakeNow = current.changed || current.historyDone
+            let notifyNow = sawChange && current.historyDone && !current.didNotifyChange
+            if notifyNow { current.didNotifyChange = true }
+            return (wakeNow, notifyNow)
+        }
         if shouldWake { wake.signal() }
         if shouldNotify { onChange?() }
     }
 
     var result: FSEventsHistoryResult {
-        lock.lock()
-        defer { lock.unlock() }
-        return changed ? .changed : (historyDone ? .unchanged : .unavailable)
+        state.withLock { current in
+            current.changed ? .changed : (current.historyDone ? .unchanged : .unavailable)
+        }
     }
 }
 
-private final class FSEventsProbeResult: @unchecked Sendable {
-    private let lock = NSLock()
-
-    private var finished = false
-    private let continuation: CheckedContinuation<FSEventsHistoryResult, Never>
-    init(_ continuation: CheckedContinuation<FSEventsHistoryResult, Never>) { self.continuation = continuation }
+private final class FSEventsProbeResult: Sendable {
+    private let continuation: Mutex<CheckedContinuation<FSEventsHistoryResult, Never>?>
+    init(_ continuation: CheckedContinuation<FSEventsHistoryResult, Never>) {
+        self.continuation = Mutex(continuation)
+    }
 
     func finish(_ result: FSEventsHistoryResult) {
-        lock.lock()
-        guard !finished else {
-            lock.unlock()
-            return
+        let pending = continuation.withLock { current -> CheckedContinuation<FSEventsHistoryResult, Never>? in
+            let taken = current
+            current = nil
+            return taken
         }
-        finished = true
-        lock.unlock()
-        continuation.resume(returning: result)
+        pending?.resume(returning: result)
     }
 }
 
