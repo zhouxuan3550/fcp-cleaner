@@ -2,15 +2,15 @@
 set -euo pipefail
 
 # ─── FCP Cleaner GitHub 发布脚本 ───
-# 将 DMG 发布到 GitHub Releases，将 appcast.xml 推送到 gh-pages
+# 将 DMG 与全部 Sparkle BinaryDelta 发布到 GitHub Releases，
+# 经 publish_appcast.sh 闸门验证 HTTP 200 后，再将 appcast.xml 推送到 gh-pages。
 #
 # 前置条件:
-#   1. 已运行 ./release.sh 完成构建
+#   1. 已运行 ./release.sh <VERSION> <BUILD> 完成构建
 #   2. gh CLI 已登录
-#   3. 本地 git remote 已配置（首次运行会自动创建仓库）
 #
-# 用法: ./publish.sh [VERSION]
-# 例如: ./publish.sh 3.2.0
+# 用法: ./publish.sh <VERSION> <BUILD>
+# 例如: ./publish.sh 4.7.0 470
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -21,25 +21,34 @@ GITHUB_USER="zhouxuan3550"
 REMOTE_URL="https://github.com/${GITHUB_USER}/${REPO_NAME}.git"
 FEED_URL="https://${GITHUB_USER}.github.io/${REPO_NAME}/appcast.xml"
 
-VERSION="${1:?用法: ./publish.sh <版本号>  例如 3.2.0}"
+VERSION="${1:?用法: ./publish.sh <版本号> <构建号>  例如 4.7.0 470}"
+BUILD="${2:?用法: ./publish.sh <版本号> <构建号>  例如 4.7.0 470}"
 DMG_NAME="FCP-Cleaner-${VERSION}-universal.dmg"
 DMG_PATH="Distribution/${DMG_NAME}"
+ASSETS_DIR="Distribution/release-assets"
 
 if [ ! -f "$DMG_PATH" ]; then
     echo "✗ 找不到 DMG: ${DMG_PATH}"
-    echo "  请先运行: ./release.sh ${VERSION} <构建号>"
+    echo "  请先运行: ./release.sh ${VERSION} ${BUILD}"
     exit 1
+fi
+
+UPLOAD_FILES=("$DMG_PATH")
+if [ -d "$ASSETS_DIR" ]; then
+    for delta in "$ASSETS_DIR"/*.delta; do
+        [ -f "$delta" ] && UPLOAD_FILES+=("$delta")
+    done
 fi
 
 echo "═══════════════════════════════════════════════"
 echo "  FCP Cleaner 发布"
-echo "  版本: ${VERSION}"
-echo "  DMG:  ${DMG_PATH}"
+echo "  版本: ${VERSION} (${BUILD})"
+echo "  资产: ${#UPLOAD_FILES[@]} 个文件（含 DMG 与 Delta）"
 echo "═══════════════════════════════════════════════"
 
 # ─── 1. 检查 gh CLI ───
 echo ""
-echo "▶ [1/5] 检查 GitHub CLI..."
+echo "▶ [1/6] 检查 GitHub CLI..."
 if ! command -v gh &>/dev/null; then
     echo "  ✗ 需要安装 gh CLI: brew install gh"
     exit 1
@@ -49,7 +58,7 @@ echo "  ✓ gh CLI 就绪"
 
 # ─── 2. 确保远程仓库存在 ───
 echo ""
-echo "▶ [2/5] 检查远程仓库..."
+echo "▶ [2/6] 检查远程仓库..."
 if ! gh repo view "${GITHUB_USER}/${REPO_NAME}" &>/dev/null; then
     echo "  创建仓库 ${GITHUB_USER}/${REPO_NAME}..."
     gh repo create "${GITHUB_USER}/${REPO_NAME}" \
@@ -61,95 +70,82 @@ else
     echo "  ✓ 仓库已存在"
 fi
 
-# 配置 git remote
 if ! git remote get-url origin &>/dev/null; then
     git remote add origin "$REMOTE_URL"
     echo "  ✓ remote origin 已添加"
-elif [ "$(git remote get-url origin)" != "$REMOTE_URL" ]; then
-    echo "  ⚠ origin 指向 $(git remote get-url origin)"
-    echo "    预期: ${REMOTE_URL}"
-    read -p "  是否更新 remote? [y/N] " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        git remote set-url origin "$REMOTE_URL"
-        echo "  ✓ remote 已更新"
-    fi
 fi
 
 # ─── 3. 推送源码 ───
 echo ""
-echo "▶ [3/5] 推送源码到 GitHub..."
-git push -u origin main 2>/dev/null || echo "  (源码已是最新)"
+echo "▶ [3/6] 推送源码到 GitHub..."
+git push -u origin main
 echo "  ✓ 源码已同步"
 
-# ─── 4. 发布 DMG 到 GitHub Releases ───
+# ─── 4. 发布 DMG 与全部 Delta 到 GitHub Releases ───
 echo ""
-echo "▶ [4/5] 发布 DMG 到 GitHub Releases..."
+echo "▶ [4/6] 发布 DMG 与 Delta 到 GitHub Releases..."
 TAG="v${VERSION}"
 
 if gh release view "$TAG" &>/dev/null; then
-    echo "  Release ${TAG} 已存在，上传 DMG..."
-    gh release upload "$TAG" "$DMG_PATH" --clobber
+    echo "  Release ${TAG} 已存在，更新资产..."
+    gh release upload "$TAG" "${UPLOAD_FILES[@]}" --clobber
 else
     echo "  创建 Release ${TAG}..."
     gh release create "$TAG" \
         --title "FCP Cleaner ${VERSION}" \
-        --notes "FCP Cleaner ${VERSION}
+        --notes "FCP Cleaner ${VERSION} (Build ${BUILD})
 
 - universal2 构建 (arm64 + x86_64)
-- 最低系统要求: macOS 15.0
+- 最低系统要求: macOS 15.0（Workflow Extension 最低 macOS 15.6）
 - 打开 DMG 后将应用拖入 Applications 文件夹安装" \
-        "$DMG_PATH"
+        "${UPLOAD_FILES[@]}"
 fi
-echo "  ✓ DMG 已发布"
+echo "  ✓ 全部资产已发布"
 
-# 获取 DMG 下载 URL
 DMG_URL=$(gh release view "$TAG" --json assets -q ".assets[] | select(.name==\"${DMG_NAME}\") | .url")
 echo "  下载链接: ${DMG_URL}"
 
-# ─── 5. 推送 appcast.xml 到 gh-pages ───
+# ─── 5. 强制执行 Appcast 发布闸门（验证全部主包 + Delta 均返回 HTTP 200） ───
 echo ""
-echo "▶ [5/5] 更新 GitHub Pages (appcast.xml)..."
-
+echo "▶ [5/6] 执行 Appcast 发布闸门..."
 APPCAST_PATH="Distribution/appcast.xml"
 if [ ! -f "$APPCAST_PATH" ]; then
-    echo "  ⚠ appcast.xml 不存在，跳过 gh-pages 更新"
-    echo "    运行 release.sh 时会自动生成 appcast.xml"
-    echo ""
-    echo "  手动生成: .build/artifacts/sparkle/Sparkle/bin/generate_appcast Distribution/"
+    echo "  ✗ 缺少 ${APPCAST_PATH}，拒绝跳过更新源发布"
+    exit 1
+fi
+
+REMOTE_APPCAST=$(mktemp)
+if curl --fail --silent --show-error --location "${FEED_URL}" -o "${REMOTE_APPCAST}"; then
+    LOCAL_ITEMS=$(grep -c '<item>' "${APPCAST_PATH}" || true)
+    REMOTE_ITEMS=$(grep -c '<item>' "${REMOTE_APPCAST}" || true)
+    if [ "${LOCAL_ITEMS}" -lt "${REMOTE_ITEMS}" ]; then
+        echo "  ✗ 本地 appcast 条目少于线上版本，拒绝覆盖 (${LOCAL_ITEMS} < ${REMOTE_ITEMS})"
+        rm -f "${REMOTE_APPCAST}"
+        exit 1
+    fi
+fi
+rm -f "${REMOTE_APPCAST}"
+
+Scripts/publish_appcast.sh Distribution "${BUILD}"
+
+# ─── 6. 推送 appcast.xml 到最新远端 gh-pages ───
+echo ""
+echo "▶ [6/6] 更新 GitHub Pages (appcast.xml)..."
+PAGES_DIR=$(mktemp -d)
+trap 'git worktree remove "$PAGES_DIR" --force >/dev/null 2>&1 || true; rm -rf "$PAGES_DIR"' EXIT
+
+if git ls-remote --heads origin gh-pages | grep -q gh-pages; then
+    git fetch origin gh-pages
+    git worktree add --detach "$PAGES_DIR" origin/gh-pages
 else
-    # 防止构建机缺少旧 feed 时，用单版本 appcast 覆盖完整历史。
-    REMOTE_APPCAST=$(mktemp)
-    if curl --fail --silent --show-error --location "${FEED_URL}" -o "${REMOTE_APPCAST}"; then
-        LOCAL_ITEMS=$(grep -c '<item>' "${APPCAST_PATH}" || true)
-        REMOTE_ITEMS=$(grep -c '<item>' "${REMOTE_APPCAST}" || true)
-        if [ "${LOCAL_ITEMS}" -lt "${REMOTE_ITEMS}" ]; then
-            echo "  ✗ 本地 appcast 条目少于线上版本，拒绝覆盖 (${LOCAL_ITEMS} < ${REMOTE_ITEMS})"
-            rm -f "${REMOTE_APPCAST}"
-            exit 1
-        fi
-    fi
-    rm -f "${REMOTE_APPCAST}"
+    git worktree add --orphan -b gh-pages "$PAGES_DIR"
+    rm -rf "${PAGES_DIR:?}"/*
+    rm -rf "${PAGES_DIR}"/.[!.]*
+fi
 
-    # 创建临时目录用于 gh-pages 内容
-    PAGES_DIR=$(mktemp -d)
-    trap "rm -rf $PAGES_DIR" EXIT
+cp "$APPCAST_PATH" "${PAGES_DIR}/appcast.xml"
 
-    # 检查 gh-pages 分支是否存在
-    if git ls-remote --heads origin gh-pages | grep -q gh-pages; then
-        git worktree add -f "$PAGES_DIR" gh-pages
-    else
-        git worktree add --orphan -b gh-pages "$PAGES_DIR"
-        # 清空目录
-        rm -rf "${PAGES_DIR:?}"/*
-        rm -rf "${PAGES_DIR}"/.[!.]*
-    fi
-
-    # 复制 appcast.xml
-    cp "$APPCAST_PATH" "${PAGES_DIR}/appcast.xml"
-
-    # 创建简单的 index.html
-    cat > "${PAGES_DIR}/index.html" <<'HTMLEOF'
+cat > "${PAGES_DIR}/index.html" <<'HTMLEOF'
 <!DOCTYPE html>
 <html lang="zh">
 <head>
@@ -169,23 +165,15 @@ a { color: #0066cc; }
 </html>
 HTMLEOF
 
-    # 提交并推送
-    (
-        cd "$PAGES_DIR"
-        git add -A
-        git commit -m "Update appcast for v${VERSION}" --allow-empty
-        git push origin gh-pages
-    )
+(
+    cd "$PAGES_DIR"
+    git add -A
+    git commit -m "Update appcast for v${VERSION} (${BUILD})" --allow-empty
+    git push origin HEAD:gh-pages
+)
 
-    # 清理 worktree
-    git worktree remove "$PAGES_DIR" --force
-    trap - EXIT
+echo "  ✓ appcast.xml 已推送到 gh-pages"
 
-    echo "  ✓ appcast.xml 已推送到 gh-pages"
-    echo "  更新 Feed: ${FEED_URL}"
-fi
-
-# ─── 完成 ───
 echo ""
 echo "═══════════════════════════════════════════════"
 echo "  ✓ 发布完成!"

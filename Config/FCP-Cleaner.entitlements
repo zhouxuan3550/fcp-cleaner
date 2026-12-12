@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  FCP Cleaner 主程序权限声明（Developer ID + Hardened Runtime）。
+  刻意不启用 App Sandbox：全盘扫描 .fcpbundle、外置卷 .Trashes、proc_pidinfo/lsof
+  占用检测与 tmutil 本地快照均需要非沙盒权限。不申请任何放宽 Hardened Runtime 的豁免项。
+-->
+<plist version="1.0">
+<dict/>
+</plist>
