@@ -47,9 +47,25 @@ struct OriginalMediaLinkAuditTests {
         let summary = OriginalMediaLinkAudit.audit(libraryURL: library, eventURLs: [event])
         #expect(summary.externalSymlinkCount == 2)
         #expect(summary.brokenSymlinkCount == 1)
+        #expect(summary.locationGroups.count == 2)
+        #expect(summary.brokenLinks.count == 1)
+        #expect(summary.brokenLinks.first?.eventName == "Event One")
+        #expect(summary.brokenLinks.first?.fileName == "broken-external.mov")
+        #expect(summary.markdownReport(libraryName: "AuditLib").contains("broken-external.mov"))
+        #expect(summary.csvReport().contains("broken_link"))
         // 审计只读：全部原始文件与链接原样保留
         #expect(FileManager.default.fileExists(atPath: original.appendingPathComponent("real.mov").path))
         #expect(FileManager.default.fileExists(atPath: externalDir.appendingPathComponent("ext.mov").path))
+    }
+
+    @Test("旧版 ExternalOriginalMediaSummary JSON 缺 locationGroups/brokenLinks 时向后兼容解码")
+    func legacySummaryDecodesEmptyGroups() throws {
+        let legacyJSON = #"{"externalSymlinkCount":3,"brokenSymlinkCount":1}"#
+        let decoded = try JSONDecoder().decode(ExternalOriginalMediaSummary.self, from: Data(legacyJSON.utf8))
+        #expect(decoded.externalSymlinkCount == 3)
+        #expect(decoded.brokenSymlinkCount == 1)
+        #expect(decoded.locationGroups.isEmpty)
+        #expect(decoded.brokenLinks.isEmpty)
     }
 
     @Test("目录符号链接不穿透：只审计链接本身，目标目录内容不计")

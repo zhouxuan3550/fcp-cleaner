@@ -222,8 +222,7 @@ struct ScanResultsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if let summary = result.externalOriginalMedia, summary.externalSymlinkCount > 0 {
-                            ExternalOriginalMediaHint(summary: summary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            ArchiveReadinessCard(libraryName: library.displayName, summary: summary)
                         }
                         CleanupList(result: result, scannedAt: library.lastScanned)
                     case .records:

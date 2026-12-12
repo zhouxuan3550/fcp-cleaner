@@ -51,6 +51,7 @@ SecurityScopedBookmarkManager.swift: 保存和恢复目录访问权限。
 TrashPurgeJournal.swift: 记录定向清空废纸篓的恢复信息。
 TrashPurgeService.swift: 执行经确认的定向清空。
 UpdateController.swift: 管理 Sparkle 更新。
+ViewsArchiveReadinessCard.swift: 详情页明细 Tab 只读外链原片分组、断链列表与 Markdown/CSV 导出卡。
 ViewsConfirmationSheets.swift: 显示单库、批量清理确认与结果。
 ViewsHeader.swift: 标题栏及全局导航控件。
 ViewsLibraryDetail.swift: 展示概览、明细、单库记录、Event 操作入口和固定清理栏。
