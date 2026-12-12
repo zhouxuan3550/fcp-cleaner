@@ -8,7 +8,10 @@ AppIntents.swift: 暴露只读快捷指令入口。
 BrandLinksView.swift: 品牌及外部链接视图。
 ButtonStyles.swift: 共用按钮样式与减少动态效果适配。
 CleanupCoordinator.swift: 协调单库和批量清理，并转发逐项执行进度。
-CleanupHistoryStore.swift: 持久化清理历史与隔离舱关联（vaultID 置 nil 后必须落盘）。
+AtomicFileStore.swift: 后台串行原子文件存储 actor（防抖 / 立即落盘 / 读改写 / durable 刷盘）。
+CleanupHistoryStore.swift: 持久化清理历史与隔离舱关联（后台加载 + 加载前变更缓冲回放；vaultID 置 nil 后必须落盘）。
+MainThreadIOAssert.swift: Debug 门禁——被标记的同步磁盘 I/O 函数从主线程调用即断言失败。
+VolumeMetadataPrefetcher.swift: 卷元数据后台预取（LibraryRecord.init 因此零文件系统调用）。
 CleanupSummaryModels.swift: 清理摘要与展示状态模型。
 CleanupThroughputStore.swift: 按磁盘保存清理吞吐样本。
 CleanupTransactionJournal.swift: 记录可恢复的清理事务。
