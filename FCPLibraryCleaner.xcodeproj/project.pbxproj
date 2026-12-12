@@ -37,6 +37,7 @@
 		34D0EE290071315F3FD9D9E1 /* AtomicFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B77C0D7ED11E4A8E3EDF387 /* AtomicFileStore.swift */; };
 		38EE0BFADBE8E33268E48FC8 /* FCPLibraryCleanerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25489A68BC788A62C28C0402 /* FCPLibraryCleanerApp.swift */; };
 		39C4E1DA06BCAA307DAFB603 /* LibraryUseDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C278860172259D03619EFB5 /* LibraryUseDetectorTests.swift */; };
+		3C4432FD0A80ACBBD32D2D31 /* VolumeFSEventsHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F6E83121A66D1C7063F80B /* VolumeFSEventsHub.swift */; };
 		3CA7DC924D29FFD540D9C0F9 /* CleanupSummaryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51CCF038B12C81C6A16E8CB8 /* CleanupSummaryModels.swift */; };
 		3CEAC6598F874C70A255EB41 /* CLIReports.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3F8367C5C0789671A984F41 /* CLIReports.swift */; };
 		3D35DDCF8B522ED7584795F1 /* LibraryScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A81F92C1AE2CD7F46C5DD5 /* LibraryScanner.swift */; };
@@ -107,6 +108,7 @@
 		B65ADD2B00691BA749433C79 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 934233315FECA82E62393048 /* DesignTokens.swift */; };
 		B9E72CE5117AEDE22B22E6F4 /* ScanResultCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE29478B37908BE4CA0870E /* ScanResultCacheTests.swift */; };
 		BA1E2FA17F433CB9884910E0 /* OrphanVaultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B7BD9ED30BF1D84AE27C84E /* OrphanVaultTests.swift */; };
+		BB04A528D1FB642DCB820C88 /* VolumeFSEventsHubTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D122AF409E19FECDEF0D6F41 /* VolumeFSEventsHubTests.swift */; };
 		BF14F57C3D2FA79DA2509CD1 /* WorkflowExtensionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 531F110D7A7F711444016C18 /* WorkflowExtensionViewController.swift */; };
 		C4E6906160BD7925952E80AB /* ViewsSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683A2E97617D5284B4AC08AB /* ViewsSidebar.swift */; };
 		C51A257E5B796DE118839EF4 /* FSEventsCheckpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F824DD136251805A784E0AB /* FSEventsCheckpoint.swift */; };
@@ -274,6 +276,7 @@
 		60B2C4D9869D156768150162 /* FingerprintIntegrityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FingerprintIntegrityTests.swift; sourceTree = "<group>"; };
 		6239CE5347B207526A9A8A2C /* VaultManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultManager.swift; sourceTree = "<group>"; };
 		6305F7B4E0B2F379DA9F9A3E /* LibraryStore+Cleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryStore+Cleanup.swift"; sourceTree = "<group>"; };
+		64F6E83121A66D1C7063F80B /* VolumeFSEventsHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeFSEventsHub.swift; sourceTree = "<group>"; };
 		67E97A6204629DCAFA53146A /* LibraryUseDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryUseDetector.swift; sourceTree = "<group>"; };
 		683A2E97617D5284B4AC08AB /* ViewsSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewsSidebar.swift; sourceTree = "<group>"; };
 		69F9BA0B7853FEAA5C75ACD7 /* ViewsDetailHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewsDetailHistory.swift; sourceTree = "<group>"; };
@@ -327,6 +330,7 @@
 		C89459E0E9E5F727AED008F6 /* CleanupValidationThrottleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanupValidationThrottleTests.swift; sourceTree = "<group>"; };
 		CACA09FCE5BFE3645AE314C8 /* LibraryStore+Orphans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryStore+Orphans.swift"; sourceTree = "<group>"; };
 		CD611C7E0251B543CD82AB80 /* ScanProgressCoalescer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanProgressCoalescer.swift; sourceTree = "<group>"; };
+		D122AF409E19FECDEF0D6F41 /* VolumeFSEventsHubTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeFSEventsHubTests.swift; sourceTree = "<group>"; };
 		D54B5D260E9AAA6506366626 /* MainThreadIOMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainThreadIOMigrationTests.swift; sourceTree = "<group>"; };
 		D6680A0EDE42C4C288658B92 /* ViewsSettingsAndHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewsSettingsAndHistory.swift; sourceTree = "<group>"; };
 		D7372626E3DB10B633A7BA17 /* ViewsSidebarRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewsSidebarRows.swift; sourceTree = "<group>"; };
@@ -475,6 +479,7 @@
 				D6680A0EDE42C4C288658B92 /* ViewsSettingsAndHistory.swift */,
 				683A2E97617D5284B4AC08AB /* ViewsSidebar.swift */,
 				D7372626E3DB10B633A7BA17 /* ViewsSidebarRows.swift */,
+				64F6E83121A66D1C7063F80B /* VolumeFSEventsHub.swift */,
 				747415C93D01679DA2F8A042 /* VolumeMetadataPrefetcher.swift */,
 				1E4CC4306A2B40AE8CFA6C8C /* VolumeMountMonitor.swift */,
 				3189BC5DF66913D99AEB4260 /* WorkDirectoryMonitor.swift */,
@@ -580,6 +585,7 @@
 				F841F61B68D6C38B6E950BA6 /* VaultClosureAndModeSwitchTests.swift */,
 				A2A2FC6225862818F0FDFC2E /* VaultManagerTests.swift */,
 				49C290310ED3650091878C37 /* VolumeFairScanQueueTests.swift */,
+				D122AF409E19FECDEF0D6F41 /* VolumeFSEventsHubTests.swift */,
 				53719F70CFAF10DD47BAD0F4 /* VolumeHotPlugTests.swift */,
 				DA92EB7818CDDC7E359FA029 /* WorkflowCallbackTests.swift */,
 			);
@@ -875,6 +881,7 @@
 				AA0F6A93CD1A591351CAE68C /* ViewsSettingsAndHistory.swift in Sources */,
 				C4E6906160BD7925952E80AB /* ViewsSidebar.swift in Sources */,
 				06245EFF3E439327D13B1C0C /* ViewsSidebarRows.swift in Sources */,
+				3C4432FD0A80ACBBD32D2D31 /* VolumeFSEventsHub.swift in Sources */,
 				B0BE26A1CC63CC784EE5C71F /* VolumeMetadataPrefetcher.swift in Sources */,
 				D35697E21F52EF473D1C1544 /* VolumeMountMonitor.swift in Sources */,
 				DAE223BF79B70FA5DE1D6E87 /* WorkDirectoryMonitor.swift in Sources */,
@@ -978,6 +985,7 @@
 				FD1DEF87DC1D39D074CFB8B2 /* TrashPurgeServiceTests.swift in Sources */,
 				0AF3EB58A4E2CAE1E9551491 /* VaultClosureAndModeSwitchTests.swift in Sources */,
 				7EA5C48F5FF395CEDB799748 /* VaultManagerTests.swift in Sources */,
+				BB04A528D1FB642DCB820C88 /* VolumeFSEventsHubTests.swift in Sources */,
 				DDA997F99E962F57E2999441 /* VolumeFairScanQueueTests.swift in Sources */,
 				56B76FA6C1F640635A046E14 /* VolumeHotPlugTests.swift in Sources */,
 				522A75A3C1BF86FED1BA1B59 /* WorkflowCallbackTests.swift in Sources */,

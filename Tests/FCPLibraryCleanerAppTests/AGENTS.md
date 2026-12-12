@@ -21,6 +21,7 @@ ScanResultCacheTests.swift: 验证扫描结果缓存写入与复用。
 ScheduledCheckTests.swift: 验证定时检查调度。
 TrashPurgeJournalTests.swift: 验证定向删除的中断日志。
 TrashPurgeServiceTests.swift: 验证临时样本上的定向删除约束。
+VolumeFSEventsHubTests.swift: 验证按卷单流复用、路径路由无短路、零泄漏注销与重入防死锁。
 VolumeHotPlugTests.swift: 验证磁盘断开与重连状态。
 WorkflowCallbackTests.swift: 验证 Workflow Extension 回调状态。
 

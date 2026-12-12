@@ -22,7 +22,8 @@ DiagnosticsExporter.swift: 导出诊断资料。
 FCPLibraryCleanerApp.swift: 注册主窗口、设置窗口、历史窗口、菜单栏及键盘命令。
 FSEventsCheckpoint.swift: 保存卷日志检查点。
 FSEventsHistoryProbe.swift: 校验历史事件能否支持缓存复用。
-FSEventsLiveLease.swift: 监听缓存复用后的迟到事件。
+FSEventsLiveLease.swift: 历史回放校验与交接零盲窗租约，长期监视委托给 VolumeFSEventsHub。
+VolumeFSEventsHub.swift: 按物理卷复用的 FSEvents 总线（每卷单流 + 排序路径表路由 + Mutex 线程安全）。
 FinderServiceProvider.swift: 与 Finder 服务交互。
 LibraryScanQueue.swift: 调度多资源库扫描请求。
 LibrarySizeTrend.swift: 保存资源库体积趋势。

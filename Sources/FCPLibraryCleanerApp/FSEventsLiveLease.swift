@@ -1,36 +1,39 @@
+// [INPUT]: FSEventsCheckpoint、目标资源库 URL 与变更回调。
+// [OUTPUT]: 校验历史回放无变更后由 VolumeFSEventsHub 接管的长期监视租约。
+// [POS]: App 实时缓存层；先挂 Hub 再停短生命周期回放流，消除交接盲窗。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import CoreServices
 import Darwin
 import Foundation
+import Synchronization
 
-/// Keeps all library/cache streams alive after historical replay. An event
-/// delivered late after HistoryDone still invalidates the displayed cache.
-final class FSEventsLiveLease: @unchecked Sendable {
-    // Match the app's maximum simultaneous library scans while bounding the
-    // number of workers that could be held by an unresponsive daemon.
-    private static let gate = DispatchSemaphore(value: 3)
+/// Keeps the live watch alive after historical replay succeeds.
+///
+/// 长期监视由 `VolumeFSEventsHub` 按物理卷复用（每卷 1 条 `FSEventStream` + 1 条队列）。
+/// 回放校验阶段仍按根建立短生命周期流覆盖 `[checkpoint.eventID, now]`；
+/// 校验通过时先注册到 Hub 再停掉回放流，保证交接区间零盲窗。
+final class FSEventsLiveLease: Sendable {
+    private let hub: VolumeFSEventsHub
+    private let watchID: UUID
 
-    private let queue = DispatchQueue(label: "com.fcpcleaner.fsevents-live")
-
-    private var streams: [FSEventStreamRef] = []
-    private var states: [FSEventsReplayState] = []
-
-    private init() {}
+    private init(hub: VolumeFSEventsHub, watchID: UUID) {
+        self.hub = hub
+        self.watchID = watchID
+    }
 
     deinit {
-        for stream in streams {
-            FSEventStreamStop(stream)
-            FSEventStreamInvalidate(stream)
-        }
-        queue.sync {}
-        for stream in streams { FSEventStreamRelease(stream) }
-        withExtendedLifetime(states) {}
+        hub.unwatch(id: watchID)
     }
 
     static func open(
-        checkpoint: FSEventsCheckpoint, libraryURL: URL,
+        checkpoint: FSEventsCheckpoint,
+        libraryURL: URL,
+        hub: VolumeFSEventsHub = .shared,
         onChange: @escaping @Sendable () -> Void
     ) async -> FSEventsLiveLease? {
         await withCheckedContinuation { continuation in
+            let gate = hub.replayGate
             guard gate.wait(timeout: .now()) == .success else {
                 continuation.resume(returning: nil)
                 return
@@ -39,70 +42,130 @@ final class FSEventsLiveLease: @unchecked Sendable {
             let result = OpenResult(continuation)
             DispatchQueue.global(qos: .utility).async {
                 defer { gate.signal() }
-                result.finish(openSynchronously(checkpoint: checkpoint, libraryURL: libraryURL, onChange: onChange))
+                let lease = openSynchronously(
+                    checkpoint: checkpoint,
+                    libraryURL: libraryURL,
+                    hub: hub,
+                    onChange: onChange
+                )
+                if !result.finish(lease) {
+                    // 已超时：确保新创建的 lease 立即析构并从 hub 注销。
+                    _ = lease
+                }
             }
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) { result.finish(nil) }
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) {
+                _ = result.finish(nil)
+            }
         }
     }
 
     private static func openSynchronously(
-        checkpoint: FSEventsCheckpoint, libraryURL: URL,
+        checkpoint: FSEventsCheckpoint,
+        libraryURL: URL,
+        hub: VolumeFSEventsHub,
         onChange: @escaping @Sendable () -> Void
     ) -> FSEventsLiveLease? {
-        guard let before = FSEventsCheckpoint.capture(libraryURL: libraryURL), checkpoint.hasSameRoots(as: before) else { return nil }
+        guard let before = FSEventsCheckpoint.capture(libraryURL: libraryURL),
+            checkpoint.hasSameRoots(as: before)
+        else { return nil }
 
-        let lease = FSEventsLiveLease()
+        let replayQueue = DispatchQueue(label: "com.fcpcleaner.fsevents-replay", qos: .utility)
+        var streams: [FSEventStreamRef] = []
+        var states: [FSEventsReplayState] = []
+
+        func tearDownReplayStreams() {
+            for stream in streams {
+                FSEventStreamStop(stream)
+                FSEventStreamInvalidate(stream)
+            }
+            replayQueue.sync {}
+            for stream in streams {
+                FSEventStreamRelease(stream)
+            }
+            withExtendedLifetime(states) {}
+        }
+        defer { tearDownReplayStreams() }
+
         for root in checkpoint.roots {
             var file = stat()
             guard stat(root.canonicalPath, &file) == 0 else { return nil }
 
-            let state = FSEventsReplayState(onChange: onChange)
-
+            let state = FSEventsReplayState()
             var context = FSEventStreamContext(
-                version: 0, info: Unmanaged.passUnretained(state).toOpaque(), retain: nil, release: nil, copyDescription: nil)
-
+                version: 0,
+                info: Unmanaged.passUnretained(state).toOpaque(),
+                retain: nil,
+                release: nil,
+                copyDescription: nil
+            )
             let callback: FSEventStreamCallback = { _, info, count, _, flags, _ in
                 guard let info else { return }
                 Unmanaged<FSEventsReplayState>.fromOpaque(info).takeUnretainedValue().receive(flags, count: count)
             }
             guard
                 let stream = FSEventStreamCreateRelativeToDevice(
-                    nil, callback, &context, file.st_dev,
-                    [root.relativePath] as CFArray, root.eventID, 0.01,
-                    FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot))
+                    nil,
+                    callback,
+                    &context,
+                    file.st_dev,
+                    [root.relativePath] as CFArray,
+                    root.eventID,
+                    0.01,
+                    FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)
+                )
             else { return nil }
-            lease.states.append(state)
-            lease.streams.append(stream)
-            FSEventStreamSetDispatchQueue(stream, lease.queue)
+            states.append(state)
+            streams.append(stream)
+            FSEventStreamSetDispatchQueue(stream, replayQueue)
             guard FSEventStreamStart(stream) else { return nil }
         }
-        for state in lease.states {
-            guard state.wake.wait(timeout: .now() + 3) == .success, state.result == .unchanged else { return nil }
+
+        // 1) 等待所有根的历史回放到位并确认无变更。
+        for state in states {
+            guard state.wake.wait(timeout: .now() + 3) == .success, state.result == .unchanged else {
+                return nil
+            }
         }
-        for stream in lease.streams { FSEventStreamFlushSync(stream) }
-        lease.queue.sync {}
-        guard lease.states.allSatisfy({ $0.result == .unchanged }),
-            let after = FSEventsCheckpoint.capture(libraryURL: libraryURL), checkpoint.hasSameRoots(as: after)
-        else { return nil }
-        return lease
+        for stream in streams { FSEventStreamFlushSync(stream) }
+        replayQueue.sync {}
+        guard states.allSatisfy({ $0.result == .unchanged }) else { return nil }
+
+        // 2) 在回放流仍存活期间注册长期 Hub 监视，保证交接零盲窗。
+        let watchID = UUID()
+        guard hub.watch(checkpoint: checkpoint, id: watchID, onChange: onChange) else { return nil }
+
+        // 3) 再做一次收口检查：若交接期间发生变更，立即回滚 Hub 注册并返回 nil。
+        for stream in streams { FSEventStreamFlushSync(stream) }
+        replayQueue.sync {}
+        guard states.allSatisfy({ $0.result == .unchanged }),
+            let after = FSEventsCheckpoint.capture(libraryURL: libraryURL),
+            checkpoint.hasSameRoots(as: after)
+        else {
+            hub.unwatch(id: watchID)
+            return nil
+        }
+
+        return FSEventsLiveLease(hub: hub, watchID: watchID)
     }
 }
 
-private final class OpenResult: @unchecked Sendable {
-    private let lock = NSLock()
+private final class OpenResult: Sendable {
+    private let state: Mutex<CheckedContinuation<FSEventsLiveLease?, Never>?>
 
-    private var finished = false
-    private let continuation: CheckedContinuation<FSEventsLiveLease?, Never>
-    init(_ continuation: CheckedContinuation<FSEventsLiveLease?, Never>) { self.continuation = continuation }
+    init(_ continuation: CheckedContinuation<FSEventsLiveLease?, Never>) {
+        self.state = Mutex(continuation)
+    }
 
-    func finish(_ lease: FSEventsLiveLease?) {
-        lock.lock()
-        guard !finished else {
-            lock.unlock()
-            return
+    /// 首次调用恢复 continuation 并返回 true；后续竞争调用返回 false。
+    @discardableResult
+    func finish(_ lease: FSEventsLiveLease?) -> Bool {
+        let continuation = state.withLock { current -> CheckedContinuation<FSEventsLiveLease?, Never>? in
+            let taken = current
+            current = nil
+            return taken
         }
-        finished = true
-        lock.unlock()
+        guard let continuation else { return false }
         continuation.resume(returning: lease)
+        return true
     }
 }
