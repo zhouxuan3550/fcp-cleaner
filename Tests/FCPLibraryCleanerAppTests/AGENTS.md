@@ -19,6 +19,7 @@ LibraryStoreStateMachineTests.swift: 验证扫描状态切换与取消。
 OrphanCacheDiscoveryTests.swift: 验证只读孤立缓存识别。
 ScanResultCacheTests.swift: 验证扫描结果缓存写入与复用。
 ScheduledCheckTests.swift: 验证定时检查调度。
+StatePersistenceMigrationTests.swift: 验证 P4-6.2 吞吐/趋势/书签从 UserDefaults 无缝迁移至 State/*.plist。
 TrashPurgeJournalTests.swift: 验证定向删除的中断日志。
 TrashPurgeServiceTests.swift: 验证临时样本上的定向删除约束。
 VolumeFSEventsHubTests.swift: 验证按卷单流复用、路径路由无短路、零泄漏注销与重入防死锁。

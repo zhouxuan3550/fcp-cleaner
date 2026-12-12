@@ -261,29 +261,30 @@ struct VolumeMetadataAndBookmarkTests {
 
     @Test("书签归档与恢复往返：新条目后台创建书签，恢复时带出卷元数据")
     func bookmarkRoundTrip() async throws {
-        let defaults = UserDefaults.standard
-        let keys = ["recentLibraryBookmarks", "workDirectoryBookmarks"]
-        let backup = keys.map { defaults.object(forKey: $0) }
-        defer {
-            for (key, value) in zip(keys, backup) {
-                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
-            }
-        }
+        let stateDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fcpc-state-\(UUID().uuidString)", isDirectory: true)
+        let suiteName = "fcpc-bookmark-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcpc-bookmark-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            try? FileManager.default.removeItem(at: stateDir)
+            defaults.removePersistentDomain(forName: suiteName)
+        }
 
-        let manager = SecurityScopedBookmarkManager()
+        let manager = SecurityScopedBookmarkManager(stateDirectory: stateDir, legacyDefaults: defaults)
         let metadata = RecentLibraryMetadata(
             url: directory, lastScanned: Date(timeIntervalSince1970: 7), totalAllocatedSize: 10, cleanableSize: 4,
             lastActivity: nil, discoverySourceRaw: "manualAdd", volumeUUIDRaw: "STORED-UUID", ignoredUntil: nil)
         await manager.save([metadata])
-        let stored = try #require(defaults.data(forKey: "recentLibraryBookmarks"))
-        let decoded = try #require(JSONSerialization.jsonObject(with: stored) as? [[String: Any]])
-        #expect(decoded.count == 1)
+        let archiveFile = AppStateDirectory.fileURL(SecurityScopedBookmarkManager.libraryFileName, in: stateDir)
+        let raw = try Data(contentsOf: archiveFile)
+        #expect(raw.starts(with: Data("bplist00".utf8)), "书签存档应以 binary plist 落盘至 State 目录")
+        #expect(defaults.data(forKey: SecurityScopedBookmarkManager.legacyLibraryStorageKey) == nil, "不再写入 UserDefaults")
 
-        let restored = await SecurityScopedBookmarkManager().resolveStoredLibraries()
+        let restored = await SecurityScopedBookmarkManager(stateDirectory: stateDir, legacyDefaults: defaults).resolveStoredLibraries()
         let entry = try #require(restored.first)
         #expect(entry.metadata.url.standardizedFileURL.path == directory.standardizedFileURL.path)
         #expect(entry.metadata.volumeUUIDRaw == "STORED-UUID")
@@ -292,19 +293,18 @@ struct VolumeMetadataAndBookmarkTests {
 
         // 工作目录：归档 → 恢复。
         await manager.saveWorkDirectories([directory])
-        let workDirectories = await SecurityScopedBookmarkManager().resolveStoredWorkDirectories()
+        let workDirectories = await SecurityScopedBookmarkManager(stateDirectory: stateDir, legacyDefaults: defaults)
+            .resolveStoredWorkDirectories()
         #expect(workDirectories.map(\.standardizedFileURL.path) == [directory.standardizedFileURL.path])
     }
 
     @Test("归档代次：慢的旧归档不会覆盖之后发起的新归档")
     func newerArchiveWins() async throws {
-        let defaults = UserDefaults.standard
-        let key = "recentLibraryBookmarks"
-        let backup = defaults.object(forKey: key)
-        defer {
-            if let backup { defaults.set(backup, forKey: key) } else { defaults.removeObject(forKey: key) }
-        }
-        let manager = SecurityScopedBookmarkManager()
+        let stateDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fcpc-state-\(UUID().uuidString)", isDirectory: true)
+        let suiteName = "fcpc-archive-gen-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        let manager = SecurityScopedBookmarkManager(stateDirectory: stateDir, legacyDefaults: defaults)
         // 书签只能为真实存在的目录创建。
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("fcpc-archive-\(UUID().uuidString)", isDirectory: true)
@@ -312,17 +312,25 @@ struct VolumeMetadataAndBookmarkTests {
         let secondURL = root.appendingPathComponent("two", isDirectory: true)
         try FileManager.default.createDirectory(at: firstURL, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: secondURL, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: stateDir)
+            defaults.removePersistentDomain(forName: suiteName)
+        }
         let first = RecentLibraryMetadata(
             url: firstURL, lastScanned: nil, totalAllocatedSize: nil,
             cleanableSize: nil, lastActivity: nil)
         let second = RecentLibraryMetadata(
             url: secondURL, lastScanned: nil, totalAllocatedSize: nil,
             cleanableSize: nil, lastActivity: nil)
-        async let a: Void = manager.save([first])
-        async let b: Void = manager.save([first, second])
-        _ = await (a, b)
-        let restored = await SecurityScopedBookmarkManager().resolveStoredLibraries()
+        // 按确定顺序在主线程启动两次归档：先启动 1 条，紧接着未等它完成就发起 2 条，
+        // 保证第 2 次拿到更新的 generation，即便第 1 次后完成也不能覆写磁盘。
+        let olderTask = Task { @MainActor in await manager.save([first]) }
+        await Task.yield()
+        let newerTask = Task { @MainActor in await manager.save([first, second]) }
+        await olderTask.value
+        await newerTask.value
+        let restored = await SecurityScopedBookmarkManager(stateDirectory: stateDir, legacyDefaults: defaults).resolveStoredLibraries()
         #expect(restored.count == 2, "最终落盘的应是最新的归档（2 条），实际 \(restored.count)")
     }
 }

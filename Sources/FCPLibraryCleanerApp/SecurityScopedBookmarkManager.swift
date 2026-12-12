@@ -1,5 +1,5 @@
-// [INPUT]: 资源库与工作目录的存档元数据、安全作用域书签。
-// [OUTPUT]: 后台并行解析 / 创建书签；主线程只做安全域副作用与数据交接。
+// [INPUT]: 资源库与工作目录的存档元数据、安全作用域书签；旧版 UserDefaults 键用于一次性无缝迁移。
+// [OUTPUT]: 后台并行解析 / 创建书签并落盘至 State/*.plist（binary plist）；主线程只做安全域副作用与数据交接。
 // [POS]: App 启动恢复与归档持久化；被 LibraryStore 持有。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -40,14 +40,24 @@ private struct ArchiveEntry: Sendable {
 
 @MainActor
 final class SecurityScopedBookmarkManager {
-    private static let storageKey = "recentLibraryBookmarks"
-    private static let workDirectoryStorageKey = "workDirectoryBookmarks"
+    static let legacyLibraryStorageKey = "recentLibraryBookmarks"
+    static let legacyWorkDirectoryStorageKey = "workDirectoryBookmarks"
+    static let libraryFileName = "RecentLibraryBookmarks.plist"
+    static let workDirectoryFileName = "WorkDirectoryBookmarks.plist"
+
+    private let libraryFileURL: URL
+    private let workDirectoryFileURL: URL
+    private let legacyDefaults: UserDefaults
+    private let libraryStore: AtomicFileStore<[StoredBookmark]>
+    private let workDirectoryStore: AtomicFileStore<[StoredURLBookmark]>
 
     /// 活跃安全作用域簿记：key = 条目标准化 URL，value = 实际调用
     /// startAccessing 的解析 URL（外置卷场景两者可能不同）。
     private var activeScopes: [URL: URL] = [:]
     private var libraryBookmarkData: [URL: Data] = [:]
     private var workDirectoryBookmarkData: [URL: Data] = [:]
+    private var lastLibraryArchiveBytes: Int?
+    private var lastWorkDirectoryArchiveBytes: Int?
 
     /// 归档代次：异步创建书签期间若有更新的归档请求，旧请求的结果直接作废，
     /// 保证落盘的永远是最新状态（不会出现旧状态后到覆盖新状态）。
@@ -70,17 +80,35 @@ final class SecurityScopedBookmarkManager {
         let volume: VolumeMetadata
     }
 
+    init(
+        stateDirectory: URL = AppStateDirectory.defaultDirectory,
+        legacyDefaults: UserDefaults = .standard
+    ) {
+        let libraryURL = AppStateDirectory.fileURL(Self.libraryFileName, in: stateDirectory)
+        let workDirURL = AppStateDirectory.fileURL(Self.workDirectoryFileName, in: stateDirectory)
+        self.libraryFileURL = libraryURL
+        self.workDirectoryFileURL = workDirURL
+        self.legacyDefaults = legacyDefaults
+        self.libraryStore = AtomicFileStore<[StoredBookmark]>(url: libraryURL, format: .binaryPlist)
+        self.workDirectoryStore = AtomicFileStore<[StoredURLBookmark]>(url: workDirURL, format: .binaryPlist)
+    }
+
     // MARK: - 恢复
 
-    /// 启动恢复资源库书签。解析与卷信息探测是磁盘读（休眠机械盘 / 网络卷可达数秒），
-    /// 在后台并行完成；主线程只做安全域副作用与数据交接——不再干等。
+    /// 启动恢复资源库书签。文件读取、一次性旧版迁移、书签解析与卷信息探测全部在后台完成，
+    /// 主线程只做安全域副作用与数据交接。
     func resolveStoredLibraries() async -> [RestoredLibrary] {
-        guard let data = UserDefaults.standard.data(forKey: Self.storageKey),
-            let bookmarks = try? JSONDecoder().decode([StoredBookmark].self, from: data),
-            !bookmarks.isEmpty
-        else {
-            return []
+        let fileURL = libraryFileURL
+        let legacyData = legacyDefaults.data(forKey: Self.legacyLibraryStorageKey)
+        let (bookmarks, migrated, archiveBytes) = await Task.detached(priority: .userInitiated) {
+            Self.loadOrMigrateLibraryBookmarks(fileURL: fileURL, legacyJSON: legacyData)
+        }.value
+        if migrated {
+            legacyDefaults.removeObject(forKey: Self.legacyLibraryStorageKey)
         }
+        lastLibraryArchiveBytes = archiveBytes
+        guard !bookmarks.isEmpty else { return [] }
+
         let resolved = await Task.detached(priority: .userInitiated) { () -> [ResolvedBookmark] in
             let slots = Mutex<[ResolvedBookmark?]>(Array(repeating: nil, count: bookmarks.count))
             DispatchQueue.concurrentPerform(iterations: bookmarks.count) { index in
@@ -101,6 +129,23 @@ final class SecurityScopedBookmarkManager {
             )
         }
         return restored
+    }
+
+    nonisolated private static func loadOrMigrateLibraryBookmarks(
+        fileURL: URL, legacyJSON: Data?
+    ) -> (bookmarks: [StoredBookmark], migrated: Bool, bytes: Int?) {
+        if let data = try? Data(contentsOf: fileURL),
+            let decoded = try? PropertyListDecoder().decode([StoredBookmark].self, from: data)
+        {
+            return (decoded, false, data.count)
+        }
+        if let legacyJSON,
+            let decoded = try? JSONDecoder().decode([StoredBookmark].self, from: legacyJSON)
+        {
+            let bytes = writeBinaryPlistSynchronously(decoded, to: fileURL)
+            return (decoded, true, bytes ?? legacyJSON.count)
+        }
+        return ([], false, nil)
     }
 
     /// 纯解析，无共享状态：书签还原、卷信息、数据库时间戳都在调用线程完成。
@@ -135,8 +180,8 @@ final class SecurityScopedBookmarkManager {
 
     // MARK: - 归档（资源库）
 
-    /// 归档资源库书签。新条目 / 被替换条目的书签需要现场创建（磁盘读）——放后台；
-    /// 其余条目复用内存里缓存的书签数据。安全作用域在主线程先行开启。
+    /// 归档资源库书签。新条目 / 被替换条目的书签创建与落盘均在后台完成；
+    /// 其余条目复用内存缓存的书签数据。安全作用域在主线程先行开启。
     func save(_ metadata: [RecentLibraryMetadata], replacementURLs: [URL: URL] = [:]) async {
         libraryArchiveGeneration += 1
         let generation = libraryArchiveGeneration
@@ -145,14 +190,18 @@ final class SecurityScopedBookmarkManager {
             Self.createBookmarkData(for: entries)
         }.value
         guard generation == libraryArchiveGeneration else { return }
-        commitLibraryArchive(entries, created: created)
+        let stored = buildLibraryArchive(entries, created: created)
+        try? await libraryStore.save(stored)
+        guard generation == libraryArchiveGeneration else { return }
+        lastLibraryArchiveBytes = encodedBinarySize(stored)
     }
 
     /// 应用退出路径：必须同步完成，允许短暂占用主线程。
     func saveSynchronously(_ metadata: [RecentLibraryMetadata], replacementURLs: [URL: URL] = [:]) {
         libraryArchiveGeneration += 1
         let entries = archiveEntries(metadata, replacementURLs: replacementURLs, cache: libraryBookmarkData)
-        commitLibraryArchive(entries, created: Self.createBookmarkData(for: entries))
+        let stored = buildLibraryArchive(entries, created: Self.createBookmarkData(for: entries))
+        lastLibraryArchiveBytes = Self.writeBinaryPlistSynchronously(stored, to: libraryFileURL)
     }
 
     private func archiveEntries(
@@ -184,7 +233,7 @@ final class SecurityScopedBookmarkManager {
         return created
     }
 
-    private func commitLibraryArchive(_ entries: [ArchiveEntry], created: [URL: Data]) {
+    private func buildLibraryArchive(_ entries: [ArchiveEntry], created: [URL: Data]) -> [StoredBookmark] {
         var retained: [URL: Data] = [:]
         let stored: [StoredBookmark] = entries.compactMap { entry in
             guard let metadata = entry.metadata, let data = entry.existing ?? created[entry.key] else { return nil }
@@ -192,19 +241,24 @@ final class SecurityScopedBookmarkManager {
             return StoredBookmark(data: data, metadata: metadata)
         }
         libraryBookmarkData = retained
-        UserDefaults.standard.set(try? JSONEncoder().encode(stored), forKey: Self.storageKey)
+        return stored
     }
 
     // MARK: - 归档（工作目录）
 
-    /// 启动恢复工作目录书签；解析在后台并行完成，主线程只做安全域副作用。
+    /// 启动恢复工作目录书签；读取、迁移与解析在后台并行完成，主线程只做安全域副作用。
     func resolveStoredWorkDirectories() async -> [URL] {
-        guard let data = UserDefaults.standard.data(forKey: Self.workDirectoryStorageKey),
-            let bookmarks = try? JSONDecoder().decode([StoredURLBookmark].self, from: data),
-            !bookmarks.isEmpty
-        else {
-            return []
+        let fileURL = workDirectoryFileURL
+        let legacyData = legacyDefaults.data(forKey: Self.legacyWorkDirectoryStorageKey)
+        let (bookmarks, migrated, archiveBytes) = await Task.detached(priority: .userInitiated) {
+            Self.loadOrMigrateWorkDirectoryBookmarks(fileURL: fileURL, legacyJSON: legacyData)
+        }.value
+        if migrated {
+            legacyDefaults.removeObject(forKey: Self.legacyWorkDirectoryStorageKey)
         }
+        lastWorkDirectoryArchiveBytes = archiveBytes
+        guard !bookmarks.isEmpty else { return [] }
+
         let resolved = await Task.detached(priority: .userInitiated) { () -> [(url: URL, data: Data)] in
             let slots = Mutex<[(url: URL, data: Data)?]>(Array(repeating: nil, count: bookmarks.count))
             DispatchQueue.concurrentPerform(iterations: bookmarks.count) { index in
@@ -217,11 +271,27 @@ final class SecurityScopedBookmarkManager {
         for item in resolved {
             let standardizedURL = item.url.standardizedFileURL
             beginAccess(securityURL: item.url, key: standardizedURL)
-            // 缓存沿用存档里的书签数据：后续归档直接复用，不必重新创建。
             workDirectoryBookmarkData[standardizedURL] = item.data
             urls.append(standardizedURL)
         }
         return urls
+    }
+
+    nonisolated private static func loadOrMigrateWorkDirectoryBookmarks(
+        fileURL: URL, legacyJSON: Data?
+    ) -> (bookmarks: [StoredURLBookmark], migrated: Bool, bytes: Int?) {
+        if let data = try? Data(contentsOf: fileURL),
+            let decoded = try? PropertyListDecoder().decode([StoredURLBookmark].self, from: data)
+        {
+            return (decoded, false, data.count)
+        }
+        if let legacyJSON,
+            let decoded = try? JSONDecoder().decode([StoredURLBookmark].self, from: legacyJSON)
+        {
+            let bytes = writeBinaryPlistSynchronously(decoded, to: fileURL)
+            return (decoded, true, bytes ?? legacyJSON.count)
+        }
+        return ([], false, nil)
     }
 
     nonisolated private static func resolveURLBookmark(_ bookmark: StoredURLBookmark) -> (url: URL, data: Data)? {
@@ -237,7 +307,7 @@ final class SecurityScopedBookmarkManager {
         return (url, bookmark.data)
     }
 
-    /// 归档工作目录书签；新条目的书签在后台创建。
+    /// 归档工作目录书签；新条目的书签创建与落盘均在后台完成。
     func saveWorkDirectories(_ urls: [URL]) async {
         workDirectoryArchiveGeneration += 1
         let generation = workDirectoryArchiveGeneration
@@ -246,14 +316,18 @@ final class SecurityScopedBookmarkManager {
             Self.createBookmarkData(for: entries)
         }.value
         guard generation == workDirectoryArchiveGeneration else { return }
-        commitWorkDirectoryArchive(entries, created: created)
+        let stored = buildWorkDirectoryArchive(entries, created: created)
+        try? await workDirectoryStore.save(stored)
+        guard generation == workDirectoryArchiveGeneration else { return }
+        lastWorkDirectoryArchiveBytes = encodedBinarySize(stored)
     }
 
     /// 应用退出路径：必须同步完成。
     func saveWorkDirectoriesSynchronously(_ urls: [URL]) {
         workDirectoryArchiveGeneration += 1
         let entries = workDirectoryEntries(urls)
-        commitWorkDirectoryArchive(entries, created: Self.createBookmarkData(for: entries))
+        let stored = buildWorkDirectoryArchive(entries, created: Self.createBookmarkData(for: entries))
+        lastWorkDirectoryArchiveBytes = Self.writeBinaryPlistSynchronously(stored, to: workDirectoryFileURL)
     }
 
     private func workDirectoryEntries(_ urls: [URL]) -> [ArchiveEntry] {
@@ -267,7 +341,7 @@ final class SecurityScopedBookmarkManager {
         }
     }
 
-    private func commitWorkDirectoryArchive(_ entries: [ArchiveEntry], created: [URL: Data]) {
+    private func buildWorkDirectoryArchive(_ entries: [ArchiveEntry], created: [URL: Data]) -> [StoredURLBookmark] {
         var retained: [URL: Data] = [:]
         let stored: [StoredURLBookmark] = entries.compactMap { entry in
             guard let data = entry.existing ?? created[entry.key] else { return nil }
@@ -275,7 +349,26 @@ final class SecurityScopedBookmarkManager {
             return StoredURLBookmark(data: data)
         }
         workDirectoryBookmarkData = retained
-        UserDefaults.standard.set(try? JSONEncoder().encode(stored), forKey: Self.workDirectoryStorageKey)
+        return stored
+    }
+
+    nonisolated private static func writeBinaryPlistSynchronously<T: Encodable>(_ value: T, to url: URL) -> Int? {
+        do {
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            let data = try encoder.encode(value)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+            return data.count
+        } catch {
+            return nil
+        }
+    }
+
+    private func encodedBinarySize<T: Encodable>(_ value: T) -> Int? {
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        return (try? encoder.encode(value))?.count
     }
 
     // MARK: - 安全作用域
@@ -298,13 +391,13 @@ final class SecurityScopedBookmarkManager {
 
     // MARK: - 诊断
 
-    /// 诊断包用：书签健康度的只读快照。
+    /// 诊断包用：书签健康度的只读快照（零磁盘 I/O）。
     func statusReport() -> BookmarkStatusReport {
         BookmarkStatusReport(
             libraryBookmarkCount: libraryBookmarkData.count,
             workDirectoryBookmarkCount: workDirectoryBookmarkData.count,
-            storedLibraryArchiveBytes: UserDefaults.standard.data(forKey: Self.storageKey)?.count,
-            storedWorkDirectoryArchiveBytes: UserDefaults.standard.data(forKey: Self.workDirectoryStorageKey)?.count
+            storedLibraryArchiveBytes: lastLibraryArchiveBytes,
+            storedWorkDirectoryArchiveBytes: lastWorkDirectoryArchiveBytes
         )
     }
 }

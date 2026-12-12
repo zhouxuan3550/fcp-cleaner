@@ -1,8 +1,15 @@
+// [INPUT]: 扫描结果产出的体积样本；旧版 UserDefaults 键用于一次性无缝迁移。
+// [OUTPUT]: 每库每日体积采样序列（State/LibrarySizeSamplesV1.plist）与周增长计算。
+// [POS]: App 趋势分析持久化层；绝不主动触碰资源库文件系统，清理链路不读取本模块。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import FCPLibraryCleanerCore
 import Foundation
+import Synchronization
 
-/// 每库每日一个体积采样点（UserDefaults JSON），驱动详情页"周增长"徽标与列表"增长最快"标记。
-/// 采样来自扫描结果，本模块绝不主动触碰文件系统；清理链路不读取本模块。
+/// 每库每日一个体积采样点，驱动详情页"周增长"徽标与列表"增长最快"标记。
+/// 生产数据落盘至 `Application Support/com.fcpcleaner.app/State/LibrarySizeSamplesV1.plist`
+///（binary plist + `AtomicFileStore` 防抖写入），首次加载时自动从旧版 UserDefaults 迁移。
 enum LibrarySizeTrend {
     struct Sample: Codable, Sendable, Equatable {
         /// 当地日历的当日零点，同日重复扫描覆盖该点。
@@ -11,12 +18,20 @@ enum LibrarySizeTrend {
         var cleanableSize: Int64
     }
 
-    private static let storageKey = "librarySizeSamplesV1"
+    static let legacyStorageKey = "librarySizeSamplesV1"
+    static let fileName = "LibrarySizeSamplesV1.plist"
     static let maxSamplesPerLibrary = 90
 
     /// 周增长基线窗口：取 6 天前或更早的最新样本作基线；基线早于 14 天视为过期，不计算趋势。
     static let baselineMinAge: TimeInterval = 6 * 86_400
     static let baselineMaxAge: TimeInterval = 14 * 86_400
+
+    private static let cache = Mutex<[String: [Sample]]?>(nil)
+    private static let defaultStore = AtomicFileStore<[String: [Sample]]>(
+        url: AppStateDirectory.fileURL(fileName),
+        format: .binaryPlist,
+        debounce: .milliseconds(300)
+    )
 
     /// 与扫描缓存共享同一 FNV 路径哈希实现（见 ScanResultCache.stableKey）。
     static func key(for libraryURL: URL) -> String {
@@ -27,7 +42,7 @@ enum LibrarySizeTrend {
         index(defaults)[key(for: libraryURL)] ?? []
     }
 
-    /// 一次解码全部样本后计算多个资源库，避免侧栏刷新时为每一行重复解析整份 JSON。
+    /// 一次解码全部样本后计算多个资源库，避免侧栏刷新时为每一行重复解析。
     static func weeklyGrowthByLibrary(
         _ libraryURLs: [URL],
         now: Date = Date(),
@@ -48,10 +63,8 @@ enum LibrarySizeTrend {
         defaults: UserDefaults = .standard
     ) {
         var all = index(defaults)
-
-        let key = key(for: libraryURL)
-
-        var list = all[key] ?? []
+        let entryKey = key(for: libraryURL)
+        var list = all[entryKey] ?? []
         let day = Calendar.current.startOfDay(for: now)
 
         let sample = Sample(day: day, totalAllocatedSize: totalAllocatedSize, cleanableSize: cleanableSize)
@@ -63,75 +76,26 @@ enum LibrarySizeTrend {
         if list.count > maxSamplesPerLibrary {
             list.removeFirst(list.count - maxSamplesPerLibrary)
         }
-        all[key] = list
-        // 生产路径全量重编码可达数百 KB，编码与写入都放后台串行队列
-        // （快照按调用顺序入队，末次写入即最新）；注入的测试套件保持
-        // 同步写，保证 record() 后立即可读。
-        if defaults == UserDefaults.standard {
-            // UserDefaults 本身线程安全，仅为跨过 Sendable 边界做一次轻包装。
-            let target = UncheckedSendable(defaults)
-
-            let key = storageKey
-            // var all 直接入闭包会触发 Swift 6 SendableClosureCaptures 警告；
-            // 先固化为不可变快照再交给串行队列。
-            let snapshot = all
-            persistQueue.async {
-                if let data = try? JSONEncoder().encode(snapshot) {
-                    target.value.set(data, forKey: key)
-                }
-            }
-        } else if let data = try? JSONEncoder().encode(all) {
-            defaults.set(data, forKey: storageKey)
-        }
-        lock.lock()
-        if defaults == UserDefaults.standard {
-            inMemoryCache = all
-        }
-        lock.unlock()
+        all[entryKey] = list
+        persist(all, defaults: defaults)
     }
 
     /// 移除不再对应任何现役资源库的样本序列（键为路径哈希无法反查，按集合差清理）。
     /// 现役序列一律保留；无孤儿时不动存储。
     static func prune(keepingKeys keys: Set<String>, defaults: UserDefaults = .standard) {
         var all = index(defaults)
-
         let orphans = all.keys.filter { !keys.contains($0) }
         guard !orphans.isEmpty else { return }
-        for key in orphans {
-            all.removeValue(forKey: key)
+        for orphan in orphans {
+            all.removeValue(forKey: orphan)
         }
-        lock.lock()
-        if defaults == UserDefaults.standard {
-            inMemoryCache = all
-        }
-        lock.unlock()
-        if let data = try? JSONEncoder().encode(all) {
-            if defaults == UserDefaults.standard {
-                let target = UncheckedSendable(defaults)
-
-                let key = storageKey
-                persistQueue.async {
-                    target.value.set(data, forKey: key)
-                }
-            } else {
-                defaults.set(data, forKey: storageKey)
-            }
-        }
-    }
-
-    private static let persistQueue = DispatchQueue(label: "com.fcpcleaner.library-size-trend", qos: .utility)
-
-    private struct UncheckedSendable<T>: @unchecked Sendable {
-        let value: T
-        init(_ value: T) { self.value = value }
+        persist(all, defaults: defaults)
     }
 
     /// 周增长：最新样本 − 基线样本（总分配体积）。样本不足或基线过期返回 nil。
     static func weeklyGrowth(samples: [Sample], now: Date = Date()) -> Int64? {
         guard let current = samples.max(by: { $0.day < $1.day }) else { return nil }
-
         let cutoff = now.addingTimeInterval(-baselineMinAge)
-
         let staleLimit = Calendar.current.startOfDay(for: now.addingTimeInterval(-baselineMaxAge))
         guard let baseline = samples.filter({ $0.day <= cutoff }).max(by: { $0.day < $1.day }),
             baseline.day >= staleLimit
@@ -139,23 +103,63 @@ enum LibrarySizeTrend {
         return current.totalAllocatedSize - baseline.totalAllocatedSize
     }
 
-    private static let lock = NSLock()
-    private nonisolated(unsafe) static var inMemoryCache: [String: [Sample]]?
+    /// 加载文件状态；文件不存在时从旧版 UserDefaults 一次性迁移并移除旧键。
+    static func loadOrMigrate(fileURL: URL, legacyDefaults: UserDefaults) -> [String: [Sample]] {
+        if let data = try? Data(contentsOf: fileURL),
+            let decoded = try? PropertyListDecoder().decode([String: [Sample]].self, from: data)
+        {
+            return decoded
+        }
+        if let legacyData = legacyDefaults.data(forKey: legacyStorageKey),
+            let migrated = try? JSONDecoder().decode([String: [Sample]].self, from: legacyData)
+        {
+            saveSynchronously(migrated, to: fileURL)
+            legacyDefaults.removeObject(forKey: legacyStorageKey)
+            return migrated
+        }
+        return [:]
+    }
+
+    static func saveSynchronously(_ all: [String: [Sample]], to fileURL: URL) {
+        do {
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            let data = try encoder.encode(all)
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            // 趋势采样写入失败不得影响扫描与清理。
+        }
+    }
+
+    private static func persist(_ all: [String: [Sample]], defaults: UserDefaults) {
+        if defaults == UserDefaults.standard {
+            cache.withLock { $0 = all }
+            defaultStore.schedule(all)
+        } else if let data = try? JSONEncoder().encode(all) {
+            defaults.set(data, forKey: legacyStorageKey)
+        }
+    }
 
     private static func index(_ defaults: UserDefaults) -> [String: [Sample]] {
-        lock.lock()
-        defer { lock.unlock() }
-        if defaults == UserDefaults.standard, let cached = inMemoryCache {
-            return cached
+        if defaults == UserDefaults.standard {
+            if let cached = cache.withLock({ $0 }) {
+                return cached
+            }
+            let loaded = loadOrMigrate(
+                fileURL: AppStateDirectory.fileURL(fileName),
+                legacyDefaults: .standard
+            )
+            cache.withLock { $0 = loaded }
+            return loaded
         }
-        guard let data = defaults.data(forKey: storageKey),
+        guard let data = defaults.data(forKey: legacyStorageKey),
             let decoded = try? JSONDecoder().decode([String: [Sample]].self, from: data)
         else {
-            if defaults == UserDefaults.standard { inMemoryCache = [:] }
             return [:]
-        }
-        if defaults == UserDefaults.standard {
-            inMemoryCache = decoded
         }
         return decoded
     }

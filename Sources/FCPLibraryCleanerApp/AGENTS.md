@@ -5,6 +5,7 @@
 
 APFSSnapshotGuard.swift: 清理前创建并核对 APFS 快照。
 AppIntents.swift: 暴露只读快捷指令入口。
+AppStateDirectory.swift: 结构化状态文件统一目录（Application Support/com.fcpcleaner.app/State/）。
 BrandLinksView.swift: 品牌及外部链接视图。
 ButtonStyles.swift: 共用按钮样式与减少动态效果适配。
 CleanupCoordinator.swift: 协调单库和批量清理，并转发逐项执行进度。

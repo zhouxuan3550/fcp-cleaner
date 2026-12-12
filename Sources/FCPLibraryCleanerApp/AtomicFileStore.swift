@@ -155,7 +155,9 @@ actor AtomicFileStore<Value: Codable & Sendable> {
         case .json:
             data = try JSONEncoder().encode(value)
         case .binaryPlist:
-            data = try PropertyListEncoder().encode(value)
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            data = try encoder.encode(value)
         }
         let directory = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
