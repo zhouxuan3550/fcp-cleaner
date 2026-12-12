@@ -292,8 +292,9 @@ extension LibraryStore {
             if !cancelled {
                 await cleanupJournal.finish(libraryURLs: [confirmation.plan.libraryURL])
             }
-            // 清理完成后清退过期隔离舱（P1-2）。
+            // 清理完成后清退过期隔离舱（P1-2），并立即重查废纸篓孤儿批次。
             cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
+            await refreshOrphanedVaultEntries()
             reconcileInterruptedCleanup()
             isCleaning = false
             cleaningLibraryID = nil

@@ -49,6 +49,7 @@ struct CleanupHistoryView: View {
                 insightsSection
             }
             if let libraryStore {
+                orphanedVaultBanner(libraryStore)
                 interruptedCleanupBanners(libraryStore)
             }
             if store.entries.isEmpty {
@@ -215,6 +216,42 @@ struct CleanupHistoryView: View {
         }
         guard !monthEntries.isEmpty else { return nil }
         return (monthEntries.reduce(0) { $0 + $1.freedSize }, monthEntries.count)
+    }
+
+    /// 废纸篓孤儿隔离舱条：用户已在 Finder 清空废纸篓，克隆仍持有块引用。
+    /// 一行克制说明 + 「立即释放」；释放走用户显式确认后的批量删除。
+    @ViewBuilder
+    private func orphanedVaultBanner(_ libraryStore: LibraryStore) -> some View {
+        if !libraryStore.orphanedVaultEntries.isEmpty {
+            let total = libraryStore.orphanedVaultEntries.reduce(Int64(0)) { $0 + $1.freedSize }
+            HStack(spacing: 10) {
+                Image(systemName: "shippingbox.and.arrow.backward.fill")
+                    .foregroundStyle(AppColor.warning)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("废纸篓已清空，隔离舱仍持有块引用")
+                        .font(AppFont.callout(.semibold))
+                    Text(
+                        String(
+                            format: String(localized: "%@ 个批次的克隆仍在占用约 %@ 空间；删除后这些清理将无法原位还原。"),
+                            String(libraryStore.orphanedVaultEntries.count), String(FormatHelpers.bytes(total))
+                        )
+                    )
+                    .font(AppFont.caption(.medium))
+                    .foregroundStyle(AppColor.secondaryText)
+                }
+                Spacer(minLength: 8)
+                Button(String(localized: "立即释放")) {
+                    Task { await libraryStore.releaseOrphanedVaults() }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(String(localized: "删除这些批次的隔离舱克隆，真正回收磁盘空间"))
+            }
+            .padding(10)
+            .background(AppColor.control.opacity(0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityElement(children: .combine)
+        }
     }
 
     /// 上次清理中断的待清计划入口：重建走普通确认流程，绝不自动清理。

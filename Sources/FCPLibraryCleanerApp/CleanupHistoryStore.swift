@@ -277,6 +277,41 @@ final class CleanupHistoryStore {
         }
     }
 
+    /// 废纸篓孤儿批次检测：带 vaultID 的历史条目，其废纸篓文件已被用户在 Finder
+    /// 清空（一个都不在了）而隔离舱克隆还持有 APFS 块引用——这是「清空了废纸篓
+    /// 空间却不动」的直接原因（clonefile 块共享，克隆不删引用不归零）。
+    /// 文件存在性检查全部在后台；返回仍需处理的条目（新 → 旧）。
+    func orphanedVaultEntries() async -> [CleanupHistoryEntry] {
+        let candidates = entries.filter { $0.vaultID != nil && !$0.trashedItems.isEmpty }
+        guard !candidates.isEmpty else { return [] }
+        let itemURLs = candidates.map { $0.trashedItems.map(\.trashURL) }
+        let alive = await Task.detached(priority: .utility) {
+            itemURLs.map { urls in urls.contains { FileManager.default.fileExists(atPath: $0.path) } }
+        }.value
+        return zip(candidates, alive).compactMap { entry, anyAlive in anyAlive ? nil : entry }
+    }
+
+    /// 批量释放指定历史条目的隔离舱克隆（孤儿批次处理入口），返回释放的估算字节数。
+    @discardableResult
+    func releaseOrphanedVaults(_ orphans: [CleanupHistoryEntry]) async -> Int64 {
+        var freed: Int64 = 0
+        for orphan in orphans {
+            guard let vaultID = orphan.vaultID else { continue }
+            let libraryURL = orphan.libraryURL
+            let bytes = orphan.freedSize
+            await Task.detached(priority: .utility) {
+                VaultManager.removeBatch(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL))
+            }.value
+            mutate { list in
+                if let index = list.firstIndex(where: { $0.id == orphan.id }) {
+                    list[index].vaultID = nil
+                }
+            }
+            freed += bytes
+        }
+        return freed
+    }
+
     /// 在 Finder 中定位仍在废纸篓里的项目；都不在了则打开废纸篓。存在性检查在后台。
     func showInTrash(_ entry: CleanupHistoryEntry) async {
         let candidates = entry.trashedItems.map(\.trashURL)
@@ -470,6 +505,13 @@ final class CleanupHistoryStore {
     func clear() {
         guard !isBusy else { return }
         mutate { $0.removeAll() }
+    }
+
+    /// 测试注入：以给定档案替换存储并直接填充内存条目（绕过后台加载时序）。
+    func overrideEntriesForTesting(_ entries: [CleanupHistoryEntry], storageURL: URL) {
+        _ = storageURL  // 存储在 init 时固定；这里只覆盖内存态，档案由测试自行准备。
+        self.entries = entries
+        self.isLoaded = true
     }
 
     /// 防抖落盘：扫描 / 清理风暴期间的连续变更合并为一次写入。

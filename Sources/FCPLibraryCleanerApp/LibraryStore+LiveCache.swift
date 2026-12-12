@@ -112,6 +112,50 @@ extension LibraryStore {
         lowSpaceWarnings = warnings.sorted { $0.availableSize < $1.availableSize }
     }
 
+    /// 孤儿隔离舱感知：启动后与低空间评估同节奏轮询（15 分钟一次，够快又不打扰）。
+    func startOrphanVaultMonitoring() {
+        guard orphanVaultCheckTask == nil else { return }
+        orphanVaultCheckTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.refreshOrphanedVaultEntries()
+                do {
+                    try await Task.sleep(for: .seconds(900))
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
+    /// 立即重查孤儿批次（后台检查废纸篓文件是否还在）。isBusy 时跳过——
+    /// 原位还原 / 清空进行中，本轮结果不可信。
+    func refreshOrphanedVaultEntries() async {
+        guard !cleanupHistory.isBusy else { return }
+        orphanedVaultEntries = await cleanupHistory.orphanedVaultEntries()
+    }
+
+    /// 用户确认后的释放动作：删克隆、解除关联、立即重查并按释放量给一条通知。
+    func releaseOrphanedVaults() async {
+        let orphans = orphanedVaultEntries
+        guard !orphans.isEmpty, !cleanupHistory.isBusy else { return }
+        let freed = await cleanupHistory.releaseOrphanedVaults(orphans)
+        await refreshOrphanedVaultEntries()
+        showCleanupNotice(
+            CleanupNotice(
+                title: String(localized: "已释放隔离舱"),
+                libraryCount: orphans.count,
+                freedSize: freed,
+                cleanedItemCount: 0,
+                categories: [],
+                errorCount: 0,
+                errorMessage: nil,
+                customSummary: String(
+                    format: String(localized: "废纸篓已清空，隔离舱克隆随之删除，释放约 %@"),
+                    String(FormatHelpers.bytes(freed))
+                )
+            ))
+    }
+
     func startSpaceMonitoring() {
         guard spaceMonitorTask == nil else { return }
         spaceMonitorTask = Task { [weak self] in

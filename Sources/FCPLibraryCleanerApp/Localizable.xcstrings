@@ -1,6 +1,41 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "空间说明：废纸篓里的项目与隔离舱克隆共享同一份数据块——在 Finder 清空废纸篓之前，空间不会真正释放；清空后克隆仍会占用到保留期结束或手动释放。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Space note: Trash items and vault clones share the same data blocks — space is not really freed until you empty the Trash in Finder; after that, clones keep occupying space until they expire or you release them." } }
+      }
+    },
+    "已释放隔离舱" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vault Released" } }
+      }
+    },
+    "废纸篓已清空，隔离舱克隆随之删除，释放约 %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Trash was emptied and the vault clones were deleted, freeing about %@" } }
+      }
+    },
+    "废纸篓已清空，隔离舱仍持有块引用" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trash emptied, but vault clones still hold block references" } }
+      }
+    },
+    "%@ 个批次的克隆仍在占用约 %@ 空间；删除后这些清理将无法原位还原。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$d batch(es) of clones still occupy about %2$@; deleting them makes these cleanups impossible to restore in place." } }
+      }
+    },
+    "立即释放" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Release Now" } }
+      }
+    },
+    "删除这些批次的隔离舱克隆，真正回收磁盘空间" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete the vault clones of these batches to actually reclaim disk space" } }
+      }
+    },
     "（日志读取超时或被中止，以上为已获取的部分）" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "(Log reading timed out or was aborted; the text above is everything that was retrieved.)" } }

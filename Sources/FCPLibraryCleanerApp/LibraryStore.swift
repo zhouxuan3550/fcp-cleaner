@@ -82,6 +82,10 @@ final class LibraryStore: NSObject {
 
     var lowSpaceWarnings: [DiskSpaceWarning] = []
 
+    /// 废纸篓孤儿隔离舱批次：废纸篓已被用户清空、克隆仍持块引用。
+    /// 感知定时器回填；历史页与仪表盘提示条据此展示「立即释放」。
+    var orphanedVaultEntries: [CleanupHistoryEntry] = []
+
     var notificationsEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
@@ -167,6 +171,7 @@ final class LibraryStore: NSObject {
     /// 评估在途期间又有新请求（快速拖动预警阈值、扫描风暴）时置位；
     /// 本轮结束后按最新状态重跑一次，保证最后一次变更不被吞掉。
     @ObservationIgnored var needsLowSpaceReevaluation = false
+    @ObservationIgnored var orphanVaultCheckTask: Task<Void, Never>?
     @ObservationIgnored var workDirectoryMonitor: WorkDirectoryMonitor?
     @ObservationIgnored private var volumeMountMonitor: VolumeMountMonitor?
     @ObservationIgnored var snoozeExpiryTask: Task<Void, Never>?
@@ -247,6 +252,7 @@ final class LibraryStore: NSObject {
 
     private func startAfterRestore() {
         cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
+        startOrphanVaultMonitoring()
         startSpaceMonitoring()
         if workDirectoryMonitor == nil { workDirectoryMonitor = WorkDirectoryMonitor(store: self) }
         workDirectoryMonitor?.updateWatched(paths: workDirectories.map(\.path))

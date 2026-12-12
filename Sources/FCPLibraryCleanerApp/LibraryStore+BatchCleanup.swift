@@ -198,8 +198,9 @@ extension LibraryStore {
                 )
             }
             await cleanupJournal.finish(libraryURLs: completedLibraryURLs)
-            // 清理完成后清退过期隔离舱（P1-2：非通知开关路径）。
+            // 清理完成后清退过期隔离舱（P1-2：非通知开关路径），并重查废纸篓孤儿批次。
             cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
+            await refreshOrphanedVaultEntries()
             reconcileInterruptedCleanup()
             cleanupTask = nil
         }
