@@ -1,5 +1,5 @@
 // [INPUT]: LibraryStore、系统菜单与应用生命周期事件。
-// [OUTPUT]: 主窗口、菜单栏面板与按有效勾选和清理状态启用的键盘命令。
+// [OUTPUT]: 主窗口、分组设置窗口、菜单栏面板与按有效勾选和清理状态启用的键盘命令。
 // [POS]: App 入口；把系统命令转发给现有状态流。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -93,13 +93,10 @@ struct FCPLibraryCleanerApp: App {
             }
         }
         Settings {
-            ScrollView {
-                AppSettings(store: LibraryStore.shared)
-            }
-            .frame(minWidth: 520, minHeight: 540)
-            .background(AppColor.workspace)
-            .preferredColorScheme(LibraryStore.shared.appearanceMode.colorScheme)
+            AppSettings(store: LibraryStore.shared)
+                .preferredColorScheme(LibraryStore.shared.appearanceMode.colorScheme)
         }
+        .windowResizability(.contentSize)
         Window("清理记录", id: AuxiliaryWindowID.history) {
             CleanupHistoryView(store: LibraryStore.shared.cleanupHistory, libraryStore: LibraryStore.shared)
                 .background(AppColor.workspace)

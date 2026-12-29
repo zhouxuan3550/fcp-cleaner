@@ -72,6 +72,11 @@ enum AppColor {
 
     static let accent = dynamicColor(light: "634CD9", dark: "634CD9")
 
+    /// 设置页的小图标、文字和选中标记，深色面板上使用高亮版本。
+    static let settingsHighlight = dynamicColor(light: "5941C8", dark: "B2A1FF")
+
+    static let settingsDestructive = dynamicColor(light: "AC2121", dark: "FF938B")
+
     /// accent/brand 实心填充之上的文字与图标色。
     static let onAccent = Color.white
 

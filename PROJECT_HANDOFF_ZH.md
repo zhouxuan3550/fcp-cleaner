@@ -8,19 +8,25 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | [5.4.0（Build 540）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0) |
+| 当前版本 | [5.4.1（Build 541）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1) |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
 | 最低系统 | 主程序 macOS 15.0；Workflow Extension 最低 macOS 15.6 |
 | 当前架构 | universal2（arm64 + x86_64） |
 | Bundle ID | `com.fcpcleaner.app` |
 | 更新框架 | Sparkle exact 2.9.6（feed 已上线） |
-| 最新安装包 | [FCP-Cleaner-5.4.0-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg) |
+| 最新安装包 | [FCP-Cleaner-5.4.1-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg) |
 | 自动测试 | 以 `swift test` 与 `python3 Scripts/ci_gates.py` 实测为准（1 项 FSEvents 单次立即回放时序测试按预期禁用） |
 
 产品用途：扫描 Final Cut Pro 的 `.fcpbundle` 资源库，只清理能够明确确认、可由 FCP 重新生成的渲染文件、代理媒体和优化媒体，并将其移动到 macOS 废纸篓。
 
-## 1.1 5.4.0 存储管理与剪辑保护
+## 1.1 5.4.1 设置窗口
+
+- 分为「扫描与提醒」「清理与恢复」「通用」。旧版外层滚动会带走分类，因此滚动容器放在导航下方。目录列表支持折叠已忽略项。清理和隔离舱说明按需查看，清空操作需单独确认。
+- 保留原有偏好键与清理规则。使用隔离偏好验证分类切换、定时扫描、预警阈值、快照、保留期与外观。未对真实资源库执行清空操作。
+- 通用 DMG 使用 ad-hoc 签名，未经 Apple 公证。SHA-256 为 `8d359ced5c4994526e121febf37e668ca7f71ee5e5348d955e10e0a3a314d770`。最低系统版本和扩展的共享 App Group 限制与 5.4.0 相同。后续发布时同步核对 README、gh-pages 首页和应用内更新源。
+
+## 1.2 5.4.0 存储管理与剪辑保护
 
 - **容量统计**　按缓存目录实际卷和目录身份建立清单。只读依赖包含原片链接、所在库和外部缓存。相同物理目录被多个库引用时阻断清理并去重。卷使用率取一致口径的已用量与总量，低空间提醒复用清单。历史统计最近 7 天移入废纸篓的字节数。卷可用空间变化包含同期其他写入，隔离舱、克隆与快照可能延迟空间回收。
 - **目标与确认**　总览按十进制 GB 指定最终可用容量。推荐按目录重建代价、更新时间、体积和清理后增长排序，只预选非媒体缓存。估值完整时按区间下限累计，缺失时仅以候选大小规划，不能保证达到目标。选择冻结为资源库 ID 与目录 URL 的映射。预检、确认、活跃期筛选、重试必须只缩小范围。界面勾选绑定指纹。用户仍要明确确认。
@@ -31,7 +37,7 @@
 - **5.4.0 发布**　验收镜像仅改文件名，SHA-256 为 `5c35c2a31ffc1df1fcf6c3b9fb9bc2b3b85adf773a2782986ab9cb367080e688`。包内应用采用 ad-hoc 签名，未经 Apple 公证。Sparkle 使用独立的 EdDSA 签名。构建 500、453、451 的增量包在本地还原后与原包逐文件核对。发布前需保留所有历史更新项，通过下载校验后再更新 gh-pages。下次发布时同步更新 README 与 gh-pages/index.html 的版本、链接及截图。publish.sh 仅在主页缺失时创建占位页。CI 曾默认使用 Swift 6.1，现先选择支持 SDK 26 的 Xcode 以满足 Package.swift 的 Swift 6.2 要求。
 - **文件系统验证**　`Scripts/fs_matrix.sh` 的原卷标 `FCP-Matrix-ExFAT` 会导致镜像创建失败并跳过测试。缩短卷标后，APFS、HFS+ 和 ExFAT 三种镜像均识别出 3 个清理候选，原始媒体保持在原位。检查日志需区分 PASS 和 SKIP。
 
-## 1.2 5.0.0 后的清理与恢复修订（随 5.4.0 发布）
+## 1.3 5.0.0 后的清理与恢复修订（随 5.4.0 发布）
 
 - **预检与范围**　确认、重试和执行共用裁剪后的计划。指定 Event 不会带上其他 Event 或共享目录。过滤只改变可见列表，计数与体积按全部有效勾选计算。正在扫描或排队的库不可清理。占用和无法判断占用分别提示，两种都拦截。批量逐库列出原因和建议，只有用户确认后才处理通过的子集。
 - **按轮次恢复**　同路径再生成的缓存不沿用上一轮完成状态。先将计划和卷身份写入事务日志，逐项移动后立即写回执。历史刷盘后只核销同一轮已完成的项目。写入失败暂停操作。取消、离线和部分失败的剩余项留在历史页，卷重连后再核实。旧日志缺卷身份时禁用直接重建，请重新扫描。任何重试都要重新确认和复核。
@@ -251,7 +257,7 @@ FCPLibraryCleaner/
 | `ViewsSidebar.swift` | 侧栏列表、筛选、批量操作条（MainWorkspace） |
 | `ViewsLibraryDetail.swift` | 详情面板：指标卡、趋势图、清理操作卡 |
 | `ViewsConfirmationSheets.swift` | 清理确认/批量确认/完成摘要弹窗 |
-| `ViewsSettingsAndHistory.swift` | 独立设置窗口与全局清理历史窗口 |
+| `ViewsSettingsAndHistory.swift` | 设置窗口，分组显示扫描与提醒、清理与恢复、通用 |
 | `ViewsHeader.swift` | 顶栏（品牌、Finder、历史、设置、自动扫描） |
 | `DesignTokens.swift` | AppColor/AppFont/LayoutMetrics/FormatHelpers 设计令牌 |
 | `APFSSnapshotGuard.swift` | 清理前 APFS 本地快照（内置卷，可关） |
@@ -368,6 +374,7 @@ FileManager.trashItem()
 
 - 所有用户界面使用简体中文，产品名除外。
 - 保持深色、紧凑、低文字密度。
+- 设置窗口的旧版外层滚动会带走导航。由 `AppSettings` 固定顶部分类，仅滚动当前页。清理选项与隔离舱说明收进问号，永久清空仍需单独确认。切换缓存拆分会重扫和清除批量勾选，预检或清理时禁用该开关。
 - 不增加大段功能介绍和营销文案。
 - 主流程按钮必须有明确状态，不能表现为无响应。
 - 批量准备显示 `正在检查 x/y`。

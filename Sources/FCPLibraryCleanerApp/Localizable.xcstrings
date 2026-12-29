@@ -1,6 +1,191 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "系统通知" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "System notifications" } }
+      }
+    },
+    "定时扫描、清理完成或空间不足时通知我。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notify me about scheduled scans, completed cleanups and low disk space." } }
+      }
+    },
+    "扫描与提醒" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan & Alerts" } }
+      }
+    },
+    "清理与恢复" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup & Recovery" } }
+      }
+    },
+    "通用" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "General" } }
+      }
+    },
+    "添加目录" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Folder" } }
+      }
+    },
+    "正在载入目录…" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Loading folders…" } }
+      }
+    },
+    "未指定目录，自动发现本机资源库" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No folders selected. Discover libraries on this Mac." } }
+      }
+    },
+    "恢复扫描" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resume" } }
+      }
+    },
+    "恢复扫描 %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resume scanning %@" } }
+      }
+    },
+    "已忽略目录（%@）" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ignored folders (%@)" } }
+      }
+    },
+    "自动检查" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Automatic Checks" } }
+      }
+    },
+    "定时扫描" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheduled scan" } }
+      }
+    },
+    "只扫描并提醒，不会自动清理。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scans and alerts only. Cleanup is always manual." } }
+      }
+    },
+    "低空间预警" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Low space alert" } }
+      }
+    },
+    "磁盘空间预警" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Low space threshold" } }
+      }
+    },
+    "检查磁盘或权限" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check disk or access" } }
+      }
+    },
+    "移除工作目录，不删除磁盘文件" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove folder from this list. Files stay on disk." } }
+      }
+    },
+    "上次扫描 %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last scan at %@" } }
+      }
+    },
+    "清理选项" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup Options" } }
+      }
+    },
+    "单独列出波形和缩略图后，可保留其他渲染文件。切换会清除批量勾选并重新扫描。\n\nAPFS 本地快照仅适用于内置卷，由系统管理。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "List waveforms and thumbnails separately to keep other renders. Changing this clears your batch selection and rescans libraries.\n\nmacOS manages local APFS snapshots on internal volumes only." } }
+      }
+    },
+    "单独列出波形和缩略图" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "List waveforms and thumbnails separately" } }
+      }
+    },
+    "切换会清除批量勾选并重新扫描。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Changing this clears your batch selection and rescans libraries." } }
+      }
+    },
+    "隔离舱" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recovery Vault" } }
+      }
+    },
+    "在同一块 APFS 磁盘上保留可还原的副本，到期自动清退。即使清空废纸篓，副本也可能继续占用空间。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copies are kept on the same APFS volume until they expire. They may still use space after you empty the Trash." } }
+      }
+    },
+    "副本保留期" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Retention" } }
+      }
+    },
+    "%@ 个批次 · 约 %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ batches · about %@" } }
+      }
+    },
+    "清空隔离舱…" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Empty Vault…" } }
+      }
+    },
+    "当前副本" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved copies" } }
+      }
+    },
+    "正在统计隔离舱" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking vault" } }
+      }
+    },
+    "无" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "None" } }
+      }
+    },
+    "清理记录不可用，暂不能清空隔离舱。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup history is unavailable. The vault cannot be emptied." } }
+      }
+    },
+    "清空隔离舱？" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Empty the recovery vault?" } }
+      }
+    },
+    "清空隔离舱" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Empty Vault" } }
+      }
+    },
+    "主题" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Theme" } }
+      }
+    },
+    "命令行工具" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Command Line" } }
+      }
+    },
+    "了解%@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "About %@" } }
+      }
+    },
     "仅处理通过的 %@ 个库" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Move only %@ approved libraries" } }

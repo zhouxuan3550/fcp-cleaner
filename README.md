@@ -3,9 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg"><strong>下载 5.4.0 DMG</strong></a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg"><strong>下载 5.4.1 DMG</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0">版本说明</a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1">版本说明</a>
+  &nbsp;·&nbsp;
+  <a href="#新版设置">新版设置</a>
   &nbsp;·&nbsp;
   <a href="#安装">安装</a>
   &nbsp;·&nbsp;
@@ -24,16 +26,29 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/storage-dark.png">
-  <img width="100%" alt="5.4.0 按盘腾空间示例，三组渲染缓存可选，剪辑中的 24 GB 代理媒体已锁定" src="./Assets/readme/storage-light.png">
+  <img width="100%" alt="按盘腾空间示例，三组渲染缓存可选，剪辑中的 24 GB 代理媒体已锁定" src="./Assets/readme/storage-light.png">
 </picture>
 
-*5.4.0 界面示例，使用模拟数据。另见[已选清单](Assets/readme/selection.png)和[早期版本设置界面](Assets/readme/fcp-cleaner-settings.png)。*
+*示例使用模拟数据。批量清理前可在[已选清单](Assets/readme/selection.png)核对所有勾选。*
 
 1. 点「推荐组合」，查看建议清理的目录。代理和优化媒体需要手动勾选。
 2. 点「检查所选」，按库查看结果。遇到阻碍时，按提示重新授权、检查磁盘或重新扫描。
 3. 核对资源库、Event 和目录后再确认。批量操作时，可以只确认通过检查的项目。
 
 **移入废纸篓后，文件仍占用磁盘空间。** 清空对应项目后，APFS 克隆和快照仍可能保留部分数据。总览分别显示近期移入废纸篓的大小和磁盘可用空间，推荐值仅供估算。
+
+## 新版设置
+
+5.4.1 将设置分成三页。顶部分类固定显示，选中分类后可用左右方向键切换。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/settings-dark.png">
+  <img width="100%" alt="FCP Cleaner 5.4.1 扫描与提醒设置示例，工作目录中有 8 个资源库，每天扫描，低空间预警为 20 GB" src="./Assets/readme/settings-light.png">
+</picture>
+
+- **扫描与提醒**　添加工作目录、恢复已忽略的目录，设置扫描频率、低空间预警和系统通知。
+- **清理与恢复**　单独列出波形和缩略图、设置 APFS 快照与隔离舱保留期。点「？」查看说明，清空隔离舱仍需单独确认。
+- **通用**　切换外观、复制命令行工具安装命令、查看版本并检查更新。
 
 ## 剪辑与归档
 
@@ -54,20 +69,22 @@
 
 ## 安装
 
-1. 获得授权后下载 [FCP Cleaner 5.4.0 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
+1. 获得授权后下载 [FCP Cleaner 5.4.1 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
 2. 在「设置」添加工作目录，或直接添加一个 `.fcpbundle` 资源库。首次操作建议先检查清单。
 3. 如需在 Final Cut Pro 内使用 Workflow Extension，扩展要求 macOS 15.6 及以上版本。主程序可以独立使用。
 
-> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
+> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
 
 <details>
-<summary>English · FCP Cleaner 5.4.0</summary>
+<summary>English · FCP Cleaner 5.4.1</summary>
 
 FCP Cleaner scans Final Cut Pro libraries and groups caches by the drive that stores them. Set a target for free space, review the suggested render files, and confirm which folders to move to the Trash. Select proxy and optimized media manually. You can protect a library or an Event while editing.
 
+Version 5.4.1 groups settings into **Scan & Alerts**, **Cleanup & Recovery**, and **General**. Use the arrow keys to switch between focused tabs. Select the question mark for details about snapshots and recovery copies.
+
 Emptying the relevant Trash items may be necessary to reclaim space. APFS clones and snapshots can still retain data. The app checks for files in use, missing originals, disk changes and modified folders before moving anything.
 
-The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
+The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
 
 </details>
 

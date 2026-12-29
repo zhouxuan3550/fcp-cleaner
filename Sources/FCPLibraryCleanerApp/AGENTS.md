@@ -60,7 +60,7 @@ Localizable.xcstrings: 界面简体中文源文案和英文翻译。
 - ViewsConfirmationSheets.swift: 显示单库、批量清理确认与结果。
 - ViewsHeader.swift: 标题栏及全局导航控件。
 - ViewsLibraryDetail.swift: 展示概览、明细、单库记录、Event 操作入口和固定清理栏。
-- ViewsSettingsAndHistory.swift: 独立设置与全局历史窗口内容。
+- ViewsSettingsAndHistory.swift: 独立设置窗口的扫描与提醒、清理与恢复、通用分组，以及隔离舱按需汇总与确认。
 - ViewsSidebar.swift: 资源库筛选、方向键选择、扫描进度和批量操作。
 - VolumeMountMonitor.swift: 监视挂载状态。
 - WorkDirectoryMonitor.swift: 监视工作目录变化。
@@ -72,7 +72,7 @@ Localizable.xcstrings: 界面简体中文源文案和英文翻译。
 
 - `ViewsDetailScanState.swift` / `ViewsDetailCharts.swift` / `ViewsDetailCleanupCards.swift` / `ViewsDetailHistory.swift` - 详情面板按职责拆分；清理状态持续显示预检原因和恢复操作
 - `ViewsSidebarRows.swift` / `ViewsBatchControls.swift` - 侧栏行与批量控件；清理受阻行可悬停查看错误
-- `ViewsCleanupHistory.swift` - 清理历史弹窗
+- `ViewsCleanupHistory.swift` - 全局清理记录窗口
 - `ViewsCleanupSupport.swift` / `ViewsCleanupNotice.swift` - 确认弹窗支撑与通知（含原位还原按钮）
 - `APFSSnapshotGuard.swift` - 清理前 APFS 快照
 - `DashboardView.swift` - 总览仪表盘
