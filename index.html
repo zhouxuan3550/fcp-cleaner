@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FCP Cleaner — 安全清理 Final Cut Pro 渲染文件</title>
+<title>FCP Cleaner — 按盘整理 Final Cut Pro 缓存</title>
 <style>
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
@@ -22,56 +22,63 @@ h1 { font-size: 2em; margin: 0 0 6px; }
 @media (prefers-color-scheme: dark) { .tagline { color: #a8a8ac; } }
 .btn {
   display: inline-block; padding: 11px 22px; border-radius: 10px;
-  text-decoration: none; font-weight: 600; font-size: 0.95em; margin-right: 10px;
+  text-decoration: none; font-weight: 600; font-size: 0.95em; text-align: center;
 }
 .btn-primary { background: #634cd9; color: #fff; }
 .btn-ghost { background: transparent; color: inherit; border: 1px solid #3c3c3c; }
 h2 { font-size: 1.25em; margin: 44px 0 14px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .card {
   background: #fff; border-radius: 14px; padding: 18px 20px;
 }
 .card b { display: block; margin-bottom: 4px; }
 .card p { margin: 0; font-size: 0.92em; color: #555; }
 @media (prefers-color-scheme: dark) { .card p { color: #a8a8ac; } }
-ul { padding-left: 20px; }
-li { margin: 4px 0; }
-.muted { color: #6e6e73; font-size: 0.9em; }
+a { color: #5741be; text-underline-offset: 3px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+picture img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid #8883; }
+@media (prefers-color-scheme: dark) {
+  a { color: #bfb6ff; }
+  body .muted { color: #b1b1ba; }
+  .btn-ghost { border-color: #7b7b85; }
+}
+@media (max-width: 500px) { body { padding: 32px 18px; } .btn { padding: 10px 14px; } }
+.muted { color: #5e5e65; font-size: 0.9em; }
 footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid #3c3c3c55; font-size: 0.9em; }
 footer a { color: inherit; margin-right: 14px; }
-code { background: #634cd91f; padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
 </style>
 </head>
 <body>
 <h1>FCP Cleaner</h1>
-<p class="tagline">自动扫描 · 安全清理 Final Cut Pro 的渲染文件、代理媒体和优化媒体。</p>
+<p class="tagline">按磁盘整理 Final Cut Pro 缓存，保护正在剪辑的资源库和 Event。</p>
+<div class="actions">
+  <a class="btn btn-primary" href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg">下载 5.4.0 DMG</a>
+  <a class="btn btn-ghost" href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0">版本说明</a>
+</div>
+<p class="muted">macOS 15.0+ · Apple Silicon 与 Intel · ad-hoc 签名，未经 Apple 公证</p>
+<p class="muted">安装与使用须事先取得<a href="https://github.com/zhouxuan3550/fcp-cleaner/blob/main/LICENSE">书面授权</a>。</p>
 
-<a class="btn btn-primary" href="https://github.com/zhouxuan3550/fcp-cleaner/releases/latest">下载最新版本</a>
-<a class="btn btn-ghost" href="https://github.com/zhouxuan3550/fcp-cleaner">GitHub 仓库</a>
+<h2>按盘腾空间</h2>
+<p>剪辑盘还剩 20 GB，希望留出 100 GB？把「目标可用」设为 100 GB。FCP Cleaner 会根据 80 GB 的缺口列出推荐组合。资源库和缓存分开存放时，缓存计入它所在的磁盘。</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="storage-dark.png">
+  <img src="storage-light.png" width="1848" height="1108" alt="按盘腾空间示例，三组渲染文件可选，剪辑中的代理媒体受保护">
+</picture>
+<p class="muted">5.4.0 界面示例，使用模拟数据。推荐组合只预选缓存，代理和优化媒体需手动勾选。</p>
 
-<h2>凭什么能放心清</h2>
+<h2>从扫描到确认</h2>
 <div class="grid">
-  <div class="card"><b>🤍 白名单机制</b><p>只认 Final Cut Pro 资源库结构中可被 FCP 重新生成的目录（渲染文件 / 代理媒体 / 优化媒体）。原始媒体、数据库、分析文件、未知目录、符号链接一律保护。</p></div>
-  <div class="card"><b>🗑️ 只进废纸篓</b><p>清理即移入 macOS 废纸篓，永不永久删除。清理历史记录每个原始位置，随时可定位恢复。</p></div>
-  <div class="card"><b>🚫 绝不自动清理</b><p>自动扫描只负责发现与分析。任何清理都需要你打开应用、查看清单、手动确认——没有例外。</p></div>
-  <div class="card"><b>🧾 三重执行前复核</b><p>执行前重新验证：Final Cut Pro 未在使用该库、磁盘在线可写、文件指纹与扫描时完全一致。任一条件不满足立即停止而不是猜测。</p></div>
-  <div class="card"><b>⚡ 中断可恢复</b><p>清理事务先落盘再执行。崩溃或断电后重启，会依据事务日志自动重建待清计划，重新走完整确认流程。</p></div>
-  <div class="card"><b>🔓 源码可见</b><p>安全边界全部在 <code>FCPStructureRules</code> 一个文件里定义，任何人可以审查我们到底会动哪些目录。</p></div>
+  <div class="card"><b>查找缓存</b><p>添加工作目录，自动发现资源库。按磁盘查看已识别的外置缓存和原片链接，检查哪些 Event 占用增长最快。</p></div>
+  <div class="card"><b>保护在剪项目</b><p>锁定整个库或单个 Event，App 会在清理时跳过它。检测到原片链接失效时，保留相关代理和优化媒体。</p></div>
+  <div class="card"><b>核对已选清单</b><p>切换筛选后仍能核对所有勾选。批量检查遇到问题时，可按提示重新授权、诊断磁盘或重新扫描。</p></div>
+  <div class="card"><b>确认后移入废纸篓</b><p>执行前复核占用、磁盘和文件变化。原始媒体、数据库、分析文件和归属不明的目录不参与清理。</p></div>
 </div>
 
-<h2>核心功能</h2>
-<ul>
-  <li>自动发现工作目录与本机所有卷中的 FCP 资源库，外置盘重新挂载后增量扫描</li>
-  <li>体积趋势图表、周增长提醒、按卷低磁盘空间预警、定时检查</li>
-  <li>按 Event 粒度勾选清理，清理前按磁盘历史速度估算耗时</li>
-  <li>批量清理、清理历史一键恢复、Shortcuts 只读自动化查询</li>
-  <li>Final Cut Pro Workflow Extension：在 FCP 内把当前资源库一键交给 FCP Cleaner</li>
-</ul>
-
-<h2>更新</h2>
-<p>应用内置 Sparkle 自动更新（<a href="appcast.xml">appcast</a>）。要求 macOS 15.0 或更高版本；使用 Workflow Extension 需要 Final Cut Pro 12.3+。</p>
-
-<p class="muted">本项目为源码可见（Source Available）软件，完整条款见仓库 <a href="https://github.com/zhouxuan3550/fcp-cleaner/blob/main/LICENSE">LICENSE</a>。</p>
+<h2>什么时候才能腾出空间？</h2>
+<p>移入废纸篓后，文件仍占用磁盘空间。可在清理历史中定位项目，符合条件时可原位还原。单独清空本次项目需要再次确认，操作不可撤销。APFS 克隆和快照也可能暂时保留数据。</p>
+<h2>安装与更新</h2>
+<p>获得授权后，打开 DMG，将应用拖入「应用程序」。可选的 Final Cut Pro Workflow Extension 需要 macOS 15.6 或更高版本。当前签名未启用共享 App Group，扩展的跨进程摘要尚未在宿主中验证。</p>
+<p>应用通过 <a href="appcast.xml">Sparkle 更新源</a>检查更新，也可从 <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/latest">GitHub Releases</a> 获取最新版。</p>
 
 <footer>
   <a href="https://space.bilibili.com/14118553">B 站：调色师手册</a>
