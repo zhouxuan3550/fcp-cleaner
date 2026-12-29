@@ -19,6 +19,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Select Xcode with the macOS 26 SDK and Swift 6.2 or newer
+        run: |
+          for app in /Applications/Xcode.app /Applications/Xcode_[0-9]*.app; do
+            [[ -d "$app" && "$app" != *[Bb]eta* ]] || continue
+            export DEVELOPER_DIR="$app/Contents/Developer"
+            sdk=$(xcrun --sdk macosx --show-sdk-version) || continue
+            if (( ${sdk%%.*} >= 26 )); then
+              echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+              xcodebuild -version
+              swift --version
+              exit 0
+            fi
+          done
+          echo "::error::Xcode 26 or newer is required for the macOS 26 SDK and Swift 6.2."
+          exit 1
+
       - name: Static architecture & l10n gates
         run: python3 Scripts/ci_gates.py
 

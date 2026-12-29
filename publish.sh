@@ -145,6 +145,8 @@ fi
 
 cp "$APPCAST_PATH" "${PAGES_DIR}/appcast.xml"
 
+# 仅在首次发布时创建占位页，保留 gh-pages 上维护的项目主页。
+if [ ! -f "${PAGES_DIR}/index.html" ]; then
 cat > "${PAGES_DIR}/index.html" <<'HTMLEOF'
 <!DOCTYPE html>
 <html lang="zh">
@@ -164,6 +166,7 @@ a { color: #0066cc; }
 </body>
 </html>
 HTMLEOF
+fi
 
 (
     cd "$PAGES_DIR"

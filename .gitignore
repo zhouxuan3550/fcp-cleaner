@@ -7,6 +7,8 @@ build/
 Distribution/*.dmg
 Distribution/dmg-staging-*/
 Distribution/updates/
+Distribution/release-assets/
+Distribution/release-assets.txt
 Distribution/appcast.xml
 Distribution/FCP\ Cleaner.app/
 
