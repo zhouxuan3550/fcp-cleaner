@@ -3,6 +3,20 @@
     <channel>
         <title>FCP Cleaner</title>
         <item>
+            <title>5.4.1</title>
+            <pubDate>Tue, 29 Dec 2026 23:16:24 +0800</pubDate>
+            <sparkle:version>541</sparkle:version>
+            <sparkle:shortVersionString>5.4.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>设置分为「扫描与提醒」「清理与恢复」「通用」。选中顶部分类后可用左右方向键切换，点「？」查看帮助。</p><p>保留原有偏好和清理规则。此版采用 ad-hoc 签名，未经 Apple 公证。<a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1">查看版本说明</a></p>]]></description>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg" length="11883447" type="application/octet-stream" sparkle:edSignature="hVVeMsjP7AZLnIeNZm9G4ivU3sfvCmCv7ZD/CMCVkszPg67/+iIbXWpe9BJiA3O9CdVKflrWQXVDTYXyEvVFAg=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP.Cleaner541-540.delta" sparkle:deltaFrom="540" length="938314" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="wtKAPcQDxgpPYf4vJ4HuK0JT3erHih32sV9LLigJcDXTJJdrMWT6J/3DRDvkljAIzLM/XcQyLKEziUSJEsBzBQ=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP.Cleaner541-500.delta" sparkle:deltaFrom="500" length="2793346" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="tltXas27ESUsM+J7n4FXINujSDMBZ+p5Ph9d4U+m28g81QHvji1r+9M8evkLXdumlzqQ2LUPi3oP+buBKAScBA=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP.Cleaner541-453.delta" sparkle:deltaFrom="453" length="3635002" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="C2nl368oOlBWSTmX/CGI9ojz/+ppP5IKhLABs19tltKuE5O6+pFDVZxVm0WOKXY/NyKaz9nYaZi24Ir3MbcDDQ=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>5.4.0</title>
             <pubDate>Tue, 29 Dec 2026 21:40:04 +0800</pubDate>
             <sparkle:version>540</sparkle:version>
