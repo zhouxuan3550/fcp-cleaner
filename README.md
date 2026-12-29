@@ -1,62 +1,87 @@
 <p align="center">
-  <img src="./Assets/readme/hero.svg" width="100%" alt="FCP Cleaner：扫描 Final Cut Pro 资源库，在严格验证后安全清理可重建缓存">
+  <img src="./Assets/readme/hero.svg" width="100%" alt="FCP Cleaner 为 Final Cut Pro 按磁盘查找可重建缓存，清理前复核并保护原始素材">
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/latest"><strong>下载最新版本</strong></a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg"><strong>下载 5.4.0 DMG</strong></a>
   &nbsp;·&nbsp;
-  <a href="#安全边界">了解安全机制</a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0">版本说明</a>
   &nbsp;·&nbsp;
-  <a href="#本地开发">本地开发</a>
+  <a href="#安装">安装</a>
+  &nbsp;·&nbsp;
+  <a href="#安全边界">安全边界</a>
+  &nbsp;·&nbsp;
+  <a href="https://space.bilibili.com/14118553">调色师手册</a>
 </p>
 
-FCP Cleaner 是一款原生 macOS 应用，用于扫描 Final Cut Pro 的 `.fcpbundle` 资源库，并将经过验证的渲染文件、代理媒体和优化媒体移入废纸篓。它不会把“看起来像缓存”的目录当作可清理对象。
+**FCP Cleaner** 是一款原生 macOS 应用。它扫描 Final Cut Pro 资源库，按缓存实际所在的磁盘列出渲染文件、代理媒体和优化媒体。你可以锁定正在剪辑的项目，逐项确认后再把选中的缓存移入废纸篓。
 
-## 界面
+支持 macOS 15.0 及以上版本，兼容 Apple Silicon 和 Intel。安装与使用须先取得[书面授权](LICENSE)。
 
-<img width="1252" height="757" alt="image" src="https://github.com/user-attachments/assets/4cb8f675-b469-4cf4-84a1-2934b8dd7dd3" />
+## 按盘腾空间
 
-设置工作目录后，FCP Cleaner 会发现其中的资源库；也可手动添加资源库或通过 Final Cut Pro Workflow Extension 打开当前资源库。自动扫描只负责发现与分析，绝不会自动清理。
+剪辑盘还剩 **20 GB**，希望剪辑前有 **100 GB** 可用？在「总览 → 按盘腾空间」选中这块盘，把「目标可用」填成 **100**。应用会按 **80 GB** 的缺口推荐缓存组合，即使资源库放在另一块盘上，也能找到这块盘上的缓存。
 
-## 能做什么
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/storage-dark.png">
+  <img width="100%" alt="5.4.0 按盘腾空间示例，三组渲染缓存可选，剪辑中的 24 GB 代理媒体已锁定" src="./Assets/readme/storage-light.png">
+</picture>
 
-- 自动扫描工作目录与本机可用卷中的 FCP 资源库，支持外置磁盘重新挂载后的增量扫描。
-- 仅识别已验证的渲染文件、代理媒体和优化媒体；支持外置缓存位置。
-- 详情页展示体积趋势曲线（近 90 天采样）；清理确认前可按 Event 粒度取消勾选，仅清理所选条目。
-- 支持多选批量清理、最小体积门槛、低磁盘空间提醒、定时检查和清理历史。
-- 扫描缓存实时失效：资源库内容变化立即反映到界面，无需等待下次扫描。
-- 设置的工作目录中发现疑似孤立缓存时只读列出（不参与清理，仅提示体积）。
-- 历史记录支持确认后的定向永久删除：校验废纸篓位置与文件身份快照后执行，过程有中断日志。
-- 清理项目移入 macOS 废纸篓；历史记录可用于定位、恢复，以及确认后的定向永久删除（删除前后快照校验身份，防止误删同名项目）。
-- 可从 Final Cut Pro Workflow Extension 将当前资源库交给 FCP Cleaner，但所有清理仍回到主程序完成完整预检。
+*5.4.0 界面示例，使用模拟数据。另见[已选清单](Assets/readme/selection.png)和[早期版本设置界面](Assets/readme/fcp-cleaner-settings.png)。*
+
+1. 点「推荐组合」，查看建议清理的目录。代理和优化媒体需要手动勾选。
+2. 点「检查所选」，按库查看结果。遇到阻碍时，按提示重新授权、检查磁盘或重新扫描。
+3. 核对资源库、Event 和目录后再确认。批量操作时，可以只确认通过检查的项目。
+
+**移入废纸篓后，文件仍占用磁盘空间。** 清空对应项目后，APFS 克隆和快照仍可能保留部分数据。总览分别显示近期移入废纸篓的大小和磁盘可用空间，推荐值仅供估算。
+
+## 剪辑与归档
+
+| 需要做什么 | 在哪里操作 |
+| --- | --- |
+| 保留正在剪的项目 | 锁定资源库或 Event。它仍参与扫描，App 会在全选、重试和执行时排除受保护项目。 |
+| 查明外置盘上有哪些素材 | 在「总览 → 依赖关系」查看已识别的原片链接、资源库和外置缓存。疑似孤立缓存只供查看。 |
+| 批量处理多个资源库 | 切换筛选后打开「已选清单」，核对筛选外的勾选和受阻项目。 |
+| 找到反复增长的缓存 | 在资源库概览查看增长较快的 Event 和类别，到「记录」查看完整趋势。 |
+| 找回误选的缓存 | 在清理历史中定位项目。原卷在线且文件身份校验通过时，可尝试原位还原。 |
 
 ## 安全边界
 
-清理只会发生在 `FCPStructureRules` 定义的精确白名单中。原始媒体、分析文件、资源库数据库、未知目录和符号链接目标始终受保护。
-
-执行前会再次验证：
-
-- Final Cut Pro 未在使用目标资源库。
-- 磁盘仍在线且资源库可写。
-- 资源库数据库快照、候选目录和文件指纹自扫描后没有变化。
-
-任一条件不满足时，清理会停止而不是猜测。即使通过验证，涉及重要项目时仍建议先关闭使用该资源库的 Final Cut Pro。
+- 自动扫描只负责发现和分析。应用仅在你确认后移动符合规则的目录，保留原始媒体、分析文件、数据库和未知目录。
+- 检测到原片链接失效时，保护相关代理和优化媒体。多个库共用的缓存只统计一次，归属不明的目录不会进入清理计划。
+- 移动前复核占用状态、磁盘身份、写入权限、数据库和文件指纹。无法确认时跳过相关项目。中断或重连后，未完成的清理需重新确认。
+- 历史中的永久删除仅针对对应批次中可核实的废纸篓项目，需要再次确认，操作不可撤销。
 
 ## 安装
 
-1. 从 [Releases](https://github.com/zhouxuan3550/fcp-cleaner/releases) 下载 universal DMG（Apple Silicon 与 Intel 均可用）。
-2. 打开 DMG，将 `FCP Cleaner.app` 拖到 `Applications`。
-3. 首次使用时添加一个资源库，或在设置中添加工作目录后开始扫描。
+1. 获得授权后下载 [FCP Cleaner 5.4.0 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
+2. 在「设置」添加工作目录，或直接添加一个 `.fcpbundle` 资源库。首次操作建议先检查清单。
+3. 如需在 Final Cut Pro 内使用 Workflow Extension，扩展要求 macOS 15.6 及以上版本。主程序可以独立使用。
 
-要求：macOS 15.0 或更高版本。使用 Workflow Extension 还需要 macOS 15.6 或更高版本及 Final Cut Pro 12.3 或更高版本。
+> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
 
-> 当前发布包使用 ad-hoc 签名，尚未进行 Apple Developer ID 签名或公证。macOS 如阻止首次打开，请在“系统设置 → 隐私与安全性”中确认打开。
->
-> **注意**：4.2.1（Build 421）及更早的 GitHub Release 安装包**不含 Final Cut Pro Workflow Extension**（正式扩展包需 Workflow Extension SDK 构建后另行发布），主程序的全部扫描与清理功能不受影响。
+<details>
+<summary>English · FCP Cleaner 5.4.0</summary>
 
-## 本地开发
+FCP Cleaner scans Final Cut Pro libraries and groups caches by the drive that stores them. Set a target for free space, review the suggested render files, and confirm which folders to move to the Trash. Select proxy and optimized media manually. You can protect a library or an Event while editing.
 
-开发 Workflow Extension 前，请从 Apple 下载并安装 [Workflow Extension SDK](https://developer.apple.com/download/all/?q=WorkflowExtensions)。
+Emptying the relevant Trash items may be necessary to reclaim space. APFS clones and snapshots can still retain data. The app checks for files in use, missing originals, disk changes and modified folders before moving anything.
+
+The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
+
+</details>
+
+<details>
+<summary>命令行与本地开发</summary>
+
+安装包内附 `Contents/Helpers/fcp-cleaner`。以下命令仅生成预览。命令行工具独立运行，不读取 App 中的剪辑锁，也不写入 App 的清理历史。
+
+```bash
+"/Applications/FCP Cleaner.app/Contents/Helpers/fcp-cleaner" clean \
+  --path "/Volumes/Edit/Project.fcpbundle" --dry-run --json
+```
+
+获得授权后，可使用 Swift、Xcode 和 XcodeGen 进行本地开发。构建扩展前请先安装 [Workflow Extension SDK](https://developer.apple.com/download/all/?q=WorkflowExtensions)。
 
 ```bash
 swift test
@@ -64,11 +89,9 @@ xcodegen generate --spec project.yml
 xcodebuild -project FCPLibraryCleaner.xcodeproj -scheme FCP-Cleaner build
 ```
 
-生成 universal2 安装包：
+使用 `./release.sh <版本号> <构建号>` 生成 universal2 安装包。详见[开发交接文档](PROJECT_HANDOFF_ZH.md)。
 
-```bash
-./release.sh <版本号> <构建号>
-```
+</details>
 
 ## 许可证
 

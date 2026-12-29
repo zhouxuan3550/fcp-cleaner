@@ -8,17 +8,38 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | 5.0.0（Build 500，Phase 1 + Phase 2 + Phase 3 全量落地：并发/性能/架构解耦/归档体检/智能预选/Workflow Extension 2.0/CLI 增强/CI 门禁） |
+| 当前版本 | [5.4.0（Build 540）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.0) |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
 | 最低系统 | 主程序 macOS 15.0；Workflow Extension 最低 macOS 15.6 |
 | 当前架构 | universal2（arm64 + x86_64） |
 | Bundle ID | `com.fcpcleaner.app` |
 | 更新框架 | Sparkle exact 2.9.6（feed 已上线） |
-| 最新安装包 | 以 `release.sh <版本> <构建号>` 产出为准（见 GitHub Releases） |
+| 最新安装包 | [FCP-Cleaner-5.4.0-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.0/FCP-Cleaner-5.4.0-universal.dmg) |
 | 自动测试 | 以 `swift test` 与 `python3 Scripts/ci_gates.py` 实测为准（1 项 FSEvents 单次立即回放时序测试按预期禁用） |
 
 产品用途：扫描 Final Cut Pro 的 `.fcpbundle` 资源库，只清理能够明确确认、可由 FCP 重新生成的渲染文件、代理媒体和优化媒体，并将其移动到 macOS 废纸篓。
+
+## 1.1 5.4.0 存储管理与剪辑保护
+
+- **容量统计**　按缓存目录实际卷和目录身份建立清单。只读依赖包含原片链接、所在库和外部缓存。相同物理目录被多个库引用时阻断清理并去重。卷使用率取一致口径的已用量与总量，低空间提醒复用清单。历史统计最近 7 天移入废纸篓的字节数。卷可用空间变化包含同期其他写入，隔离舱、克隆与快照可能延迟空间回收。
+- **目标与确认**　总览按十进制 GB 指定最终可用容量。推荐按目录重建代价、更新时间、体积和清理后增长排序，只预选非媒体缓存。估值完整时按区间下限累计，缺失时仅以候选大小规划，不能保证达到目标。选择冻结为资源库 ID 与目录 URL 的映射。预检、确认、活跃期筛选、重试必须只缩小范围。界面勾选绑定指纹。用户仍要明确确认。
+- **保护边界**　按标准路径保存库与事件剪辑锁。原片不可达时保护相应事件的代理和优化媒体，审计不完整时扩大保护。重新检查原片和计划绑定的卷 UUID。App 保护用于 App 入口，命令行独立于用户界面锁，实际清理同样走 Core 原片检查。未识别的素材依赖无法推断，依赖视图不能作为拔盘许可。
+- **界面**　多选默认显示已选清单，保留筛选外的勾选。预检行可直接重新授权、诊断磁盘、查看依赖、重扫或复查。原片依赖与只读缓存入口放在总览的依赖关系页。记录页保留完整趋势，概览只显示主要增长。启动与复扫可查看旧快照，但旧快照不能预检。
+- **性能与恢复**　前台为剪辑、合成或转码应用时压低新扫描并发与指纹派发。扫描结果与 FSEvents 观察异步交接，按发生变化的库刷新。重连后先核对身份，身份无法确认时不恢复旧勾选。按库与类别保存最近增长及清理后汇总，口径变化时停止比较。增长并不证明是原文件被重新生成。
+- **验证**　隔离 APFS 镜像设置 FCP_PURGE_TEST_VOLUME，可运行系统废纸篓往返和跨盘范围测试。专用跨盘测试要求挂载名以 FCPC54- 开头。FCP_REVIEW_SCREENSHOTS 指定已有的输出目录时，使用虚构数据渲染 SwiftUI 窗口。仍需实机验证 FCP 宿主、物理热插拔和授权签名。使用 xcodegen generate 后执行 Scripts/check_native_build.sh 构建验收副本。
+- **5.4.0 发布**　验收镜像仅改文件名，SHA-256 为 `5c35c2a31ffc1df1fcf6c3b9fb9bc2b3b85adf773a2782986ab9cb367080e688`。包内应用采用 ad-hoc 签名，未经 Apple 公证。Sparkle 使用独立的 EdDSA 签名。构建 500、453、451 的增量包在本地还原后与原包逐文件核对。发布前需保留所有历史更新项，通过下载校验后再更新 gh-pages。下次发布时同步更新 README 与 gh-pages/index.html 的版本、链接及截图。publish.sh 仅在主页缺失时创建占位页。CI 曾默认使用 Swift 6.1，现先选择支持 SDK 26 的 Xcode 以满足 Package.swift 的 Swift 6.2 要求。
+
+## 1.2 5.0.0 后的清理与恢复修订（随 5.4.0 发布）
+
+- **预检与范围**　确认、重试和执行共用裁剪后的计划。指定 Event 不会带上其他 Event 或共享目录。过滤只改变可见列表，计数与体积按全部有效勾选计算。正在扫描或排队的库不可清理。占用和无法判断占用分别提示，两种都拦截。批量逐库列出原因和建议，只有用户确认后才处理通过的子集。
+- **按轮次恢复**　同路径再生成的缓存不沿用上一轮完成状态。先将计划和卷身份写入事务日志，逐项移动后立即写回执。历史刷盘后只核销同一轮已完成的项目。写入失败暂停操作。取消、离线和部分失败的剩余项留在历史页，卷重连后再核实。旧日志缺卷身份时禁用直接重建，请重新扫描。任何重试都要重新确认和复核。
+- **恢复边界**　普通还原复核库卷、缓存卷、废纸篓根和目录快照，独占改名。缺少身份的旧记录可在 Finder 中查看。清空废纸篓部分成功时保留整批克隆，仅允许还原未清空的项目。只有确认原卷在线、系统废纸篓可访问且原项目确已不存在才提示可释放，操作前再次确认。估算克隆大小与实际可用空间增量分开。
+- **隔离舱**　按实际枚举的批次目录、卷 UUID、目录 inode 及清单复核。复制清单、同 ID 歧义、目录读取失败均跳过。每次原位还原后更新剩余清单，兼容旧版还原中途未更新清单的记录。无法验证的批次保留。临时父目录只按空目录移除。
+- **持久化**　旧的异步登记可能在立即保存后覆盖新状态。防抖任务现在同步登记并绑定写入身份。日志读取或解码错误禁止覆盖原件。
+- **验证边界**　已用独立临时样本验证 Event 选择、占用快照、断盘模拟、旧清单、历史失败和双库系统废纸篓往返。真实外置盘热拔插、突然断电、Final Cut Pro 实际占用及扩展在宿主内跨进程读取仍需实机验证。当前签名配置未声明两端共享 App Group，不能以共享临时文件的单测代替宿主验收。
+
+安装 Workflow Extension SDK 后，可运行 `Scripts/check_native_build.sh "$(mktemp -d)"`。它生成独立的临时签名副本，核对主程序、扩展、CLI、最低系统和签名权限，不触碰 Distribution。CI 缺少该 SDK 时明确提示跳过。
 
 ## 2. 当前产品原则
 
@@ -26,7 +47,7 @@
 
 1. 只清理白名单中确认过的目录结构。
 2. 无法 100% 确认的数据一律保留。
-3. 永远不使用永久删除，必须使用 `FileManager.trashItem()`。
+3. 常规清理必须使用 `FileManager.trashItem()`。永久删除仅限用户另行确认的本次废纸篓项目。隔离舱副本按保留期或明确确认单独清退。
 4. 不删除原始媒体、外链媒体、数据库、Timeline、Event、Project 或元数据。
 5. 分析文件目前只识别、统计和保护，不参与清理。
 6. 清理前检查资源库占用、磁盘在线状态、只读状态和文件变化。
@@ -202,7 +223,7 @@ FCPLibraryCleaner/
     └── FCP-Cleaner-4.2.1-universal.dmg
 ```
 
-`Sources/fcp-library-scanner/` 是独立 CLI（SPM target `fcp-library-scanner`）：对单个 `.fcpbundle` 做只读扫描并以人读/JSON 两种格式输出候选与 dry-run 计划，用于 CI 或终端验证扫描规则，不参与 App 构建（`swift build --product fcp-library-scanner`）。`Benchmarks/ScannerBenchmark.swift` 是 4.2 轮的一次性性能基准脚本（不在任何构建目标内，需手工编译），`Benchmarks/RESULTS.md` 保留其三盘实测数据与限制说明。
+`Sources/fcp-library-scanner/` 是独立 CLI（SPM target `fcp-library-scanner`）：支持单库或目录批量。`scan` 只读，`clean` 默认预演，仅显式 `--force` 才执行。空路径、空 Event 及 `--force` 与 `--dry-run` 同传均退出 2。`--low-value-only` 仅选波形与缩略图，`--keep-days` 跳过时间未知项。CLI 不写 App 历史、不自动清退隔离舱。执行报告的 `vaultID` 和 `vaultEstimatedBytes` 对应批次与估算大小，`freedBytes` 仅代表移入废纸篓的大小。Release 包含 `Contents/Helpers/fcp-cleaner`。`Benchmarks/ScannerBenchmark.swift` 是 4.2 轮的一次性性能基准脚本（不在任何构建目标内，需手工编译），`Benchmarks/RESULTS.md` 保留其三盘实测数据与限制说明。
 
 ### 5.1 Core 模块
 
@@ -218,7 +239,7 @@ FCPLibraryCleaner/
 | `LibraryInspector.swift` | 生成安全检查目录树 |
 | `ScanControl.swift` | 扫描取消控制 |
 | `OriginalMediaLinkAudit.swift` | 只读审计 Original Media 库外符号链接（不穿透、不入计划） |
-| `VaultManager.swift` | APFS clonefile 隔离舱：批次克隆/原位还原/过期清退/汇总与一键清退 |
+| `VaultManager.swift` / `VaultStorage.swift` | APFS clonefile 隔离舱：批次克隆/原位还原/过期清退/汇总与一键清退 |
 
 ### 5.2 App 模块
 
@@ -246,7 +267,8 @@ FCPLibraryCleaner/
 | `LibraryStore+Orphans.swift` | 忽略/稍后、孤儿缓存清理、诊断导出、存档 |
 | `ScanResultCache.swift` | 增量扫描结果缓存（schema v5） |
 | `LibraryScanQueue.swift` | 扫描队列（最多 3 并发、优先选中库） |
-| `CleanupCoordinator.swift` | 预检与执行编排 |
+| `CleanupCoordinator.swift` | 预检、执行、逐项回执和历史提交 |
+| `HistoryVaultAccess.swift` / `TrashRestoreService.swift` | 核验克隆批次、原卷、废纸篓与恢复目标 |
 | `FSEventsCheckpoint.swift` / `FSEventsLiveLease.swift` / `FSEventsHistoryProbe.swift` | FSEvents 检查点、实时租约与历史重放 |
 | `TrashPurgeService.swift` / `TrashPurgeJournal.swift` | 历史页定向永久删除与中断日志（红线内） |
 | `OrphanCacheDiscovery.swift` | 疑似孤立缓存的只读发现与测体积 |
@@ -333,7 +355,7 @@ FileManager.trashItem()
 | 磁盘预警阈值 | `UserDefaults`：`lowSpaceWarningGB` |
 | 扫描缓存 | `~/Library/Caches/com.fcpcleaner.app/ScanResults/` |
 | 清理历史 | `~/Library/Application Support/com.fcpcleaner.app/CleanupHistory.json` |
-| 清理事务日志 | `~/Library/Application Support/com.fcpcleaner.app/CleanupTransaction.json`（清理结束后即清除） |
+| 清理事务日志 | `~/Library/Application Support/com.fcpcleaner.app/CleanupTransaction.json`（按已提交的移动回执缩小，全部完成或明确忽略后清除） |
 | 目录级忽略集 | UserDefaults：`ignoredLibraryDirectories` |
 | 定时检查 | UserDefaults：`scheduledCheckFrequency` / `scheduledCheckLastRun` |
 | 体积采样 | UserDefaults：`librarySizeSamplesV1`（每库每日一点，路径哈希作键） |
