@@ -29,6 +29,7 @@
 - **性能与恢复**　前台为剪辑、合成或转码应用时压低新扫描并发与指纹派发。扫描结果与 FSEvents 观察异步交接，按发生变化的库刷新。重连后先核对身份，身份无法确认时不恢复旧勾选。按库与类别保存最近增长及清理后汇总，口径变化时停止比较。增长并不证明是原文件被重新生成。
 - **验证**　隔离 APFS 镜像设置 FCP_PURGE_TEST_VOLUME，可运行系统废纸篓往返和跨盘范围测试。专用跨盘测试要求挂载名以 FCPC54- 开头。FCP_REVIEW_SCREENSHOTS 指定已有的输出目录时，使用虚构数据渲染 SwiftUI 窗口。仍需实机验证 FCP 宿主、物理热插拔和授权签名。使用 xcodegen generate 后执行 Scripts/check_native_build.sh 构建验收副本。
 - **5.4.0 发布**　验收镜像仅改文件名，SHA-256 为 `5c35c2a31ffc1df1fcf6c3b9fb9bc2b3b85adf773a2782986ab9cb367080e688`。包内应用采用 ad-hoc 签名，未经 Apple 公证。Sparkle 使用独立的 EdDSA 签名。构建 500、453、451 的增量包在本地还原后与原包逐文件核对。发布前需保留所有历史更新项，通过下载校验后再更新 gh-pages。下次发布时同步更新 README 与 gh-pages/index.html 的版本、链接及截图。publish.sh 仅在主页缺失时创建占位页。CI 曾默认使用 Swift 6.1，现先选择支持 SDK 26 的 Xcode 以满足 Package.swift 的 Swift 6.2 要求。
+- **文件系统验证**　`Scripts/fs_matrix.sh` 的原卷标 `FCP-Matrix-ExFAT` 会导致镜像创建失败并跳过测试。缩短卷标后，APFS、HFS+ 和 ExFAT 三种镜像均识别出 3 个清理候选，原始媒体保持在原位。检查日志需区分 PASS 和 SKIP。
 
 ## 1.2 5.0.0 后的清理与恢复修订（随 5.4.0 发布）
 

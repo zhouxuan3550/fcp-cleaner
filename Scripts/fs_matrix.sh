@@ -58,11 +58,12 @@ run_format() {
     local mount="" json items cleanable original
 
     echo "── $fs ──"
+    # 缩短卷标，以免 ExFAT 因卷名过长而跳过验证。
     if ! hdiutil create -size ${VOL_SIZE_MB}m -fs "$fs" -type SPARSE \
-            -volname "FCP-Matrix-$fs" "$image" >/dev/null 2>&1; then
+            -volname "FCP-$fs" "$image" >/dev/null 2>&1; then
         record_result "$fs" "SKIP(无法创建镜像)"; return 0
     fi
-    if mount=$(hdiutil attach "$image" -nobrowse | awk '/\/Volumes\//{print $NF; exit}'); then
+    if mount=$(hdiutil attach "$image" -nobrowse | awk '/\/Volumes\//{print $NF; exit}') && [[ -n "$mount" && -d "$mount" ]]; then
         :
     else
         record_result "$fs" "SKIP(无法挂载)"; return 0
