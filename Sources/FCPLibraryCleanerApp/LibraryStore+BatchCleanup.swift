@@ -8,77 +8,96 @@ import FCPLibraryCleanerCore
 import Foundation
 
 extension LibraryStore {
-    func requestBatchClean() {
+    func requestBatchClean(scope: [UUID: Set<URL>]? = nil, goalGap: Int64? = nil) {
         guard !isPreflighting, !isCleaning else { return }
+        let records = scope.map { frozen in libraries.filter { frozen[$0.id] != nil } } ?? selectedBatchRecords
+        guard scope == nil || records.count == scope?.count else { return }
+        guard !records.isEmpty else { return }
+        let selection = Set(records.map(\.id))
+        let categories = planCategories
         isPreflighting = true
         cleanupPreparationCompleted = 0
-        cleanupPreparationTotal = batchSelectedIDs.count
-        var entries: [BatchCleanupEntry] = []
-        for record in libraries where batchSelectedIDs.contains(record.id) {
-            record.cleanupError = nil
-            record.preflightFailure = nil
-            guard let result = record.scanResult,
-                record.cleanableDisplaySize >= Self.minimumCleanableSize
-            else { continue }
-            do {
-                let plan = try CleanupPlan(scanResult: result, categories: planCategories)
-                if !plan.entries.isEmpty {
-                    entries.append(BatchCleanupEntry(record: record, plan: plan))
-                }
-            } catch {
-                showPreflightFailure(error, record: record)
-            }
-        }
-        guard !entries.isEmpty else {
-            isPreflighting = false
-            cleanupPreparationTotal = 0
-            return
-        }
-        cleanupPreparationTotal = entries.count
+        cleanupPreparationTotal = records.count
         Task {
-            // 移动大目录期间避免系统休眠/节流
-            let batchActivity = ProcessInfo.processInfo.beginActivity(
-                options: [.userInitiatedAllowingIdleSystemSleep],
-                reason: String(localized: "FCP Cleaner 批量预检与清理")
-            )
-            defer { ProcessInfo.processInfo.endActivity(batchActivity) }
-
-            // 占用检测只扫一遍宿主进程：全部候选共用一份快照，逐库判断是纯内存前缀匹配
-            // （131 个库不再各扫一次 FCP 的地址空间）。真正执行前仍由引擎实时复核。
-            let useSnapshot = await Task.detached(priority: .userInitiated) {
-                LibraryUseDetector().snapshotActiveProcesses()
-            }.value
-            var failure: (Error, LibraryRecord)?
-            for entry in entries {
+            defer {
+                isPreflighting = false
+                cleanupPreparationCompleted = 0
+                cleanupPreparationTotal = 0
+            }
+            let useSnapshot = await cleanupCoordinator.batchSnapshot()
+            var entries: [BatchCleanupEntry] = []
+            var blocked: [BatchCleanConfirmation.Blocked] = []
+            for record in records {
+                defer { cleanupPreparationCompleted += 1 }
+                record.cleanupError = nil
+                record.preflightFailure = nil
+                record.blockedRequest = nil
+                var request: CleanupRequest?
                 do {
-                    try await cleanupCoordinator.preflight(entry.plan, useSnapshot: useSnapshot)
+                    guard canCleanRecord(record), let result = record.scanResult else {
+                        throw CleanupError.scanIncomplete(record.url)
+                    }
+                    let plan = try record.restrictedPlan(result: result, categories: categories, scope: scope?[record.id])
+                    if let kept = scope?[record.id], Set(plan.entries.map(\.id)) != kept {
+                        throw CleanupError.scanIncomplete(record.url)
+                    }
+                    guard !plan.entries.isEmpty else { throw CleanupError.scanIncomplete(record.url) }
+                    request = CleanupRequest(plan: plan, isRetry: false)
+                    try await cleanupCoordinator.preflight(plan, useSnapshot: useSnapshot)
+                    entries.append(BatchCleanupEntry(record: record, plan: plan))
                 } catch {
-                    failure = (error, entry.record)
-                    break
+                    showPreflightFailure(error, record: record, request: request, notify: false)
+                    let advice = (record.preflightFailure ?? .unknown).advice
+                    blocked.append(.init(id: record.id, name: record.displayName, reason: error.localizedDescription + " " + advice))
                 }
-                cleanupPreparationCompleted += 1
             }
-            if let failure {
-                showPreflightFailure(failure.0, record: failure.1)
-            } else {
-                batchCleanConfirmation = BatchCleanConfirmation(entries: entries)
+            guard (scope != nil || selection == Set(selectedBatchRecords.map(\.id))), categories == planCategories else {
+                showPreflightFailure(CleanupError.scanIncomplete(records[0].url), record: nil)
+                return
             }
-            isPreflighting = false
-            cleanupPreparationCompleted = 0
-            cleanupPreparationTotal = 0
+            batchCleanConfirmation = BatchCleanConfirmation(entries: entries, blocked: blocked, scope: scope, goalGap: goalGap)
         }
     }
 
     func performConfirmedBatchCleanup(_ confirmation: BatchCleanConfirmation) {
-        guard !isCleaning else { return }
+        guard !isCleaning, !isPreflighting, !confirmation.entries.isEmpty else { return }
+        guard !cleanupHistory.isBusy else {
+            showPreflightFailure(CleanupError.recoveryWriteFailed, record: nil)
+            return
+        }
         batchCleanConfirmation = nil
+        let selected = Set(selectedBatchRecords.map(\.id))
+        guard confirmation.entries.allSatisfy({ entry in
+            let record = entry.record
+            guard libraries.contains(where: { $0 === record }), canCleanRecord(record), record.permits(entry.plan) else { return false }
+            if let scope = confirmation.scope {
+                guard let allowed = scope[record.id] else { return false }
+                return Set(entry.plan.entries.map(\.id)).isSubset(of: allowed)
+            }
+            return selected.contains(record.id)
+        }) else {
+            showPreflightFailure(CleanupError.scanIncomplete(confirmation.entries[0].record.url), record: nil)
+            return
+        }
+        interruptedReconciliationID = UUID()
         isBatchCleaning = true
         isCleaning = true
         batchCleanupCompleted = 0
         batchCleanupTotal = confirmation.entries.count
         cleanupTask = Task {
             // 批量事务一并落盘（并等到写完），中断后按库分组重建
-            await cleanupJournal.begin(plans: confirmation.entries.map(\.plan))
+            defer {
+                isBatchCleaning = false
+                isCleaning = false
+                batchCleanupCompleted = 0
+                batchCleanupTotal = 0
+                cleanupTask = nil
+                reconcileInterruptedCleanup()
+            }
+            guard let runs = await cleanupJournal.begin(plans: confirmation.entries.map(\.plan)) else {
+                showPreflightFailure(CleanupError.recoveryWriteFailed, record: nil)
+                return
+            }
             let batchStart = ContinuousClock.now
             var freedSize: Int64 = 0
             var cleanedItemCount = 0
@@ -89,10 +108,8 @@ extension LibraryStore {
             var recordsToRescan: [LibraryRecord] = []
             var summaryLibraries: [CleanupSummaryLibrary] = []
             var cancelled = false
-            // 只有完整处理（成功或已记录失败）的库才结束事务；取消时剩余
-            // 条目保留在日志中，供中断重建入口继续。
-            var completedLibraryURLs: Set<URL> = []
-            for entry in confirmation.entries {
+            var recoveryFailure = false
+            for (entry, run) in zip(confirmation.entries, runs) {
                 if Task.isCancelled {
                     cancelled = true
                     break
@@ -102,19 +119,15 @@ extension LibraryStore {
                 record.cleanupBeforeSize = record.scanResult?.totalAllocatedSize
                 record.cleanupAfterSize = nil
                 do {
-                    let result = try await cleanupCoordinator.execute(
-                        entry.plan, volumeID: entry.record.volumeID, snapshotEnabled: cleanupSnapshotsEnabled,
+                    let result = try await cleanupCoordinator.executeRecorded(
+                        run, journal: cleanupJournal, history: cleanupHistory, record: record, snapshotEnabled: cleanupSnapshotsEnabled,
                         vaultEnabled: vaultRetentionDays > 0)
                     if result.wasCancelled { cancelled = true }
                     record.lastCleanup = result
                     applyImmediateCleanupDelta(record, freed: result.freedAllocatedSize)
-                    cleanupHistory.append(
-                        libraryName: record.displayName, libraryURL: record.url, plan: entry.plan, result: result,
-                        volumeName: record.volumeName)
-                    record.failedCleanupPlan =
-                        result.errors.isEmpty
-                        ? nil
-                        : entry.plan.retryingItemsNotCompleted(in: result)
+                    recoveryFailure = result.hasRecoveryFailure
+                    record.failedCleanupPlan = entry.plan.retryingItemsNotCompleted(in: result)
+                    record.failedCleanupRunID = record.failedCleanupPlan == nil ? nil : run.id
                     freedSize += result.freedAllocatedSize
                     cleanedItemCount += result.movedToTrash.count
                     errorCount += result.errors.count
@@ -125,21 +138,14 @@ extension LibraryStore {
                         ? nil
                         : result.errors.map(\.localizedDescription).joined(separator: "\n")
                     recordsToRescan.append(record)
-                    summaryLibraries.append(
-                        CleanupSummaryLibrary(
-                            name: record.displayName,
-                            freedSize: result.freedAllocatedSize,
-                            itemCount: result.movedToTrash.count,
-                            errorMessage: result.errors.first?.localizedDescription,
-                            succeeded: result.errors.isEmpty
-                        ))
-                    if !result.wasCancelled { completedLibraryURLs.insert(entry.plan.libraryURL) }
+                    summaryLibraries.append(.outcome(name: record.displayName, result: result))
                 } catch {
                     errorCount += 1
                     firstErrorMessage = firstErrorMessage ?? error.localizedDescription
                     record.failedCleanupPlan = entry.plan
+                    record.failedCleanupRunID = run.id
                     record.cleanupError = error.localizedDescription
-                    cleanupHistory.appendFailure(libraryName: record.displayName, libraryURL: record.url, plan: entry.plan, error: error)
+                    if case CleanupError.recoveryWriteFailed = error { recoveryFailure = true }
                     summaryLibraries.append(
                         CleanupSummaryLibrary(
                             name: record.displayName,
@@ -148,61 +154,57 @@ extension LibraryStore {
                             errorMessage: error.localizedDescription,
                             succeeded: false
                         ))
-                    completedLibraryURLs.insert(entry.plan.libraryURL)
                 }
-                batchCleanupCompleted += 1
-                if cancelled { break }
+                if !cancelled { batchCleanupCompleted += 1 }
+                if cancelled || recoveryFailure { break }
             }
 
             let batchElapsed = ContinuousClock.now - batchStart
             let batchSeconds = Double(batchElapsed.components.seconds) + Double(batchElapsed.components.attoseconds) / 1e18
-            batchSelectedIDs.removeAll()
-            isBatchCleaning = false
-            isCleaning = false
-            batchCleanupCompleted = 0
-            batchCleanupTotal = 0
+            batchSelectedIDs.subtract(confirmation.entries.map(\.record.id))
             for record in recordsToRescan {
                 scan(record, preserveLastCleanup: true, force: true)
             }
 
-            let outcomeTitle = cancelled ? String(localized: "批量清理已取消") : String(localized: "批量清理完成")
+            let outcomeTitle =
+                recoveryFailure
+                ? String(localized: "批量清理已暂停")
+                : (cancelled ? String(localized: "批量清理已取消") : String(localized: "批量清理完成"))
+            if recoveryFailure { firstErrorMessage = CleanupError.recoveryWriteFailed.localizedDescription }
             showCleanupNotice(
                 CleanupNotice(
                     title: outcomeTitle,
-                    libraryCount: confirmation.entries.count,
+                    libraryCount: summaryLibraries.count,
                     freedSize: freedSize,
                     cleanedItemCount: cleanedItemCount,
                     categories: categories,
                     errorCount: errorCount,
-                    errorMessage: firstErrorMessage
+                    errorMessage: firstErrorMessage, wasCancelled: cancelled
                 ))
             cleanupSummary = CleanupSummary(
                 title: outcomeTitle,
-                libraryCount: confirmation.entries.count,
+                libraryCount: summaryLibraries.count,
                 totalFreedSize: freedSize,
                 totalItemCount: cleanedItemCount,
                 categories: categories,
                 errorCount: errorCount,
                 elapsedSeconds: batchSeconds,
-                libraries: summaryLibraries
+                libraries: summaryLibraries, wasCancelled: cancelled
             )
             // 取消不是成功也不是失败：不发成功触觉与系统通知，界面通知已说明。
-            if !cancelled {
+            if !cancelled && !recoveryFailure {
                 // v5.0 5.2：清理成功的触觉反馈（系统设置开启"触觉反馈"时生效）。
                 NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
                 NotificationController.shared.cleanupFinished(
                     freedSize: freedSize,
-                    libraryCount: confirmation.entries.count,
+                    libraryCount: summaryLibraries.count,
                     errorCount: errorCount,
                     enabled: notificationsEnabled
                 )
             }
-            await cleanupJournal.finish(libraryURLs: completedLibraryURLs)
             // 清理完成后清退过期隔离舱（P1-2：非通知开关路径），并重查废纸篓孤儿批次。
             cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
             await refreshOrphanedVaultEntries()
-            reconcileInterruptedCleanup()
-            cleanupTask = nil
         }
     }
 }

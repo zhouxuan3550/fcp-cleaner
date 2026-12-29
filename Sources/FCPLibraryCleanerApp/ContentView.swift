@@ -64,7 +64,7 @@ struct ContentView: View {
         .frame(minWidth: LayoutMetrics.windowMinWidth, minHeight: LayoutMetrics.windowMinHeight)
         .background(Color.clear.ignoresSafeArea())
         .onKeyPress(.space) {
-            guard !isSearchFocused, !store.isDiscovering else { return .ignored }
+            guard !store.showsDashboard, !isSearchFocused, !store.isDiscovering else { return .ignored }
             // 空格是 macOS 滚动视图的标准翻页键：焦点已落在滚动内容上时让位给系统滚动，
             // 只在无滚动焦点的空闲场景才触发自动扫描。
             if let responder = NSApp.keyWindow?.firstResponder,

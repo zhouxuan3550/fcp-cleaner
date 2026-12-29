@@ -1,5 +1,5 @@
-// [INPUT]: LibraryStore 的资源库记录与筛选/排序偏好。
-// [OUTPUT]: 分层列表、计数、选择与批量勾选状态。
+// [INPUT]: LibraryStore 的资源库记录、筛选/排序偏好与清理状态。
+// [OUTPUT]: 分层列表、计数、单库清理条件、可见候选与跨筛选的有效勾选。
 // [POS]: 自 LibraryStore.swift 拆分的筛选计算扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -59,7 +59,8 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 extension LibraryStore {
     var selectedLibrary: LibraryRecord? {
         if let selectedID,
-            let selected = filteredLibraries.first(where: { $0.id == selectedID })
+            let selected = libraries.first(where: { $0.id == selectedID }),
+            selected.isScanning || selected.isQueued || filteredLibraries.contains(where: { $0 === selected })
         {
             return selected
         }
@@ -116,7 +117,7 @@ extension LibraryStore {
             let base: [LibraryRecord]
             switch libraryFilter {
             case .waiting:
-                base = selectedVolumeURL == nil ? waitingLibraries : waitingLibraries.filter { $0.volumeURL == selectedVolumeURL }
+                base = selectedVolumeURL == nil ? waitingLibraries : waitingLibraries.filter { $0.relatedVolumes.contains(selectedVolumeURL ?? $0.volumeURL) }
             case .scanning: base = scanningLibraries
             case .skipped: base = skippedLibraries
             case .ignored:
@@ -139,10 +140,32 @@ extension LibraryStore {
         }
     }
 
+    /// 排队重扫时可能仍保留旧结果。此处只判断记录本身，预检和执行期间也可复核。
+    func canCleanRecord(_ record: LibraryRecord) -> Bool {
+        record.scanResult != nil && !record.isScanning && !record.isQueued && !record.editingLock && !isLibraryIgnored(record)
+            && record.accessReport?.mounted != false && !record.eventRefreshPending
+            && record.cleanableDisplaySize >= Self.minimumCleanableSize
+    }
+
+    /// 全选与取消全选仅作用于当前可见的候选。
     var batchCleanableLibraries: [LibraryRecord] {
-        filteredLibraries.filter {
-            $0.scanResult != nil && $0.cleanableDisplaySize >= Self.minimumCleanableSize && !$0.isScanning
-        }
+        filteredLibraries.filter { canCleanRecord($0) }
+    }
+
+    /// 汇总、检视和批量请求始终按资源库原顺序读取全部有效勾选。
+    var selectedBatchRecords: [LibraryRecord] {
+        let ids = batchSelectedIDs
+        guard !ids.isEmpty else { return [] }
+        return libraries.filter { ids.contains($0.id) && canCleanRecord($0) }
+    }
+
+    var isBatchSelectionLocked: Bool {
+        isPreflighting || isCleaning || isBatchCleaning
+    }
+
+    /// 执行期间始终保留取消入口。空闲时即使勾选全部失效，也允许用户清空勾选。
+    var showsBatchActionBar: Bool {
+        isBatchCleaning || !batchSelectedIDs.isEmpty
     }
 
     var countsByFilter: [LibraryFilter: Int] {
@@ -185,11 +208,11 @@ extension LibraryStore {
 
     func setInactivityFilter(_ filter: InactivityFilter) {
         inactivityFilter = filter
-        batchSelectedIDs.removeAll()
         selectedID = filteredLibraries.first?.id
     }
 
     func setFilter(_ filter: LibraryFilter) {
+        showsDashboard = false
         libraryFilter = filter
         if filter != .waiting { selectedVolumeURL = nil }
         selectedID = filteredLibraries.first?.id
@@ -199,7 +222,6 @@ extension LibraryStore {
     func selectVolume(_ volumeURL: URL) {
         libraryFilter = .waiting
         selectedVolumeURL = selectedVolumeURL == volumeURL ? nil : volumeURL
-        batchSelectedIDs.removeAll()
         selectedID = filteredLibraries.first?.id
         drainScanQueue()
     }
@@ -237,16 +259,19 @@ extension LibraryStore {
     }
 
     var selectedBatchSpace: Int64 {
-        batchCleanableLibraries
-            .filter { batchSelectedIDs.contains($0.id) }
-            .reduce(0) { $0 + $1.cleanableDisplaySize }
+        selectedBatchRecords.reduce(0) { $0 + $1.cleanableDisplaySize }
+    }
+
+    func clearBatchSelection() {
+        guard !isBatchSelectionLocked else { return }
+        showsBatchDetail = false
+        for record in libraries { record.reconnectSelection = false }
+        batchSelectedIDs.removeAll()
     }
 
     func toggleBatchSelection(_ record: LibraryRecord) {
-        guard record.scanResult != nil,
-            record.cleanableDisplaySize >= Self.minimumCleanableSize,
-            !record.isScanning
-        else { return }
+        guard !isBatchSelectionLocked, canCleanRecord(record) else { return }
+        showsBatchDetail = false
         if batchSelectedIDs.contains(record.id) {
             batchSelectedIDs.remove(record.id)
         } else {
@@ -255,6 +280,8 @@ extension LibraryStore {
     }
 
     func toggleSelectAllCleanableLibraries() {
+        guard !isBatchSelectionLocked else { return }
+        showsBatchDetail = false
         let cleanableIDs = Set(batchCleanableLibraries.map(\.id))
         if !cleanableIDs.isEmpty && cleanableIDs.isSubset(of: batchSelectedIDs) {
             batchSelectedIDs.subtract(cleanableIDs)

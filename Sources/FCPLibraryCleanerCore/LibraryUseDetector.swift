@@ -40,15 +40,22 @@ public struct LibraryUseDetector: Sendable {
 
     /// 单库实时占用检测。执行每个清理条目前都会调用，保持实时复核。
     public func libraryIsInUse(_ libraryURL: URL) -> Bool {
+        blockingError(for: libraryURL) != nil
+    }
+
+    public func blockingError(for libraryURL: URL) -> CleanupError? {
         let hosts = Self.runningHosts()
-        guard !hosts.isEmpty else { return false }
+        guard !hosts.isEmpty else { return nil }
         let paths = Self.watchedPaths(for: libraryURL)
+        var unknown = false
         for host in hosts {
-            if detectInUse(processIdentifier: host.processIdentifier, watchedPaths: paths) {
-                return true
+            switch probe(processIdentifier: host.processIdentifier, watchedPaths: paths) {
+            case true: return .libraryInUse
+            case false: continue
+            case nil: unknown = true
             }
         }
-        return false
+        return unknown ? .usageUnknown : nil
     }
 
     /// 批量预检用：只扫一遍宿主进程，得到「当前被打开 / 映射的全部路径」。
@@ -131,27 +138,25 @@ public struct LibraryUseDetector: Sendable {
     }
 
     func detectInUse(processIdentifier: pid_t, watchedPaths: [String]) -> Bool {
+        probe(processIdentifier: processIdentifier, watchedPaths: watchedPaths) ?? true
+    }
+
+    private func probe(processIdentifier: pid_t, watchedPaths: [String]) -> Bool? {
         if let result = Self.inspectProcess(processIdentifier: processIdentifier, watchedPaths: watchedPaths) {
             return result
         }
-        // 内核接口给不出完整答案时退回 lsof；任何失败（无法启动 / 超时 / 非零退出）一律按「占用」处理。
-        let runner = SubprocessRunner(
-            executable: lsofPath, arguments: ["-a", "-p", String(processIdentifier), "-Fn"],
-            timeout: .seconds(timeoutSeconds)
-        )
-        let output: SubprocessOutput
-        do {
-            output = try runner.run()
-        } catch {
-            // 无法启动检查进程 = 状态不可知，宁可阻断本次清理。
-            return true
+        return probeWithLsof(processIdentifier: processIdentifier, watchedPaths: watchedPaths)
+    }
+
+    /// 兜底的成功结论也要求两次检查对应同一进程。
+    func probeWithLsof(processIdentifier: pid_t, watchedPaths: [String]) -> Bool? {
+        guard let start = Self.processStart(processIdentifier),
+            let fallback = lsofPaths(processIdentifier: processIdentifier), fallback.isComplete,
+            Self.processStart(processIdentifier) == start
+        else { return nil }
+        return fallback.paths.contains { path in
+            watchedPaths.contains { Self.pathMatches(path, libraryPath: $0) }
         }
-        guard output.exitCode == 0 else { return true }
-        return output.standardOutputText.split(separator: "\n").contains(where: { line in
-            guard line.first == "n" else { return false }
-            let path = String(line.dropFirst())
-            return watchedPaths.contains { path == $0 || path.hasPrefix($0 + "/") }
-        })
     }
 
     static func canonicalPath(_ path: String) -> String? {
@@ -176,12 +181,13 @@ public struct LibraryUseDetector: Sendable {
         }
         // 命中即占用——即使后面的列表不完整。三类信息都完整、且进程在扫描期间没有重启，
         // 才能给出确定性的「未占用」。
-        if openFileDescriptorPaths(processIdentifier: processIdentifier).paths.contains(where: matches) { return true }
-        if processDirectoryPaths(processIdentifier: processIdentifier).paths.contains(where: matches) { return true }
-        if mappedFilePaths(processIdentifier: processIdentifier).paths.contains(where: matches) { return true }
-        guard openFileDescriptorPaths(processIdentifier: processIdentifier).isComplete,
-            processDirectoryPaths(processIdentifier: processIdentifier).isComplete,
-            mappedFilePaths(processIdentifier: processIdentifier).isComplete,
+        let descriptors = openFileDescriptorPaths(processIdentifier: processIdentifier)
+        if descriptors.paths.contains(where: matches) { return true }
+        let directories = processDirectoryPaths(processIdentifier: processIdentifier)
+        if directories.paths.contains(where: matches) { return true }
+        let mapped = mappedFilePaths(processIdentifier: processIdentifier)
+        if mapped.paths.contains(where: matches) { return true }
+        guard descriptors.isComplete, directories.isComplete, mapped.isComplete,
             let end = processStart(processIdentifier), start == end
         else { return nil }
         return false
@@ -341,19 +347,32 @@ public struct LibraryUseSnapshot: Sendable, Equatable {
 
     /// 任一宿主进程无法被完整探测时一律视为占用（与单库检测的 fail-closed 一致）。
     public func isInUse(_ libraryURL: URL) -> Bool {
-        guard isComplete else { return true }
-        return LibraryUseDetector.watchedPaths(for: libraryURL).contains { contains($0) }
+        blockingError(for: libraryURL) != nil
     }
 
-    /// 是否有路径等于 `path` 或位于其之下。O(log N)。
+    public func blockingError(for libraryURL: URL) -> CleanupError? {
+        if LibraryUseDetector.watchedPaths(for: libraryURL).contains(where: { contains($0) }) {
+            return .libraryInUse
+        }
+        return isComplete ? nil : .usageUnknown
+    }
+
+    /// 同前缀的相邻目录可能排在子项之前，必须分别找原路径和带分隔符的前缀。
     func contains(_ path: String) -> Bool {
+        let exact = lowerBound(path)
+        if exact < openPaths.count, openPaths[exact] == path { return true }
+        let prefix = path + "/"
+        let child = lowerBound(prefix)
+        return child < openPaths.count && openPaths[child].hasPrefix(prefix)
+    }
+
+    private func lowerBound(_ path: String) -> Int {
         var low = 0
         var high = openPaths.count
         while low < high {
             let mid = (low + high) / 2
             if openPaths[mid] < path { low = mid + 1 } else { high = mid }
         }
-        guard low < openPaths.count else { return false }
-        return openPaths[low] == path || openPaths[low].hasPrefix(path + "/")
+        return low
     }
 }

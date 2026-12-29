@@ -197,10 +197,11 @@ def cmd_add(mapping_path):
         lines.append('    %s : {\n      "localizations" : {\n        "en" : { "stringUnit" : { "state" : "translated", "value" : %s } }\n      }\n    },\n'
                      % (json.dumps(key, ensure_ascii=False), json.dumps(value, ensure_ascii=False)))
     text = open(APP_CATALOG, encoding='utf-8').read()
-    anchor = '  "strings" : {\n'
-    if text.count(anchor) != 1:
+    anchors = re.findall(r'^  "strings"[ \t]*:[ \t]*\{\n', text, flags=re.MULTILINE)
+    if len(anchors) != 1:
         print('目录锚点不唯一，拒绝写入')
         return 1
+    anchor = anchors[0]
     text = text.replace(anchor, anchor + ''.join(lines), 1)
     with open(APP_CATALOG, 'w', encoding='utf-8') as handle:
         handle.write(text)

@@ -1,5 +1,5 @@
 // [INPUT]: 工作目录 URL 与批量扫描/清理参数。
-// [OUTPUT]: 逐库只读扫描或顺序清理的批量报告与退出码。
+// [OUTPUT]: 按共享计划逐库扫描或顺序清理的批量报告、可选隔离舱批次 ID 与退出码。
 // [POS]: fcp-library-scanner 批量模式；单库失败不中断其余库。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -79,13 +79,10 @@ enum BatchOperations {
                     lowValueCacheEnabled: lowValueOnly
                 )
 
-                var plan =
+                let plan =
                     dryRun
-                    ? try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: lowValueOnly))
+                    ? try cliCleanupPlan(for: result, lowValueOnly: lowValueOnly, eventPattern: eventPattern)
                     : nil
-                if let existing = plan {
-                    plan = filterPlan(existing, eventPattern: eventPattern)
-                }
                 totalAllocated += result.totalAllocatedSize
                 totalCleanable += result.confirmedCleanableSize
                 reports.append(BatchLibraryScanReport(path: library.path, scan: result, plan: plan, error: nil))
@@ -161,11 +158,11 @@ enum BatchOperations {
         if json {
             print((try? CLIJSON.encode(BatchCleanReport(libraries: reports, failedPaths: failedPaths))) ?? "{}")
         } else {
-            let cleaned = reports.filter { $0.status == "cleaned" }
+            let cleaned = reports.filter { $0.moved != nil }
             let moved = cleaned.reduce(0) { $0 + ($1.moved ?? 0) }
             let freed = cleaned.reduce(Int64(0)) { $0 + ($1.freedBytes ?? 0) }
             if force {
-                print("批量清理：\(libraries.count) 个资源库，移入废纸篓 \(moved) 项，释放 \(freed) 字节，失败 \(failedPaths.count) 个。")
+                print("批量清理：\(libraries.count) 个资源库，移入废纸篓 \(moved) 项，共 \(freed) 字节，失败 \(failedPaths.count) 个。")
             } else {
                 print("批量 Dry-Run：\(libraries.count) 个资源库，失败 \(failedPaths.count) 个。加 --force 执行真实清理。")
             }
@@ -185,7 +182,7 @@ enum BatchOperations {
         json: Bool
     ) async -> BatchLibraryCleanReport {
         let result: LibraryScanResult
-        var plan: CleanupPlan
+        let plan: CleanupPlan
         do {
             result = try await LibraryScanner().scan(
                 libraryURL: library,
@@ -193,22 +190,12 @@ enum BatchOperations {
                 onProgress: { _ in },
                 lowValueCacheEnabled: lowValueOnly
             )
-            plan = try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: lowValueOnly))
-            plan = filterPlan(plan, eventPattern: eventPattern)
+            plan = try cliCleanupPlan(for: result, lowValueOnly: lowValueOnly, eventPattern: eventPattern, keepDays: keepDays)
         } catch {
             if !json { fputs("错误：\(library.path)（\(error.localizedDescription)）\n", stderr) }
             return BatchLibraryCleanReport(
                 path: library.path, status: "failed", moved: nil, freedBytes: nil, errorCount: nil, plan: nil,
                 error: error.localizedDescription)
-        }
-        if keepDays > 0 {
-            let cutoff = Date().addingTimeInterval(-Double(keepDays) * 86_400)
-            plan = plan.filtering(
-                keeping: Set(
-                    plan.entries.compactMap { entry in
-                        let latest = latestModificationTime(entry.item.url) ?? .distantPast
-                        return latest < cutoff ? entry.item.url : nil
-                    }))
         }
         guard !plan.entries.isEmpty else {
             if !json { print("\(library.lastPathComponent)：没有可清理的候选目录。") }
@@ -233,14 +220,19 @@ enum BatchOperations {
                 path: library.path, status: "preflight-failed", moved: nil, freedBytes: nil, errorCount: nil, plan: nil,
                 error: error.localizedDescription)
         }
-        if useVault {
-            _ = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: VaultManager.vaultRoot(for: library))
+        let vaultRecord: VaultRecord? =
+            useVault
+            ? await VaultManager.createVaultSnapshot(for: plan, vaultRoot: VaultManager.vaultRoot(for: library))
+            : nil
+        let vaultID = vaultRecord?.id.uuidString
+        if !json, let vaultID, let vaultRecord {
+            print("\(library.lastPathComponent) 隔离舱 vaultID：\(vaultID)，估算 \(vaultRecord.estimatedBytes) 字节（CLI 不会自动清退）")
         }
         do {
             let outcome = try await engine.execute(plan: plan)
             if !json {
                 print(
-                    "\(library.lastPathComponent)：移入废纸篓 \(outcome.movedToTrash.count) 项，释放 \(outcome.freedAllocatedSize) 字节，\(outcome.errors.count) 项失败。"
+                    "\(library.lastPathComponent)：移入废纸篓 \(outcome.movedToTrash.count) 项，共 \(outcome.freedAllocatedSize) 字节，\(outcome.errors.count) 项失败。"
                 )
                 for error in outcome.errors {
                     fputs("失败：\(error.localizedDescription)\n", stderr)
@@ -253,13 +245,14 @@ enum BatchOperations {
                 freedBytes: outcome.freedAllocatedSize,
                 errorCount: outcome.errors.count,
                 plan: nil,
-                error: outcome.errors.first?.localizedDescription
+                error: outcome.errors.first?.localizedDescription,
+                vaultID: vaultID, vaultEstimatedBytes: vaultRecord?.estimatedBytes
             )
         } catch {
             if !json { fputs("错误：\(library.path)（\(error.localizedDescription)）\n", stderr) }
             return BatchLibraryCleanReport(
                 path: library.path, status: "failed", moved: nil, freedBytes: nil, errorCount: nil, plan: nil,
-                error: error.localizedDescription)
+                error: error.localizedDescription, vaultID: vaultID, vaultEstimatedBytes: vaultRecord?.estimatedBytes)
         }
     }
 }

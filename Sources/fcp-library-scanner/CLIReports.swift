@@ -1,5 +1,5 @@
 // [INPUT]: 扫描结果、清理计划与批量执行结局。
-// [OUTPUT]: 人类可读报告、带 schemaVersion 的 JSON 报告模型与按 Event 过滤辅助函数。
+// [OUTPUT]: 按类别、Event 和保留天数裁剪的计划，人读报告及含可选 vaultID 的 JSON 模型。
 // [POS]: fcp-library-scanner 的输出层；单库与批量共用。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -44,44 +44,60 @@ enum HumanReport {
     }
 }
 
-/// 递归取子树最新 mtime；nil = 目录不可读。
-func latestModificationTime(_ root: URL, fileManager: FileManager = .default) -> Date? {
-    var latest: Date?
+/// 只有完整遍历且可以确认所有修改时间都早于截止时间时，才允许清理。
+/// 顶层目录的时间不能代表深层渲染帧，空目录也没有子项时间可供确认。
+private func isOlderThanCutoff(_ root: URL, cutoff: Date, fileManager: FileManager = .default) -> Bool {
+    guard let values = try? root.resourceValues(forKeys: [.contentModificationDateKey, .isDirectoryKey, .isSymbolicLinkKey]),
+        values.isDirectory == true, values.isSymbolicLink == false,
+        let modified = values.contentModificationDate, modified < cutoff
+    else { return false }
+
+    var failed = false
     guard
         let enumerator = fileManager.enumerator(
             at: root,
-            includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey],
-            options: []
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            errorHandler: { _, _ in
+                failed = true
+                return false
+            }
         )
-    else { return nil }
+    else { return false }
+
+    var hasChildren = false
     for case let url as URL in enumerator {
-        guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { continue }
-        if latest == nil || modified > latest! { latest = modified }
+        guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+            modified < cutoff
+        else { return false }
+        hasChildren = true
     }
-    return latest
+    return hasChildren && !failed
 }
 
-/// 与 App 保持一致的计划类别集：lowValueOnly 启用时纳入波形/缩略图候选。
-func cliPlanCategories(lowValueOnly: Bool) -> Set<CacheCategory> {
-    var categories = Set(CacheCategory.cleanableCases)
-    if lowValueOnly {
-        categories.formUnion([.waveform, .thumbnails])
-    }
-    return categories
-}
+/// 单库与批量共用。扫描报告保留全量信息，所有筛选仅缩小 Core 确认过的计划。
+func cliCleanupPlan(
+    for result: LibraryScanResult,
+    lowValueOnly: Bool,
+    eventPattern: String?,
+    keepDays: Int = 0
+) throws -> CleanupPlan {
+    let categories: Set<CacheCategory> = lowValueOnly ? [.waveform, .thumbnails] : Set(CacheCategory.cleanableCases)
+    let plan = try CleanupPlan(scanResult: result, categories: categories)
+    guard eventPattern != nil || keepDays > 0 else { return plan }
 
-/// 按 Event 名称子串过滤计划（大小写不敏感，只缩减范围，绝不扩大白名单）。
-func filterPlan(_ plan: CleanupPlan, eventPattern: String?) -> CleanupPlan {
-    guard let pattern = eventPattern?.trimmingCharacters(in: .whitespacesAndNewlines), !pattern.isEmpty else {
-        return plan
-    }
+    let pattern = eventPattern?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let cutoff = keepDays > 0 ? Date().addingTimeInterval(-Double(keepDays) * 86_400) : nil
     let keep = Set(
         plan.entries.compactMap { entry -> URL? in
-            guard let location = FCPStructureRules.candidateLocation(for: entry.item.url, ruleID: entry.item.ruleID),
-                let eventName = location.eventName,
-                eventName.localizedStandardContains(pattern)
-            else { return nil }
-            return entry.item.url
+            let item = entry.item
+            if let pattern {
+                guard !pattern.isEmpty,
+                    let eventName = FCPStructureRules.candidateLocation(for: item.url, ruleID: item.ruleID)?.eventName,
+                    eventName.localizedStandardContains(pattern)
+                else { return nil }
+            }
+            if let cutoff, !isOlderThanCutoff(item.url, cutoff: cutoff) { return nil }
+            return item.url
         }
     )
     return plan.filtering(keeping: keep)
@@ -106,12 +122,15 @@ struct CleanExecutionReport: Codable {
     let errors: Int
     let vaultID: String?
 
-    init(moved: Int, freedBytes: Int64, errors: Int, vaultID: String?) {
+    let vaultEstimatedBytes: Int64?
+
+    init(moved: Int, freedBytes: Int64, errors: Int, vaultID: String?, vaultEstimatedBytes: Int64?) {
         self.schemaVersion = 1
         self.moved = moved
         self.freedBytes = freedBytes
         self.errors = errors
         self.vaultID = vaultID
+        self.vaultEstimatedBytes = vaultEstimatedBytes
     }
 }
 
@@ -150,6 +169,8 @@ struct BatchLibraryCleanReport: Codable {
     let errorCount: Int?
     let plan: CleanupPlan?
     let error: String?
+    var vaultID: String? = nil
+    var vaultEstimatedBytes: Int64? = nil
 }
 
 struct BatchCleanReport: Codable {

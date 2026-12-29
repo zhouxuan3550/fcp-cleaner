@@ -26,19 +26,23 @@ public struct CleanupEngine: Sendable {
     /// Instruments 与诊断包里的 os-log.txt 都能看到每次清理的区间与耗时。
     private static let signposter = OSSignposter(subsystem: "com.fcplibrarycleaner", category: "cleanup")
 
-    private let isLibraryInUse: @Sendable (URL) -> Bool
+    private let blockingError: @Sendable (URL) -> CleanupError?
 
     public init() {
-        isLibraryInUse = { LibraryUseDetector().libraryIsInUse($0) }
+        blockingError = { LibraryUseDetector().blockingError(for: $0) }
     }
 
     /// Dependency injection exists for deterministic tests; production callers use init().
     public init(isFinalCutProRunning: @escaping @Sendable () -> Bool) {
-        isLibraryInUse = { _ in isFinalCutProRunning() }
+        blockingError = { _ in isFinalCutProRunning() ? .libraryInUse : nil }
     }
 
     public init(isLibraryInUse: @escaping @Sendable (URL) -> Bool) {
-        self.isLibraryInUse = isLibraryInUse
+        blockingError = { isLibraryInUse($0) ? .libraryInUse : nil }
+    }
+
+    public init(useSnapshot: LibraryUseSnapshot) {
+        blockingError = { useSnapshot.blockingError(for: $0) }
     }
 
     public func preflight(plan: CleanupPlan, verifyContents: Bool = true) async throws {
@@ -48,7 +52,7 @@ public struct CleanupEngine: Sendable {
         let task = Task.detached(priority: .userInitiated) {
             _ = try Self.validatePreflight(
                 plan: plan,
-                isLibraryInUse: isLibraryInUse,
+                blockingError: blockingError,
                 verifyContents: verifyContents
             )
         }
@@ -60,8 +64,16 @@ public struct CleanupEngine: Sendable {
     }
 
     public func execute(plan: CleanupPlan, onProgress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }) async throws -> CleanupResult {
+        try await executeRecording(plan: plan, onProgress: onProgress) { _, _ in }
+    }
+
+    /// 逐项写入恢复位置，回调失败时保留已移动项目并停止后续文件操作。
+    public func executeRecording(
+        plan: CleanupPlan, onProgress: @escaping @Sendable (Int, Int) -> Void,
+        onMoved: @escaping @Sendable (URL, TrashedItem?) async throws -> Void
+    ) async throws -> CleanupResult {
         let task = Task.detached(priority: .userInitiated) {
-            try Self.executeSynchronously(plan: plan, isLibraryInUse: isLibraryInUse, onProgress: onProgress)
+            try await Self.executeEntries(plan: plan, blockingError: blockingError, onProgress: onProgress, onMoved: onMoved)
         }
         return try await withTaskCancellationHandler {
             try await task.value
@@ -70,11 +82,12 @@ public struct CleanupEngine: Sendable {
         }
     }
 
-    private static func executeSynchronously(
+    private static func executeEntries(
         plan: CleanupPlan,
-        isLibraryInUse: @escaping @Sendable (URL) -> Bool,
-        onProgress: @escaping @Sendable (Int, Int) -> Void
-    ) throws -> CleanupResult {
+        blockingError: @escaping @Sendable (URL) -> CleanupError?,
+        onProgress: @escaping @Sendable (Int, Int) -> Void,
+        onMoved: @escaping @Sendable (URL, TrashedItem?) async throws -> Void
+    ) async throws -> CleanupResult {
         let startedAt = ContinuousClock.now
         let signpostState = signposter.beginInterval("CleanupLibrary")
         defer { signposter.endInterval("CleanupLibrary", signpostState) }
@@ -82,7 +95,7 @@ public struct CleanupEngine: Sendable {
         // 严格版（validatePreflight）会让单个坏条目的错误逃出 execute()，
         // 而循环内的 do/catch 才是逐条容错的正确位置。
         let libraryVolume = try validateLibraryStorage(for: plan)
-        guard !isLibraryInUse(plan.libraryURL) else { throw CleanupError.libraryInUse }
+        if let error = blockingError(plan.libraryURL) { throw error }
         try validateCoreData(plan.coreDataSnapshots)
 
         let fileManager = FileManager.default
@@ -101,8 +114,8 @@ public struct CleanupEngine: Sendable {
                 wasCancelled = true
                 break
             }
-            if isLibraryInUse(plan.libraryURL) {
-                errors.append(.libraryInUse)
+            if let error = blockingError(plan.libraryURL) {
+                errors.append(error)
                 break
             }
             do {
@@ -111,23 +124,34 @@ public struct CleanupEngine: Sendable {
                     try validateCoreData(plan.coreDataSnapshots)
                     validationThrottle.didValidate(at: .now)
                 }
-                try validateEntryStorage(entry, fallbackVolume: libraryVolume, fileManager: fileManager)
+                try validateEntryStorage(entry, plan: plan, fallbackVolume: libraryVolume, fileManager: fileManager)
                 // 单遍复核：指纹复核与「移入废纸篓前的身份快照」出自同一次遍历。
                 // A missing snapshot (special file types) disables later permanent
                 // deletion; it must not prevent the reversible move to Trash.
                 let beforeTrash = try validate(
                     entry, libraryURL: plan.libraryURL, fileManager: fileManager, verifyContents: true)
 
+                try verifyVolume(plan.libraryURL, plan: plan)
+                try verifyVolume(entry.item.url, plan: plan)
                 var resultingURL: NSURL?
                 try fileManager.trashItem(at: entry.item.url, resultingItemURL: &resultingURL)
                 movedToTrash.append(entry.item.url)
+                var moved: TrashedItem?
                 if let trashURL = resultingURL as URL? {
                     let afterTrash = try? TrashItemSnapshot.capture(at: trashURL)
 
                     let verified = beforeTrash != nil && beforeTrash == afterTrash ? afterTrash : nil
-                    trashedItems.append(TrashedItem(originalURL: entry.item.url, trashURL: trashURL, snapshot: verified))
+                    let item = TrashedItem(originalURL: entry.item.url, trashURL: trashURL, snapshot: verified)
+                    moved = item
+                    trashedItems.append(item)
                 }
                 freedAllocatedSize += entry.item.allocatedSize
+                do {
+                    try await onMoved(entry.item.url, moved)
+                } catch {
+                    errors.append(.recoveryWriteFailed)
+                    break
+                }
             } catch let error as CleanupError {
                 errors.append(error)
             } catch {
@@ -156,15 +180,15 @@ public struct CleanupEngine: Sendable {
 
     private static func validatePreflight(
         plan: CleanupPlan,
-        isLibraryInUse: @escaping @Sendable (URL) -> Bool,
+        blockingError: @escaping @Sendable (URL) -> CleanupError?,
         verifyContents: Bool
     ) throws -> URL {
         let libraryVolume = try validateLibraryStorage(for: plan)
-        guard !isLibraryInUse(plan.libraryURL) else { throw CleanupError.libraryInUse }
+        if let error = blockingError(plan.libraryURL) { throw error }
         try validateCoreData(plan.coreDataSnapshots)
         for entry in plan.entries {
-            try validateEntryStorage(entry, fallbackVolume: libraryVolume, fileManager: .default)
-            try validate(
+            try validateEntryStorage(entry, plan: plan, fallbackVolume: libraryVolume, fileManager: .default)
+            _ = try validate(
                 entry,
                 libraryURL: plan.libraryURL,
                 fileManager: .default,
@@ -174,9 +198,17 @@ public struct CleanupEngine: Sendable {
         return libraryVolume
     }
 
+    private static func verifyVolume(_ url: URL, plan: CleanupPlan) throws {
+        guard let expected = plan.volumeIDs?[url.path] else { return }
+        let fresh = URL(fileURLWithPath: url.path, isDirectory: true)
+        let actual = try? fresh.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString
+        guard actual == expected else { throw CleanupError.volumeOffline(url) }
+    }
+
     @discardableResult
     private static func validateLibraryStorage(for plan: CleanupPlan) throws -> URL {
         let fileManager = FileManager.default
+        try verifyVolume(plan.libraryURL, plan: plan)
         guard CacheClassifier.isRealDirectory(plan.libraryURL, fileManager: fileManager) else {
             throw CleanupError.volumeOffline(plan.libraryURL)
         }
@@ -200,9 +232,11 @@ public struct CleanupEngine: Sendable {
 
     private static func validateEntryStorage(
         _ entry: CleanupPlanEntry,
+        plan: CleanupPlan,
         fallbackVolume: URL,
         fileManager: FileManager
     ) throws {
+        try verifyVolume(entry.item.url, plan: plan)
         guard CacheClassifier.isRealDirectory(entry.item.url, fileManager: fileManager) else {
             if entry.item.storage == .external { throw CleanupError.volumeOffline(entry.item.url) }
             throw CleanupError.fileChanged(entry.item.url)
@@ -216,10 +250,9 @@ public struct CleanupEngine: Sendable {
         }
 
         let volume = values.allValues[.volumeURLKey] as? URL ?? fallbackVolume
-        guard values.volumeIsReadOnly != true,
-            fileManager.isWritableFile(atPath: entry.item.url.deletingLastPathComponent().path)
-        else {
-            throw CleanupError.readOnlyVolume(volume)
+        guard values.volumeIsReadOnly != true else { throw CleanupError.readOnlyVolume(volume) }
+        guard fileManager.isWritableFile(atPath: entry.item.url.deletingLastPathComponent().path) else {
+            throw CleanupError.permissionDenied(entry.item.url)
         }
     }
 
@@ -255,6 +288,18 @@ public struct CleanupEngine: Sendable {
         }
         guard values.isDirectory == true, values.isSymbolicLink != true else {
             throw CleanupError.fileChanged(entry.item.url)
+        }
+        // 原片卷可能在扫描后离线。预检与实际移动都核实相关事件，不信任界面缓存。
+        if entry.item.category == .proxyMedia || entry.item.category == .optimizedMedia {
+            let events: [URL]
+            if let event = entry.item.eventName {
+                events = [libraryURL.appendingPathComponent(event, isDirectory: true)]
+            } else {
+                events = try fileManager.contentsOfDirectory(at: libraryURL, includingPropertiesForKeys: nil)
+                    .filter { CacheClassifier.isRealDirectory($0, fileManager: fileManager) }
+            }
+            let audit = OriginalMediaLinkAudit.audit(libraryURL: libraryURL, eventURLs: events, fileManager: fileManager)
+            guard !audit.protects(entry.item) else { throw CleanupError.originalsUnavailable(entry.item.url) }
         }
         guard verifyContents else { return nil }
         let bundle = try CleanupPlan.verificationBundle(for: entry.item.url)

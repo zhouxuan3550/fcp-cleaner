@@ -38,14 +38,18 @@ struct LibraryHistoryPanel: View {
                 LazyVStack(spacing: 8) {
                     ForEach(entries) { entry in
                         HStack(spacing: 10) {
-                            Image(systemName: entry.errorMessages.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                                .foregroundStyle(entry.errorMessages.isEmpty ? AppColor.success : AppColor.danger)
+                            CleanupOutcomeIcon(cancelled: entry.wasCancelled == true, hasErrors: !entry.errorMessages.isEmpty)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(entry.date.formatted(date: .abbreviated, time: .shortened))
                                     .font(AppFont.callout(.semibold))
                                 Text(String(format: String(localized: "移入废纸篓 %@"), String(FormatHelpers.bytes(entry.freedSize))))
                                     .font(AppFont.small(.medium))
                                     .foregroundStyle(AppColor.secondaryText)
+                                if let delta = entry.availableSpaceChange {
+                                    Text(String(format: String(localized: "卷可用空间变化 %@"),
+                                        (delta < 0 ? "−" : "+") + FormatHelpers.bytes(Int64(clamping: delta.magnitude))))
+                                        .font(.caption).foregroundStyle(AppColor.secondaryText)
+                                }
                                 if let error = entry.errorMessages.first {
                                     Text(error)
                                         .font(AppFont.small(.medium))

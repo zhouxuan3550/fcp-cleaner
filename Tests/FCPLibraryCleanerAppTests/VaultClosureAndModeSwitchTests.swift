@@ -1,3 +1,8 @@
+// [INPUT]: 临时隔离舱、清理历史及模式设置。
+// [OUTPUT]: 验证清退闭环与模式切换。
+// [POS]: App 隔离舱回归。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import FCPLibraryCleanerCore
 import Foundation
 import Testing
@@ -76,9 +81,9 @@ struct VaultClosureAndModeSwitchTests {
         #expect(!record.isScanning && !record.isQueued)
     }
 
-    @Test("WP-1: clearAllVaultAssociations 置 nil 后必须落盘（重启不复活）")
+    @Test("WP-1: clearVaultAssociations 置 nil 后必须落盘（重启不复活）")
 
-    func clearAllVaultAssociationsPersists() async throws {
+    func clearVaultAssociationsPersists() async throws {
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: base) }
 
@@ -106,7 +111,7 @@ struct VaultClosureAndModeSwitchTests {
         await store.waitForLoad()
         #expect(store.isLoaded)
         #expect(store.entries.count == 2)
-        store.clearAllVaultAssociations()
+        store.clearVaultAssociations([vaultID])
         #expect(store.entries.allSatisfy { $0.vaultID == nil })
 
         // persist() 走串行异步队列：轮询等待落盘完成。

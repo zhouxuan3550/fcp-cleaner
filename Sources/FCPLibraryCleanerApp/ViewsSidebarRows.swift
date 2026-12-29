@@ -1,5 +1,5 @@
 // [INPUT]: LibraryStore 的筛选、批量选择与扫描状态。
-// [OUTPUT]: 侧栏对应区块视图。
+// [OUTPUT]: 侧栏磁盘分组与资源库行，按清理条件和流程状态启用勾选。
 // [POS]: 自 ViewsSidebar.swift 按职责拆分；详见该目录 AGENTS.md。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -70,12 +70,13 @@ struct LibraryRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var isSelected: Bool { library.id == store.selectedID }
 
-    private var isBatchSelected: Bool { store.batchSelectedIDs.contains(library.id) }
+    private var isBatchSelected: Bool { store.batchSelectedIDs.contains(library.id) && store.canCleanRecord(library) }
 
     var body: some View {
         HStack(spacing: 9) {
             leadingMark
             Button {
+                store.showsBatchDetail = true
                 store.selectedID = library.id
                 store.showsDashboard = false
                 searchFocused.wrappedValue = false
@@ -88,7 +89,9 @@ struct LibraryRow: View {
                                 .font(AppFont.body(.medium))
                                 .foregroundStyle(AppColor.primaryText)
                                 .lineLimit(1)
-                            if isFastestGrowing {
+                            if library.editingLock {
+                                Image(systemName: "lock.fill").foregroundStyle(AppColor.warning).accessibilityLabel("剪辑中")
+                            } else if isFastestGrowing {
                                 Label("增长最快", systemImage: "arrow.up.forward")
                                     .font(AppFont.caption(.bold))
                                     .foregroundStyle(AppColor.accent)
@@ -167,7 +170,7 @@ struct LibraryRow: View {
                     .foregroundStyle(isBatchSelected ? AppColor.accent : AppColor.tertiaryText)
             }
             .buttonStyle(.plain)
-            .disabled(library.scanResult == nil || library.isScanning || library.cleanableDisplaySize < LibraryStore.minimumCleanableSize)
+            .disabled(store.isBatchSelectionLocked || !store.canCleanRecord(library))
             .help(isBatchSelected ? String(localized: "取消勾选") : String(localized: "加入批量清理"))
             .accessibilityLabel(isBatchSelected ? String(localized: "取消勾选") : String(localized: "加入批量清理"))
             .accessibilityAddTraits(isBatchSelected ? .isSelected : [])

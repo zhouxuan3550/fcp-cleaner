@@ -64,7 +64,7 @@ enum AppColor {
 
     static let secondaryText = dynamicColor(light: "555558", dark: "A8A8AC")
 
-    static let tertiaryText = dynamicColor(light: "6E6E73", dark: "929296")
+    static let tertiaryText = dynamicColor(light: "5C5C63", dark: "A1A1AA")
 
     static let border = dynamicColor(light: "D1D1D6", dark: "3C3C3C")
 

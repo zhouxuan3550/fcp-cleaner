@@ -10,12 +10,18 @@ import Synchronization
 public final class ScanControl: Sendable {
     private struct State: Sendable {
         var cancelled = false
+        var conserveIO = false
         var cancellationHandlers: [UUID: @Sendable () -> Void] = [:]
     }
 
     private let state = Mutex(State())
 
     public init() {}
+
+    public var conserveIO: Bool {
+        get { state.withLock { $0.conserveIO } }
+        set { state.withLock { $0.conserveIO = newValue } }
+    }
 
     public func cancel() {
         let handlers: [@Sendable () -> Void] = state.withLock { current in

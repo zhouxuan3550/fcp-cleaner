@@ -28,5 +28,14 @@ jobs:
       - name: Build CLI scanner
         run: swift build --product fcp-library-scanner
 
+      - name: Verify native Release when Workflow Extension SDK is installed
+        run: |
+          if [[ -f /Library/Developer/SDKs/WorkflowExtensionSDK.sdk/usr/lib/libProExtension.a ||
+                -f "$HOME/Library/Developer/SDKs/WorkflowExtensionSDK.sdk/usr/lib/libProExtension.a" ]]; then
+            Scripts/check_native_build.sh "$RUNNER_TEMP/FCPNative"
+          else
+            echo "::notice::Workflow Extension SDK absent, native Release verification skipped."
+          fi
+
       - name: Filesystem compatibility matrix (APFS / HFS+ / ExFAT)
         run: Scripts/fs_matrix.sh

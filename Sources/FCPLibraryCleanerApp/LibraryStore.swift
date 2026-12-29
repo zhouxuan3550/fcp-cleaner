@@ -20,7 +20,7 @@ final class LibraryStore: NSObject {
 
     let preferences: AppPreferencesStore
     let cleanupState = CleanupWorkflowState()
-    let cleanupHistory = CleanupHistoryStore()
+    let cleanupHistory: CleanupHistoryStore
 
     // MARK: - 目录浏览与筛选态
 
@@ -39,6 +39,12 @@ final class LibraryStore: NSObject {
     var discoveryError: String?
     var lowSpaceWarnings: [DiskSpaceWarning] = []
     var showsDashboard = false
+    var showsBatchDetail = false
+    var diskCapacities: [URL: DiskCapacity] = [:]
+    var preferredDisk: URL?
+    var viewingDiskDependencies = false
+    var editingActive = false
+    @ObservationIgnored var editingObserver: NSObjectProtocol?
 
     /// 存档恢复是否完成。完成前列表可能还是空的——界面据此不闪现「还没有资源库」。
     private(set) var hasRestoredPersistedState = false
@@ -202,10 +208,10 @@ final class LibraryStore: NSObject {
 
     // MARK: - 内部服务与调度句柄（不参与 SwiftUI 观察）
 
-    @ObservationIgnored let cleanupCoordinator = CleanupCoordinator()
+    @ObservationIgnored let cleanupCoordinator: CleanupCoordinator
     @ObservationIgnored let bookmarks: SecurityScopedBookmarkManager
     @ObservationIgnored private lazy var scheduledCheckController = ScheduledCheckController(store: self)
-    @ObservationIgnored let cleanupJournal = CleanupTransactionJournal()
+    @ObservationIgnored let cleanupJournal: CleanupTransactionJournal
     @ObservationIgnored var interruptedReconciliationID = UUID()
     @ObservationIgnored let scanCache = ScanResultCache()
     @ObservationIgnored var metadataQuery: NSMetadataQuery?
@@ -249,8 +255,14 @@ final class LibraryStore: NSObject {
     init(
         preferences: AppPreferencesStore = AppPreferencesStore(),
         bookmarks: SecurityScopedBookmarkManager = SecurityScopedBookmarkManager(),
-        restoreOnInit: Bool = true
+        restoreOnInit: Bool = true,
+        cleanupHistory: CleanupHistoryStore = CleanupHistoryStore(),
+        cleanupJournal: CleanupTransactionJournal = CleanupTransactionJournal(),
+        cleanupCoordinator: CleanupCoordinator = CleanupCoordinator()
     ) {
+        self.cleanupHistory = cleanupHistory
+        self.cleanupJournal = cleanupJournal
+        self.cleanupCoordinator = cleanupCoordinator
         self.preferences = preferences
         self.bookmarks = bookmarks
         super.init()
@@ -289,6 +301,7 @@ final class LibraryStore: NSObject {
             {
                 continue
             }
+            preferences.restoreProtection(record)
             libraries.append(record)
         }
         if selectedID == nil { selectedID = libraries.first?.id }
@@ -313,6 +326,7 @@ final class LibraryStore: NSObject {
         cleanupHistory.purgeExpiredVaults(keeping: libraries.map(\.url), retentionDays: vaultRetentionDays)
         startOrphanVaultMonitoring()
         startSpaceMonitoring()
+        observeEditingActivity()
         if workDirectoryMonitor == nil { workDirectoryMonitor = WorkDirectoryMonitor(store: self) }
         workDirectoryMonitor?.updateWatched(paths: workDirectories.map(\.path))
         if volumeMountMonitor == nil { volumeMountMonitor = VolumeMountMonitor(store: self) }

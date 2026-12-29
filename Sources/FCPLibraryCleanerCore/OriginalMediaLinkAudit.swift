@@ -37,7 +37,7 @@ public struct ExternalMediaBrokenLink: Codable, Sendable, Equatable, Identifiabl
     }
 }
 
-/// 「归档就绪」只读提示数据：Original Media 中指向资源库外部的符号链接及分组/断链详情。
+/// 归档审计与代理保护共用的只读数据：Original Media 中指向资源库外部的符号链接及分组/断链详情。
 public struct ExternalOriginalMediaSummary: Codable, Sendable, Equatable {
     /// Original Media 目录下指向库外的符号链接总数
     public let externalSymlinkCount: Int
@@ -50,6 +50,15 @@ public struct ExternalOriginalMediaSummary: Codable, Sendable, Equatable {
 
     /// 断链明细（最多保留 200 条，避免超大库膨胀扫描缓存）
     public let brokenLinks: [ExternalMediaBrokenLink]
+    public var incomplete: Bool = false
+
+    public func protects(_ item: CacheItem) -> Bool {
+        guard item.category == .proxyMedia || item.category == .optimizedMedia else { return false }
+        if incomplete || brokenSymlinkCount > brokenLinks.count { return true }
+        guard brokenSymlinkCount > 0 else { return false }
+        guard let event = item.eventName else { return true }
+        return brokenLinks.contains { $0.eventName == event || $0.eventName == "(Library)" }
+    }
 
     public init(
         externalSymlinkCount: Int,
@@ -67,11 +76,12 @@ public struct ExternalOriginalMediaSummary: Codable, Sendable, Equatable {
         case externalSymlinkCount
         case brokenSymlinkCount
         case locationGroups
-        case brokenLinks
+        case brokenLinks, incomplete
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        incomplete = try container.decodeIfPresent(Bool.self, forKey: .incomplete) ?? false
         self.externalSymlinkCount = try container.decode(Int.self, forKey: .externalSymlinkCount)
         self.brokenSymlinkCount = try container.decode(Int.self, forKey: .brokenSymlinkCount)
         self.locationGroups = try container.decodeIfPresent([ExternalMediaLocationGroup].self, forKey: .locationGroups) ?? []
@@ -190,11 +200,16 @@ public enum OriginalMediaLinkAudit {
             groupCounts[rootPath] = current
         }
 
+        var incomplete = false
         for (eventName, root) in mediaRoots {
+            var metadata = stat()
+            if lstat(root.path, &metadata) != 0 {
+                if errno != ENOENT { incomplete = true }
+                continue
+            }
             // Original Media 整体被外置（目录本身是符号链接）：只读链接目标，
             // 计为一条外链后绝不进入目标目录遍历。
-            if let values = try? root.resourceValues(forKeys: [.isSymbolicLinkKey]),
-                values.isSymbolicLink == true
+            if metadata.st_mode & S_IFMT == S_IFLNK
             {
                 if let hit = externalLink(
                     root, libraryPath: libraryPath, canonicalLibraryPath: canonicalLibraryPath, fileManager: fileManager)
@@ -208,13 +223,14 @@ public enum OriginalMediaLinkAudit {
                 let enumerator = fileManager.enumerator(
                     at: root,
                     includingPropertiesForKeys: [.isSymbolicLinkKey, .isDirectoryKey],
-                    options: [.skipsHiddenFiles]
+                    options: [.skipsHiddenFiles],
+                    errorHandler: { _, _ in incomplete = true; return true }
                 )
-            else { continue }
+            else { incomplete = true; continue }
             for case let url as URL in enumerator {
-                guard let values = try? url.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey]),
-                    values.isSymbolicLink == true
-                else { continue }
+                guard let values = try? url.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
+                else { incomplete = true; continue }
+                guard values.isSymbolicLink == true else { continue }
                 // 目录符号链接：禁止穿透，只审计链接本身。
                 if values.isDirectory == true { enumerator.skipDescendants() }
                 if let hit = externalLink(
@@ -238,12 +254,14 @@ public enum OriginalMediaLinkAudit {
             return lhs.rootPath < rhs.rootPath
         }
 
-        return ExternalOriginalMediaSummary(
+        var summary = ExternalOriginalMediaSummary(
             externalSymlinkCount: externalCount,
             brokenSymlinkCount: brokenCount,
             locationGroups: groups,
             brokenLinks: brokenLinks
         )
+        summary.incomplete = incomplete
+        return summary
     }
 
     /// 符号链接指向库外时返回解析目标路径与断链状态；库内链接返回 nil。
@@ -253,7 +271,7 @@ public enum OriginalMediaLinkAudit {
         canonicalLibraryPath: String,
         fileManager: FileManager
     ) -> (resolvedPath: String, broken: Bool)? {
-        guard let destination = try? fileManager.destinationOfSymbolicLink(atPath: url.path) else { return nil }
+        guard let destination = try? fileManager.destinationOfSymbolicLink(atPath: url.path) else { return (url.path, true) }
         let baseDir = url.deletingLastPathComponent().resolvingSymlinksInPath()
         let resolved = URL(fileURLWithPath: destination, relativeTo: baseDir).standardizedFileURL
         let insideLibrary =
@@ -261,8 +279,9 @@ public enum OriginalMediaLinkAudit {
             || resolved.path.hasPrefix(libraryPath + "/")
             || resolved.path == canonicalLibraryPath
             || resolved.path.hasPrefix(canonicalLibraryPath + "/")
-        guard !insideLibrary else { return nil }
-        return (resolved.path, !fileManager.fileExists(atPath: resolved.path))
+        let unavailable = !fileManager.isReadableFile(atPath: resolved.path)
+        guard !insideLibrary || unavailable else { return nil }
+        return (resolved.path, unavailable)
     }
 
     /// 把外链目标路径归纳到可读的“卷 / 顶层目录”桶。

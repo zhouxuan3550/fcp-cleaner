@@ -28,6 +28,14 @@ struct ScanResultCache: Sendable {
         let lease: FSEventsLiveLease
     }
 
+    // 仅供界面显示。历史快照不得赋给 scanResult 或用于预检。
+    func preview(libraryURL: URL, split: Bool) async -> LibraryScanResult? {
+        guard let entry = await load(libraryURL: libraryURL),
+              entry.schemaVersion == Self.schemaVersion, entry.lowValueCacheEnabled == split,
+              entry.result.libraryURL.standardizedFileURL == libraryURL.standardizedFileURL else { return nil }
+        return entry.result
+    }
+
     func loadWithLiveEvents(
         libraryURL: URL, control: ScanControl,
         lowValueCacheEnabled: Bool = false,
@@ -45,7 +53,7 @@ struct ScanResultCache: Sendable {
         return LiveResult(result: entry.result, lease: lease)
     }
 
-    func loadIfCurrent(libraryURL: URL, control: ScanControl = ScanControl(), lowValueCacheEnabled: Bool = false) async
+    func loadIfCurrent(libraryURL: URL, control: ScanControl = ScanControl(), lowValueCacheEnabled: Bool = false, editing: Bool = false) async
         -> LibraryScanResult?
     {
         let interval = Self.signposter.beginInterval("IncrementalFingerprintValidation")
@@ -60,7 +68,7 @@ struct ScanResultCache: Sendable {
             FSEventsCheckpoint.capture(libraryURL: libraryURL)
         }.value
         guard !control.isCancelled,
-            let currentToken = try? await LibraryScanner().changeToken(
+            let currentToken = try? await (editing ? LibraryScanner(maximumConcurrentFingerprints: 1) : LibraryScanner()).changeToken(
                 libraryURL: libraryURL,
                 control: control,
                 lowValueCacheEnabled: lowValueCacheEnabled

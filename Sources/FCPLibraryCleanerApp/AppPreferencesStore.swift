@@ -10,6 +10,22 @@ import Observation
 final class AppPreferencesStore {
     @ObservationIgnored private let defaults: UserDefaults
 
+    private func protectionKey(_ record: LibraryRecord) -> String {
+        "editing.v1." + ScanResultCache.stableKey(record.url.standardizedFileURL.path)
+    }
+
+    func restoreProtection(_ record: LibraryRecord) {
+        let key = protectionKey(record)
+        record.editingLock = defaults.bool(forKey: key)
+        record.editingEvents = Set(defaults.stringArray(forKey: key + ".events") ?? [])
+    }
+
+    func setProtection(_ record: LibraryRecord) {
+        let key = protectionKey(record)
+        defaults.set(record.editingLock, forKey: key)
+        defaults.set(Array(record.editingEvents), forKey: key + ".events")
+    }
+
     /// 目录级忽略集（标准化的绝对路径）。仅作用于自动发现与列表分层，
     /// 手动添加/拖入不受影响；绝不影响清理链路。
     var ignoredLibraryDirectories: [String] {

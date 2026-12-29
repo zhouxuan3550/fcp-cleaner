@@ -1,3 +1,8 @@
+// [INPUT]: 扫描确认项、目录元数据与 Core 数据库快照。
+// [OUTPUT]: 清理计划、目录指纹、移动结果与待重试条目。
+// [POS]: Core 清理与历史核验共用的计划和指纹模型。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Darwin
 import Foundation
 
@@ -32,19 +37,20 @@ struct FingerprintAccumulator {
     private(set) var contentsSignature: UInt64 = 0
     private var parentHashes: [String: FNVHasher] = [:]
 
-    mutating func add(_ entry: BulkDirectoryWalker.Entry) {
+    mutating func add(_ entry: BulkDirectoryWalker.Entry, parentPathOverride: String? = nil) {
+        let parentPath = parentPathOverride ?? entry.parentPath
         guard entry.type != UInt32(VDIR.rawValue), entry.type != UInt32(VLNK.rawValue) else { return }
         allocatedSize += entry.allocatedSize
         logicalSize += entry.logicalSize
         entryCount += 1
         var hasher: FNVHasher
-        if let parent = parentHashes[entry.parentPath] {
+        if let parent = parentHashes[parentPath] {
             hasher = parent
         } else {
             var parent = FNVHasher()
-            parent.combine(entry.parentPath.utf8)
-            if entry.parentPath != "/" { parent.combine(UInt8(ascii: "/")) }
-            parentHashes[entry.parentPath] = parent
+            parent.combine(parentPath.utf8)
+            if parentPath != "/" { parent.combine(UInt8(ascii: "/")) }
+            parentHashes[parentPath] = parent
             hasher = parent
         }
         hasher.combine(entry.name.utf8)
@@ -77,6 +83,14 @@ public struct CleanupPlan: Codable, Sendable {
     public let libraryURL: URL
     public let coreDataSnapshots: [CoreDataSnapshot]
     public let entries: [CleanupPlanEntry]
+    // 老日志没有该字段。恢复老计划仍须经过事务日志的原卷核对。
+    public private(set) var volumeIDs: [String: String]?
+
+    public func bindingVolumes(_ identities: [String: String]) -> CleanupPlan {
+        var result = self
+        result.volumeIDs = identities
+        return result
+    }
 
     public var spaceToFree: Int64 {
         entries.reduce(0) { $0 + $1.item.allocatedSize }
@@ -101,6 +115,7 @@ public struct CleanupPlan: Codable, Sendable {
         return CleanupPlan(
             libraryURL: libraryURL,
             coreDataSnapshots: coreDataSnapshots,
+            volumeIDs: volumeIDs,
             entries: remainingEntries
         )
     }
@@ -113,6 +128,7 @@ public struct CleanupPlan: Codable, Sendable {
         return CleanupPlan(
             libraryURL: libraryURL,
             coreDataSnapshots: coreDataSnapshots,
+            volumeIDs: volumeIDs,
             entries: kept
         )
     }
@@ -129,6 +145,7 @@ public struct CleanupPlan: Codable, Sendable {
         return CleanupPlan(
             libraryURL: libraryURL,
             coreDataSnapshots: coreDataSnapshots,
+            volumeIDs: volumeIDs,
             entries: pending
         )
     }
@@ -136,10 +153,12 @@ public struct CleanupPlan: Codable, Sendable {
     private init(
         libraryURL: URL,
         coreDataSnapshots: [CoreDataSnapshot],
+        volumeIDs: [String: String]?,
         entries: [CleanupPlanEntry]
     ) {
         self.libraryURL = libraryURL
         self.coreDataSnapshots = coreDataSnapshots
+        self.volumeIDs = volumeIDs
         self.entries = entries
     }
 

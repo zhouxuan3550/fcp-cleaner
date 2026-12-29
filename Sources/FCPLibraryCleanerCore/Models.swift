@@ -1,3 +1,8 @@
+// [INPUT]: 扫描、占用判断、文件操作和持久化的状态。
+// [OUTPUT]: 共享数据模型和本地化错误，区分占用、无法确认和恢复写入失败。
+// [POS]: Core 对外类型。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 
 public enum CacheCategory: String, CaseIterable, Codable, Sendable {
@@ -44,6 +49,9 @@ public struct CacheItem: Codable, Hashable, Sendable, Identifiable {
     public let logicalSize: Int64
     public let confidence: DetectionConfidence
     public let ruleID: String
+    public var eventName: String? {
+        FCPStructureRules.candidateLocation(for: url, ruleID: ruleID)?.eventName
+    }
     public let storage: CacheStorage
     public let fingerprint: FileFingerprint
     public let reclaimableEstimate: ReclaimableSpaceEstimate?
@@ -283,6 +291,8 @@ public enum CleanupError: Error, LocalizedError, Sendable {
     case invalidLibrary(URL)
 
     case libraryInUse
+    case usageUnknown
+    case recoveryWriteFailed
     case volumeOffline(URL)
 
     case readOnlyVolume(URL)
@@ -293,6 +303,7 @@ public enum CleanupError: Error, LocalizedError, Sendable {
 
     case fileChanged(URL)
 
+    case originalsUnavailable(URL)
     case scanIncomplete(URL)
 
     case trashFailed(URL, String)
@@ -301,7 +312,9 @@ public enum CleanupError: Error, LocalizedError, Sendable {
         switch self {
         case .invalidLibrary(let url): String(format: String(localized: "不是有效的 Final Cut Pro 资源库：%@"), String(url.path))
 
-        case .libraryInUse: String(localized: "Final Cut Pro 正在使用此资源库，请先关闭该资源库后再清理。")
+        case .libraryInUse: String(localized: "资源库或缓存正在使用中。")
+        case .usageUnknown: String(localized: "无法确认资源库的占用状态。")
+        case .recoveryWriteFailed: String(localized: "恢复记录保存失败，已暂停清理。请检查磁盘空间和写入权限。")
 
         case .volumeOffline: String(localized: "资源库所在磁盘已离线或无法访问。")
 
@@ -313,6 +326,7 @@ public enum CleanupError: Error, LocalizedError, Sendable {
 
         case .fileChanged(let url): String(format: String(localized: "扫描后文件已发生变化：%@"), String(url.path))
 
+        case .originalsUnavailable(let url): String(format: String(localized: "原片无法核实，已保留代理及优化媒体：%@"), url.lastPathComponent)
         case .scanIncomplete(let url): String(format: String(localized: "资源库未能完整扫描，无法创建清理计划：%@"), String(url.path))
 
         case .trashFailed(let url, let message): String(format: String(localized: "无法移入废纸篓：%@（%@）"), String(url.path), String(message))

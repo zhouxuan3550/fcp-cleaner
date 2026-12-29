@@ -1,3 +1,8 @@
+// [INPUT]: 临时库与可选的专用废纸篓测试卷。
+// [OUTPUT]: 原始媒体和受保护文件保留的回归结果。
+// [POS]: Core 资源库测试。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import CryptoKit
 import FCPLibraryCleanerCore
 import Foundation
@@ -7,7 +12,8 @@ import Testing
 /// T-SAFE-04（FCP 运行时 100% 拦截）由 LibraryUseDetectorTests 与
 /// AdversarialLibraryTests 覆盖（lsof 无法在 CI 环境稳定模拟真实 FCP 进程）。
 struct SafetyBaselineTests {
-    private let base = FileManager.default.temporaryDirectory
+    private let base =
+        trashFixtureRoot
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
     private func makeFullLibrary() throws -> URL {

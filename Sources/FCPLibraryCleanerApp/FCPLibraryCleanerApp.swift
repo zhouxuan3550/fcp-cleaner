@@ -1,5 +1,5 @@
 // [INPUT]: LibraryStore、系统菜单与应用生命周期事件。
-// [OUTPUT]: 主窗口、菜单栏面板与键盘命令。
+// [OUTPUT]: 主窗口、菜单栏面板与按有效勾选和清理状态启用的键盘命令。
 // [POS]: App 入口；把系统命令转发给现有状态流。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -37,6 +37,7 @@ struct FCPLibraryCleanerApp: App {
                 }
                 .keyboardShortcut("o", modifiers: [.command])
                 Button("搜索资源库") {
+                    LibraryStore.shared.showsDashboard = false
                     NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
                 }
                 .keyboardShortcut("f", modifiers: [.command])
@@ -45,30 +46,30 @@ struct FCPLibraryCleanerApp: App {
                     LibraryStore.shared.toggleSelectAllCleanableLibraries()
                 }
                 .keyboardShortcut("a", modifiers: [.command])
-                .disabled(!LibraryStore.shared.hasSelectableBatchCandidates)
+                .disabled(LibraryStore.shared.showsDashboard || !LibraryStore.shared.hasSelectableBatchCandidates)
                 Button("切换当前资源库的批量勾选") {
                     let store = LibraryStore.shared
                     if let selected = store.selectedLibrary { store.toggleBatchSelection(selected) }
                 }
                 .keyboardShortcut("n", modifiers: [.command])
-                .disabled(!LibraryStore.shared.canToggleSelectedLibraryInBatch)
+                .disabled(LibraryStore.shared.showsDashboard || LibraryStore.shared.isBatchSelectionLocked || !LibraryStore.shared.canToggleSelectedLibraryInBatch)
                 Button("清理") {
                     let store = LibraryStore.shared
-                    if !store.batchSelectedIDs.isEmpty {
+                    if !store.selectedBatchRecords.isEmpty {
                         store.requestBatchClean()
-                    } else if let selected = store.selectedLibrary {
+                    } else if store.batchSelectedIDs.isEmpty, let selected = store.selectedLibrary, store.canCleanRecord(selected) {
                         store.requestClean(selected)
                     }
                 }
                 .keyboardShortcut(.delete, modifiers: [.command])
-                .disabled(!LibraryStore.shared.canRequestCleanupForSelection)
+                .disabled(LibraryStore.shared.showsDashboard || !LibraryStore.shared.canRequestCleanupForSelection)
                 Button("重新扫描当前资源库") {
                     if let selected = LibraryStore.shared.selectedLibrary {
                         LibraryStore.shared.scan(selected, force: false)
                     }
                 }
                 .keyboardShortcut("r", modifiers: [.command])
-                .disabled(!LibraryStore.shared.canRescanSelectedLibrary)
+                .disabled(LibraryStore.shared.showsDashboard || !LibraryStore.shared.canRescanSelectedLibrary)
             }
             CommandMenu("筛选") {
                 Button("待清理") { LibraryStore.shared.setFilter(.waiting) }
@@ -143,7 +144,7 @@ private struct MenuBarPanel: View {
                 Button(store.isScanPending ? String(localized: "扫描中…") : String(localized: "扫描")) { store.discoverLibraries() }
                     .disabled(store.isScanPending)
                 Button("清理") { store.requestMenuBarCleanup() }
-                    .disabled(store.totalCleanableSize < LibraryStore.minimumCleanableSize || store.isPreflighting || store.isCleaning)
+                    .disabled(store.isBatchSelectionLocked || !store.waitingLibraries.contains { store.canCleanRecord($0) })
                 Spacer()
                 Button("退出") { NSApplication.shared.terminate(nil) }
             }

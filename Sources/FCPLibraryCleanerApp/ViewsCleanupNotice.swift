@@ -6,6 +6,18 @@
 import FCPLibraryCleanerCore
 import SwiftUI
 
+/// 取消可以没有错误，不能仅凭错误数把它显示成成功。
+struct CleanupOutcomeIcon: View {
+    let cancelled: Bool
+    let hasErrors: Bool
+
+    var body: some View {
+        Image(systemName: cancelled ? "pause.circle.fill" : (hasErrors ? "exclamationmark.circle.fill" : "checkmark.circle.fill"))
+            .foregroundStyle(cancelled ? AppColor.warning : (hasErrors ? AppColor.danger : AppColor.success))
+            .accessibilityLabel(cancelled ? String(localized: "清理已取消") : (hasErrors ? String(localized: "未完成") : String(localized: "已完成")))
+    }
+}
+
 struct CleanupNoticeView: View {
     let notice: CleanupNotice
     let dismiss: () -> Void
@@ -19,9 +31,8 @@ struct CleanupNoticeView: View {
     @ScaledMetric(relativeTo: .title2) private var noticeIconSize: CGFloat = 22
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: notice.errorCount == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+            CleanupOutcomeIcon(cancelled: notice.wasCancelled, hasErrors: notice.errorCount > 0)
                 .font(.system(size: noticeIconSize, weight: .semibold))
-                .foregroundStyle(notice.errorCount == 0 ? AppColor.success : AppColor.danger)
             VStack(alignment: .leading, spacing: 4) {
                 Text(notice.title)
                     .font(AppFont.body(.semibold))

@@ -1,4 +1,4 @@
-// [INPUT]: LibraryScanResult、LibraryRecord 与设计令牌。
+// [INPUT]: LibraryScanResult、LibraryRecord、Store 清理条件与设计令牌。
 // [OUTPUT]: 详情面板的对应区块视图。
 // [POS]: 自 ViewsLibraryDetail.swift 按职责拆分；详见该目录 AGENTS.md。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -238,6 +238,7 @@ struct EventBreakdownCard: View {
         let eventName: String?
     }
 
+    @State private var expandedEvents = false
     private var slices: [Slice] {
         var totals: [String?: Int64] = [:]
         for item in result.cacheItems {
@@ -253,7 +254,7 @@ struct EventBreakdownCard: View {
         func slice(_ event: String?, size: Int64) -> Slice {
             Slice(id: event.map { "event:\($0)" } ?? "shared", title: event ?? String(localized: "库级共享"), size: size, eventName: event)
         }
-        guard sorted.count > 8 else { return sorted.map { slice($0.key, size: $0.value) } }
+        guard sorted.count > 8 && !expandedEvents else { return sorted.map { slice($0.key, size: $0.value) } }
 
         let head = sorted.prefix(7).map { slice($0.key, size: $0.value) }
 
@@ -279,16 +280,22 @@ struct EventBreakdownCard: View {
                 let maxSlice = slices.first?.size ?? 0
                 ForEach(slices) { slice in
                     if let eventName = slice.eventName {
-                        Button {
-                            store.requestClean(library, selectedEventName: eventName)
-                        } label: {
-                            sliceRow(slice, maximum: maxSlice, modified: result.eventModifiedDates?[eventName])
+                        HStack(spacing: 8) {
+                            Button {
+                                store.requestClean(library, selectedEventName: eventName)
+                            } label: {
+                                sliceRow(slice, maximum: maxSlice, modified: result.eventModifiedDates?[eventName])
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(store.isBatchSelectionLocked || !store.canCleanRecord(library)
+                                || !result.cacheItems.contains { $0.eventName == eventName && library.isPermitted($0) })
+                            .help("选择此 Event 清理")
+                            ProtectionButton(store: store, record: library, event: eventName)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(
-                            store.isPreflighting || store.isCleaning || library.cleanableDisplaySize < LibraryStore.minimumCleanableSize
-                        )
-                        .help("选择此 Event 清理")
+                    } else if slice.id == "other" {
+                        Button { expandedEvents = true } label: {
+                            Label(slice.title + " · " + FormatHelpers.bytes(slice.size), systemImage: "chevron.down")
+                        }.buttonStyle(.borderless).help("展开全部 Event")
                     } else {
                         sliceRow(slice, maximum: maxSlice)
                     }
@@ -311,7 +318,7 @@ struct EventBreakdownCard: View {
                 .frame(minWidth: 80, idealWidth: 132, maxWidth: 180, alignment: .leading)
                 .help(slice.title)
             if let modified, Date().timeIntervalSince(modified) < 86_400 {
-                Text("剪辑中")
+                Text("近期更新")
                     .font(AppFont.caption(.semibold))
                     .foregroundStyle(AppColor.warning)
                     .padding(.horizontal, 6)

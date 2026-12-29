@@ -32,6 +32,10 @@ struct LibraryPanel: View {
                         .help(library.url.path)
                 }
                 Spacer()
+                if store.batchSelectedIDs.count > 1 {
+                    Button("已选清单") { store.showsBatchDetail = false }.buttonStyle(.borderless)
+                }
+                ProtectionButton(store: store, record: library)
                 LibraryStatusBadge(library: library)
                 Button {
                     store.scan(library, force: false)
@@ -126,7 +130,9 @@ struct LibraryPanel: View {
             .padding(.vertical, 19)
             Divider().overlay(AppColor.border)
             Group {
-                if library.isQueued {
+                if (library.isQueued || library.isScanning || library.eventRefreshPending), let previous = library.displaySnapshot {
+                    UpdatingLibrary(store: store, record: library, previous: previous)
+                } else if library.isQueued {
                     QueuedScanView(library: library, store: store)
                 } else if library.isScanning {
                     ScanningView(library: library, store: store)
@@ -196,9 +202,16 @@ struct ScanResultsView: View {
                                 label: String(localized: "可安全清理"), value: FormatHelpers.bytes(library.cleanableDisplaySize),
                                 icon: "sparkles", emphasized: true)
                             MetricCard(
-                                label: String(localized: "清理项目"), value: result.cacheItems.count.formatted(), icon: "folder.badge.minus")
+                                label: String(localized: "清理项目"), value: result.cacheItems.filter { library.isPermitted($0) }.count.formatted(), icon: "folder.badge.minus")
                         }
-                        SizeTrendCard(libraryURL: library.url)
+                        if library.editingLock {
+                            Label("剪辑中 · 已保护", systemImage: "lock.fill").foregroundStyle(AppColor.warning)
+                        }
+                        let reasons = Set(result.cacheItems.compactMap { library.exclusion($0) })
+                        if !library.editingLock && !reasons.isEmpty {
+                            Text(reasons.sorted().joined(separator: " · ")).font(.callout).foregroundStyle(AppColor.warning)
+                        }
+                        GrowthRows(library: library, store: store)
                         StorageBreakdownBar(result: result)
                         EventBreakdownCard(library: library, result: result, store: store)
                     case .details:
@@ -224,11 +237,13 @@ struct ScanResultsView: View {
                         if let summary = result.externalOriginalMedia, summary.externalSymlinkCount > 0 {
                             ArchiveReadinessCard(libraryName: library.displayName, summary: summary)
                         }
-                        CleanupList(result: result, scannedAt: library.lastScanned)
+                        CleanupList(result: result, scannedAt: library.lastScanned, excluding: Set(result.cacheItems.filter { !library.isPermitted($0) }.map(\.url)))
                         if !result.observedCacheItems.isEmpty {
                             ProtectedAnalysisSummaryRow(observedItems: result.observedCacheItems)
                         }
                     case .records:
+                        SizeTrendCard(libraryURL: library.url)
+                        GrowthRows(library: library, store: store, expanded: true)
                         LibraryHistoryPanel(library: library, store: store)
                     }
                 }

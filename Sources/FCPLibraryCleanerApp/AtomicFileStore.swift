@@ -1,5 +1,5 @@
 // [INPUT]: 需要落盘的 Codable 状态（清理历史、事务日志、书签表、体积趋势等）。
-// [OUTPUT]: 后台串行、原子替换、可防抖的文件存储 actor；主线程只持有内存快照。
+// [OUTPUT]: 同步登记防抖写入、后台串行原子替换及日志严格读改写；主线程只持有内存快照。
 // [POS]: App 持久化底座；调用方为各 @MainActor 状态仓库。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -28,7 +28,8 @@ enum AtomicFileFormat: Sendable {
 /// - `save(_:)`：立即落盘并等到写完——崩溃安全路径必须用它；
 /// - `flush()`：把挂起的防抖写入立即落盘；
 /// - `update(_:)`：在 actor 内原子地「读—改—写」，并发调用不会互相覆盖
-///   （会丢弃同一实例上尚未落盘的 `schedule` 值）。
+///   （会丢弃同一实例上尚未落盘的 `schedule` 值）；
+/// - `updateChecked(_:)`：同样按磁盘值更新，读取、解码或删除失败时抛错。
 ///
 /// 落盘方式：写临时文件 →（`durable` 时刷盘）→ rename 替换。任何时刻磁盘上
 /// 要么是完整的旧文件、要么是完整的新文件，不会出现半截 JSON。
@@ -38,8 +39,15 @@ actor AtomicFileStore<Value: Codable & Sendable> {
     private let format: AtomicFileFormat
     private let debounce: Duration
     private let durable: Bool
-    private var pending: Value?
-    private var pendingTask: Task<Void, Never>?
+
+    private struct PendingWrite: Sendable {
+        let id: UUID
+        let value: Value
+        let task: Task<Void, Never>
+    }
+
+    // 同步入口和 actor 操作在同一把锁下交接待写值。取消任务和文件 I/O 都在锁外。
+    private let pending = Mutex<PendingWrite?>(nil)
 
     /// 最近一次写入失败的描述（nil = 上次写入成功）；诊断导出用。
     private(set) var lastWriteFailure: String?
@@ -57,73 +65,69 @@ actor AtomicFileStore<Value: Codable & Sendable> {
 
     /// 文件不存在或无法解码时返回 nil（不抛错：启动路径不该被一个坏文件打断）。
     func load() -> Value? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        try? readChecked()
+    }
+
+    func readChecked() throws -> Value? {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            // 断开的符号链接也会报「不存在」，不能把已有目录项当作空档案覆盖。
+            var info = stat()
+            guard lstat(url.path, &info) != 0, errno == ENOENT else { throw error }
+            return nil
+        }
         switch format {
         case .json:
-            return try? JSONDecoder().decode(Value.self, from: data)
+            return try JSONDecoder().decode(Value.self, from: data)
         case .binaryPlist:
-            return try? PropertyListDecoder().decode(Value.self, from: data)
+            return try PropertyListDecoder().decode(Value.self, from: data)
         }
     }
 
     /// 立即原子写入；错误抛给调用方决定如何处置。
     func save(_ value: Value) throws {
-        cancelPending()
+        takePending()
         try write(value)
     }
 
-    /// 非隔离入口：同步调用方直接调用（无需 await），值被送往 actor 排队。
-    /// 带递增序号——任务的执行顺序没有严格保证，序号保证旧值不会覆盖新值。
-    private let sequencer = Mutex(0)
-    private var acceptedSequence = 0
-
+    /// 返回前就登记最新值，紧随其后的立即操作无需等待异步任务入队。
     nonisolated func schedule(_ value: Value) {
-        let sequence = sequencer.withLock { sequence -> Int in
-            sequence += 1
-            return sequence
+        let id = UUID()
+        let previous = pending.withLock { slot in
+            let previous = slot
+            let task = Task { await self.writeAfterDelay(id: id) }
+            slot = PendingWrite(id: id, value: value, task: task)
+            return previous
         }
-        Task {
-            await enqueue(value, sequence: sequence)
-        }
+        previous?.task.cancel()
     }
 
-    private func enqueue(_ value: Value, sequence: Int) {
-        guard sequence > acceptedSequence else { return }
-        acceptedSequence = sequence
-        scheduleOnActor(value)
-    }
-
-    /// 防抖写入：连续调用只保留最后一次的值。
-    private func scheduleOnActor(_ value: Value) {
-        pending = value
-        guard pendingTask == nil else { return }
-        pendingTask = Task {
-            do {
-                try await Task.sleep(for: debounce)
-            } catch {
-                return
-            }
-            pendingTask = nil
-            guard let value = pending else { return }
-            pending = nil
-            do {
-                try write(value)
-            } catch {
-                recordFailure(error)
-            }
+    private func writeAfterDelay(id: UUID) async {
+        do {
+            try await Task.sleep(for: debounce)
+        } catch {
+            return
+        }
+        // 旧任务可能在取消前已经唤醒，只允许取走自己登记的值。
+        guard let value = takePending(matching: id) else { return }
+        do {
+            try write(value)
+        } catch {
+            recordFailure(error)
         }
     }
 
     /// 把挂起的防抖写入立即落盘；没有挂起写入时直接返回。
     func flush() throws {
-        guard pendingTask != nil, let value = pending else { return }
-        cancelPending()
+        guard let value = takePending() else { return }
         try write(value)
     }
 
     /// 原子「读—改—写」。`transform` 留下 nil 表示删除文件。
     func update(_ transform: @Sendable (inout Value?) throws -> Void) throws {
-        cancelPending()
+        takePending()
         var current = load()
         try transform(&current)
         if let current {
@@ -133,15 +137,36 @@ actor AtomicFileStore<Value: Codable & Sendable> {
         }
     }
 
+    /// 日志只在文件确实不存在时从 nil 开始。读取或解码失败时不执行 transform。
+    func updateChecked(_ transform: @Sendable (inout Value?) throws -> Void) throws {
+        takePending()
+        var current = try readChecked()
+        let existed = current != nil
+        try transform(&current)
+        if let current {
+            try write(current)
+        } else if existed {
+            // 只删除档案本身，避免在路径被换成目录时递归删除其内容。
+            guard unlink(url.path) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+        }
+    }
+
     func remove() {
-        cancelPending()
+        takePending()
         try? FileManager.default.removeItem(at: url)
     }
 
-    private func cancelPending() {
-        pendingTask?.cancel()
-        pendingTask = nil
-        pending = nil
+    @discardableResult
+    private func takePending(matching id: UUID? = nil) -> Value? {
+        let write = pending.withLock { slot -> PendingWrite? in
+            guard id == nil || slot?.id == id else { return nil }
+            defer { slot = nil }
+            return slot
+        }
+        if id == nil { write?.task.cancel() }
+        return write?.value
     }
 
     private func recordFailure(_ error: Error) {

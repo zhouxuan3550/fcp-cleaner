@@ -1,5 +1,5 @@
 // [INPUT]: CLI 原始参数字符串数组。
-// [OUTPUT]: 纯解析结果（ScanArguments/CleanArguments）或用法错误。
+// [OUTPUT]: 验证路径、Event 和互斥执行选项后的扫描或清理参数，用法说明与用法错误。
 // [POS]: fcp-library-scanner 的可测解析层；不做任何文件系统访问。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -34,10 +34,29 @@ struct CleanArguments: Equatable {
 enum CLIParsing {
     static let scanUsage =
         "用法：fcp-library-scanner [scan] [--path] <资源库.fcpbundle 或目录> [--json | --format json] [--plan | --dry-run] [--low-value-only] [--event <名称>] [--max-depth N]"
-    static let scanUsageNote = "只读扫描，不会删除或移动文件。指向目录时批量发现其中全部 .fcpbundle。"
+    private static let planUsageNote = "--low-value-only 仅计划清理波形和缩略图。--event 按名称子串筛选计划，忽略大小写。"
+    static let scanUsageNote = "只读扫描，不会删除或移动文件。指向目录时批量发现其中全部 .fcpbundle。\n" + planUsageNote
     static let cleanUsage =
-        "用法：fcp-library-scanner clean --path <资源库.fcpbundle 或目录> [--keep-days N] [--low-value-only] [--event <名称>] [--max-depth N] [--vault | --no-vault] [--force] [--json]"
-    static let cleanUsageNote = "默认 Dry-Run：仅输出计划，绝不落盘。--force 执行真实清理（含完整预检与逐项指纹复核）。"
+        "用法：fcp-library-scanner clean --path <资源库.fcpbundle 或目录> [--keep-days N] [--low-value-only] [--event <名称>] [--max-depth N] [--vault | --no-vault] [--dry-run | --force] [--json]"
+    static let cleanUsageNote = """
+        默认 Dry-Run，仅输出计划。--force 经完整预检与逐项指纹复核后移入废纸篓。
+        \(planUsageNote)
+        --keep-days N 保护最近 N 天有修改或无法确认修改时间的目录，0 表示关闭。
+        默认尝试创建同卷隔离舱快照，可能只覆盖部分条目，创建失败仍会继续清理。--no-vault 可关闭。
+        CLI 不会自动清退隔离舱快照，也不写入 App 清理历史。快照可能持续占用空间，可由 App 在对应卷上清退。
+        创建成功时，JSON 按库返回 vaultID 和克隆估算大小 vaultEstimatedBytes。freedBytes 表示移入废纸篓的大小。--keep-days 不控制快照留存。
+        """
+
+    /// 拒绝空值和被误当作值的选项，保留文件名本身的首尾空格。
+    private static func requiredValue(_ arguments: [String], at index: Int, for option: String) throws -> String {
+        guard index < arguments.count,
+            !arguments[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            !arguments[index].hasPrefix("--"), arguments[index] != "-h"
+        else {
+            throw CLIUsageError(message: "错误：\(option) 需要非空的\(option == "--event" ? "Event 名称" : "路径")")
+        }
+        return arguments[index]
+    }
 
     static func parseScan(_ arguments: [String]) throws -> ScanArguments {
         var result = ScanArguments()
@@ -50,10 +69,7 @@ enum CLIParsing {
                 result.showHelp = true
             case "--path":
                 index += 1
-                guard index < arguments.count else {
-                    throw CLIUsageError(message: "错误：--path 需要资源库路径")
-                }
-                result.path = arguments[index]
+                result.path = try requiredValue(arguments, at: index, for: "--path")
             case "--json":
                 result.json = true
             case "--format":
@@ -73,10 +89,7 @@ enum CLIParsing {
                 result.lowValueOnly = true
             case "--event":
                 index += 1
-                guard index < arguments.count, !arguments[index].isEmpty else {
-                    throw CLIUsageError(message: "错误：--event 需要 Event 名称匹配模式")
-                }
-                result.eventPattern = arguments[index]
+                result.eventPattern = try requiredValue(arguments, at: index, for: "--event")
             case "--max-depth":
                 index += 1
                 guard index < arguments.count, let depth = Int(arguments[index]), depth >= 1 else {
@@ -88,7 +101,7 @@ enum CLIParsing {
                     throw CLIUsageError(message: "错误：未知参数 \(arg)")
                 }
                 if result.path == nil {
-                    result.path = arg
+                    result.path = try requiredValue(arguments, at: index, for: "--path")
                 } else {
                     throw CLIUsageError(message: "错误：多余的参数 \(arg)")
                 }
@@ -100,19 +113,20 @@ enum CLIParsing {
 
     static func parseClean(_ arguments: [String]) throws -> CleanArguments {
         var result = CleanArguments()
+        var explicitDryRun = false
 
         var index = 0
         while index < arguments.count {
             switch arguments[index] {
             case "--path":
                 index += 1
-                result.path = index < arguments.count ? arguments[index] : nil
+                result.path = try requiredValue(arguments, at: index, for: "--path")
             case "--force":
                 result.force = true
             case "--json":
                 result.json = true
             case "--dry-run":
-                result.force = false
+                explicitDryRun = true
             case "--low-value-only":
                 result.lowValueOnly = true
             case "--vault":
@@ -121,10 +135,7 @@ enum CLIParsing {
                 result.useVault = false
             case "--event":
                 index += 1
-                guard index < arguments.count, !arguments[index].isEmpty else {
-                    throw CLIUsageError(message: "错误：--event 需要 Event 名称匹配模式")
-                }
-                result.eventPattern = arguments[index]
+                result.eventPattern = try requiredValue(arguments, at: index, for: "--event")
             case "--max-depth":
                 index += 1
                 guard index < arguments.count, let depth = Int(arguments[index]), depth >= 1 else {
@@ -146,6 +157,9 @@ enum CLIParsing {
                 throw CLIUsageError(message: "错误：未知参数 \(arguments[index])")
             }
             index += 1
+        }
+        guard !(explicitDryRun && result.force) else {
+            throw CLIUsageError(message: "错误：--dry-run 与 --force 不能同时使用")
         }
         return result
     }

@@ -1,3 +1,8 @@
+// [INPUT]: 临时库与可选的专用废纸篓测试卷。
+// [OUTPUT]: 目录变化与符号链接保护的回归结果。
+// [POS]: Core 资源库测试。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 import Testing
 
@@ -175,7 +180,7 @@ struct AdversarialLibraryTests {
     /// Built under the symlink-resolved temporary root so every produced URL
     /// matches what the scanner reports back (macOS standardizes /var→/private/var).
     private var fixtureRoot: URL {
-        realpathURL(FileManager.default.temporaryDirectory)
+        realpathURL(trashFixtureRoot)
     }
 
     /// POSIX realpath：真正折叠 /var→/private/var 这类符号链接。
@@ -298,10 +303,10 @@ struct AdversarialLibraryTests {
         guard lstat(data.path, &dataInfo) == 0, dataInfo.st_dev != volumesInfo.st_dev else { return }
 
         // 不下降时无事发生。
-        try BulkDirectoryWalker.walk(volumes, stayOnRootDevice: true, shouldDescend: { _ in false }) { _ in }
+        try BulkDirectoryWalker.walk(volumes, stayOnRootDevice: true, shouldDescend: { _ in false }, visit: { _ in })
         // 一旦下降到另一个设备上的目录，立即拒绝。
         #expect(throws: BulkDirectoryWalker.Failure.self) {
-            try BulkDirectoryWalker.walk(volumes, stayOnRootDevice: true, shouldDescend: { $0.name == "Data" }) { _ in }
+            try BulkDirectoryWalker.walk(volumes, stayOnRootDevice: true, shouldDescend: { $0.name == "Data" }, visit: { _ in })
         }
         // 指纹入口把它呈现为「权限 / 不可读」，绝不会给出跨卷指纹。
         #expect(throws: CleanupError.self) {

@@ -13,6 +13,7 @@ struct CleanupHistoryView: View {
     @State private var restoreMessage: String?
     @State private var isRestoring = false
     @State private var entryToPurge: CleanupHistoryEntry?
+    @State private var pendingVaultRelease: [CleanupHistoryEntry] = []
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -32,7 +33,7 @@ struct CleanupHistoryView: View {
                     .fixedSize()
                     Button("清空") { store.clear() }
                         .buttonStyle(.borderless)
-                        .disabled(isRestoring || store.isBusy)
+                        .disabled(isRestoring || store.isBusy || libraryStore?.isCleaning == true)
                 }
             }
             if let monthly = monthlySummary {
@@ -53,7 +54,10 @@ struct CleanupHistoryView: View {
                 interruptedCleanupBanners(libraryStore)
             }
             if store.entries.isEmpty {
-                if store.isLoaded {
+                if !store.canPersist {
+                    Text("清理历史无法读取，已暂停清理。请检查档案和访问权限。")
+                        .foregroundStyle(AppColor.warning)
+                } else if store.isLoaded {
                     Text("暂无记录")
                         .font(AppFont.callout(.medium))
                         .foregroundStyle(AppColor.secondaryText)
@@ -69,8 +73,7 @@ struct CleanupHistoryView: View {
                     LazyVStack(spacing: 8) {
                         ForEach(store.entries) { entry in
                             HStack(spacing: 10) {
-                                Image(systemName: entry.errorMessages.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                                    .foregroundStyle(entry.errorMessages.isEmpty ? AppColor.success : AppColor.danger)
+                                CleanupOutcomeIcon(cancelled: entry.wasCancelled == true, hasErrors: !entry.errorMessages.isEmpty)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(entry.libraryName)
                                         .font(AppFont.callout(.semibold))
@@ -85,7 +88,8 @@ struct CleanupHistoryView: View {
                                     .foregroundStyle(AppColor.secondaryText)
                                     if let delta = entry.availableSpaceChange {
                                         Text(
-                                            "可用空间变化 \(delta < 0 ? "−" : "+")\(FormatHelpers.bytes(delta.magnitude > UInt64(Int64.max) ? Int64.max : Int64(delta.magnitude)))"
+                                            String(format: String(localized: "卷可用空间变化 %@"),
+                                                (delta < 0 ? "−" : "+") + FormatHelpers.bytes(Int64(clamping: delta.magnitude)))
                                         )
                                         .font(AppFont.small(.medium))
                                         .foregroundStyle(AppColor.secondaryText)
@@ -94,16 +98,22 @@ struct CleanupHistoryView: View {
                                 }
                                 Spacer()
                                 if !entry.trashedItems.isEmpty {
-                                    Button("恢复") {
-                                        guard !isRestoring else { return }
-                                        isRestoring = true
-                                        Task {
-                                            restoreMessage = await store.restore(entry)
-                                            isRestoring = false
+                                    if entry.volumes?[entry.libraryURL.path] != nil
+                                        && entry.trashedItems.contains(where: {
+                                            $0.snapshot != nil && entry.volumes?[$0.originalURL.path] != nil
+                                        })
+                                    {
+                                        Button("恢复") {
+                                            guard !isRestoring else { return }
+                                            isRestoring = true
+                                            Task {
+                                                restoreMessage = await store.restore(entry)
+                                                isRestoring = false
+                                            }
                                         }
+                                        .buttonStyle(.borderless)
+                                        .disabled(isRestoring || store.isBusy || libraryStore?.isCleaning == true)
                                     }
-                                    .buttonStyle(.borderless)
-                                    .disabled(isRestoring || store.isBusy)
                                     if entry.vaultID != nil {
                                         Button("原位还原") {
                                             guard !isRestoring else { return }
@@ -114,15 +124,15 @@ struct CleanupHistoryView: View {
                                             }
                                         }
                                         .buttonStyle(.borderless)
-                                        .disabled(isRestoring || store.isBusy)
+                                        .disabled(isRestoring || store.isBusy || libraryStore?.isCleaning == true)
                                     }
                                     Button("废纸篓") { Task { await store.showInTrash(entry) } }
                                         .buttonStyle(.borderless)
-                                        .disabled(isRestoring || store.isBusy)
+                                        .disabled(isRestoring || store.isBusy || libraryStore?.isCleaning == true)
                                     if entry.trashedItems.contains(where: { $0.snapshot != nil }) {
                                         Button("清空本次") { entryToPurge = entry }
                                             .buttonStyle(.borderless)
-                                            .disabled(isRestoring || store.isBusy)
+                                            .disabled(isRestoring || store.isBusy || libraryStore?.isCleaning == true)
                                     }
                                 }
                             }
@@ -142,6 +152,19 @@ struct CleanupHistoryView: View {
         }
         .padding(24)
         .frame(minWidth: 620, minHeight: 460, alignment: .topLeading)
+        .alert(
+            String(localized: "释放这些隔离舱副本？"),
+            isPresented: Binding(
+                get: { !pendingVaultRelease.isEmpty }, set: { if !$0 { pendingVaultRelease = [] } }
+            ), presenting: pendingVaultRelease
+        ) { selected in
+            Button("释放", role: .destructive) {
+                Task { await libraryStore?.releaseOrphanedVaults(selected) }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { _ in
+            Text("将永久删除已核实的隔离舱副本，删除后无法原位还原。")
+        }
         .alert(
             String(localized: "永久删除本次清理的项目？"),
             isPresented: Binding(
@@ -223,7 +246,10 @@ struct CleanupHistoryView: View {
     @ViewBuilder
     private func orphanedVaultBanner(_ libraryStore: LibraryStore) -> some View {
         if !libraryStore.orphanedVaultEntries.isEmpty {
-            let total = libraryStore.orphanedVaultEntries.reduce(Int64(0)) { $0 + $1.freedSize }
+            let total = libraryStore.orphanedVaultEntries.reduce(Int64(0)) { sum, entry in
+                let result = sum.addingReportingOverflow(store.orphanCloneSizes[entry.id] ?? 0)
+                return result.overflow ? .max : result.partialValue
+            }
             HStack(spacing: 10) {
                 Image(systemName: "shippingbox.and.arrow.backward.fill")
                     .foregroundStyle(AppColor.warning)
@@ -241,9 +267,10 @@ struct CleanupHistoryView: View {
                 }
                 Spacer(minLength: 8)
                 Button(String(localized: "立即释放")) {
-                    Task { await libraryStore.releaseOrphanedVaults() }
+                    pendingVaultRelease = libraryStore.orphanedVaultEntries
                 }
                 .buttonStyle(.bordered)
+                .disabled(store.isBusy || libraryStore.isCleaning)
                 .controlSize(.small)
                 .help(String(localized: "删除这些批次的隔离舱克隆，真正回收磁盘空间"))
             }
@@ -267,6 +294,11 @@ struct CleanupHistoryView: View {
                             Text(String(format: String(localized: "上次清理中断：%@"), String(item.libraryName)))
                                 .font(AppFont.callout(.semibold))
                                 .lineLimit(1)
+                            if !item.isAvailable {
+                                Text("请连接原磁盘并检查访问权限。无法核实的旧任务请重新扫描。")
+                                    .font(AppFont.small(.medium))
+                                    .foregroundStyle(AppColor.warning)
+                            }
                             Text(
                                 String(
                                     format: String(localized: "%@ 项未完成 · %@"), String(item.pendingCount),
@@ -277,9 +309,11 @@ struct CleanupHistoryView: View {
                         }
                         Spacer(minLength: 6)
                         Button("重建待清计划") { libraryStore.rebuildInterruptedCleanup(item) }
+                            .disabled(!item.isAvailable || libraryStore.isCleaning || libraryStore.isPreflighting)
                             .buttonStyle(.borderless)
                             .foregroundStyle(AppColor.accent)
                         Button("忽略") { libraryStore.discardInterruptedCleanup(item) }
+                            .disabled(libraryStore.isCleaning)
                             .buttonStyle(.borderless)
                             .foregroundStyle(AppColor.secondaryText)
                     }

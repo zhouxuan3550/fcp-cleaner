@@ -44,7 +44,8 @@ final class LibraryScanQueue {
     private var active: [LibraryRecord.ID: LibraryRecord] = [:]
 
     /// 活跃卷数变化时放宽/收紧全局槽位：min(8, max(3, 活跃卷 × 2))。
-    private var globalLimit: Int { fixedLimit ?? min(8, max(3, pendingByVolume.count * 2)) }
+    var editingActive = false
+    private var globalLimit: Int { editingActive ? 1 : (fixedLimit ?? min(8, max(3, pendingByVolume.count * 2))) }
 
     init(limit: Int? = nil) { self.fixedLimit = limit.map { max(1, $0) } }
 

@@ -1,5 +1,5 @@
 // [INPUT]: 命令行参数（scan/clean 子命令或裸路径）。
-// [OUTPUT]: 单库/批量只读扫描与清理报告；退出码 0/1/2/3/4。
+// [OUTPUT]: 基于共享计划的单库/批量扫描与清理报告，退出码 0/1/2/3/4。
 // [POS]: fcp-library-scanner 入口；解析在 CLIParsing，批量在 BatchOperations。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -62,13 +62,10 @@ struct FCPLibraryScannerCLI {
                 lowValueCacheEnabled: parsed.lowValueOnly
             )
 
-            var plan =
+            let plan =
                 parsed.dryRun
-                ? try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: parsed.lowValueOnly))
+                ? try cliCleanupPlan(for: result, lowValueOnly: parsed.lowValueOnly, eventPattern: parsed.eventPattern)
                 : nil
-            if let existing = plan {
-                plan = filterPlan(existing, eventPattern: parsed.eventPattern)
-            }
             if parsed.json {
                 if let plan {
                     print(try CLIJSON.encode(DryRunReport(scan: result, plan: plan)))
@@ -133,20 +130,9 @@ struct FCPLibraryScannerCLI {
                 lowValueCacheEnabled: parsed.lowValueOnly
             )
 
-            var plan = try CleanupPlan(scanResult: result, categories: cliPlanCategories(lowValueOnly: parsed.lowValueOnly))
-            plan = filterPlan(plan, eventPattern: parsed.eventPattern)
-            // --keep-days：候选目录在 N 天内有修改则跳过（保护进行中工程）。
-            if parsed.keepDays > 0 {
-                let cutoff = Date().addingTimeInterval(-Double(parsed.keepDays) * 86_400)
-                plan = plan.filtering(
-                    keeping: Set(
-                        plan.entries.compactMap { entry in
-                            // 递归取子树最新 mtime：FCP 渲染帧写入深层目录，不会刷新
-                            // 候选顶层目录自身的 mtime（P0-3 缺陷 2）。
-                            let latest = latestModificationTime(entry.item.url) ?? .distantPast
-                            return latest < cutoff ? entry.item.url : nil
-                        }))
-            }
+            let plan = try cliCleanupPlan(
+                for: result, lowValueOnly: parsed.lowValueOnly, eventPattern: parsed.eventPattern, keepDays: parsed.keepDays
+            )
             guard !plan.entries.isEmpty else {
                 if parsed.json {
                     print("{\"entries\": [], \"schemaVersion\": 1, \"status\": \"nothing-to-clean\"}")
@@ -174,17 +160,20 @@ struct FCPLibraryScannerCLI {
                 ? await VaultManager.createVaultSnapshot(for: plan, vaultRoot: VaultManager.vaultRoot(for: libraryURL))
                 : nil
 
+            if !parsed.json, let vaultRecord {
+                print("隔离舱 vaultID：\(vaultRecord.id.uuidString)，估算 \(vaultRecord.estimatedBytes) 字节（CLI 不会自动清退）")
+            }
             let outcome = try await engine.execute(plan: plan)
             if parsed.json {
                 let report = CleanExecutionReport(
                     moved: outcome.movedToTrash.count,
                     freedBytes: outcome.freedAllocatedSize,
                     errors: outcome.errors.count,
-                    vaultID: vaultRecord?.id.uuidString
+                    vaultID: vaultRecord?.id.uuidString, vaultEstimatedBytes: vaultRecord?.estimatedBytes
                 )
                 print(try CLIJSON.encode(report))
             } else {
-                print("移入废纸篓 \(outcome.movedToTrash.count) 项，释放 \(outcome.freedAllocatedSize) 字节，\(outcome.errors.count) 项失败。")
+                print("移入废纸篓 \(outcome.movedToTrash.count) 项，共 \(outcome.freedAllocatedSize) 字节，\(outcome.errors.count) 项失败。")
                 for error in outcome.errors {
                     fputs("失败：\(error.localizedDescription)\n", stderr)
                 }

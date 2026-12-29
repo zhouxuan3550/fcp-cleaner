@@ -139,8 +139,12 @@ struct ScanErrorView: View {
                 .foregroundStyle(AppColor.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 520)
-            Button("重新扫描") { store.scan(library) }
-                .buttonStyle(HeaderButtonStyle(emphasized: true))
+            if case .known(.permissionDenied) = library.preflightFailure {
+                PreflightRecovery(store: store, record: library)
+            } else {
+                Button("重新扫描") { store.scan(library) }
+                    .buttonStyle(HeaderButtonStyle(emphasized: true))
+            }
         }
     }
 }

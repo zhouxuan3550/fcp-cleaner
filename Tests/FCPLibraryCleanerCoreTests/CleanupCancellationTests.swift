@@ -29,7 +29,8 @@ struct CleanupCancellationTests {
     @Test("cancelling mid-cleanup returns partial result and keeps remaining entries on disk")
 
     func cancelReturnsPartialResult() async throws {
-        let base = FileManager.default.temporaryDirectory
+        let base =
+            trashFixtureRoot
             .appendingPathComponent("fcp-cleanup-cancel-\(UUID().uuidString)", isDirectory: true)
         let library = base.appendingPathComponent("CancelLib.fcpbundle", isDirectory: true)
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)

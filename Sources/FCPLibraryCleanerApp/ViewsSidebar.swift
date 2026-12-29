@@ -1,5 +1,5 @@
 // [INPUT]: LibraryStore 的筛选、选择、扫描与批量清理状态。
-// [OUTPUT]: 主工作区、资源库侧栏、单行扫描进度与批量操作入口。
+// [OUTPUT]: 主工作区、资源库侧栏、扫描进度与独立于列表的批量操作入口。
 // [POS]: App 导航层；侧栏选择决定详情内容，不执行文件清理。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -16,7 +16,27 @@ struct MainWorkspace: View {
     /// 宽限期后仍未恢复（如磁盘休眠唤醒慢）则照常显示拖放区，不把用户锁在空白界面。
     @State private var restoreGraceElapsed = false
     var body: some View {
-        if store.libraries.isEmpty {
+        let showsBatchBar = store.showsBatchActionBar && !store.showsDashboard
+        workspace
+            .overlay(alignment: .bottomTrailing) {
+                if showsBatchBar {
+                    BatchActionBar(store: store)
+                        .padding(.trailing, LayoutMetrics.batchBarTrailingInset)
+                        .padding(.bottom, LayoutMetrics.batchBarBottomInset)
+                        .transition(
+                            .asymmetric(
+                                insertion: .opacity.combined(with: .offset(y: 16)),
+                                removal: .opacity.combined(with: .offset(y: 8))
+                            )
+                        )
+                }
+            }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: showsBatchBar)
+    }
+
+    @ViewBuilder
+    private var workspace: some View {
+        if store.libraries.isEmpty && !store.showsDashboard {
             if store.hasRestoredPersistedState || restoreGraceElapsed {
                 EmptyDropZone(store: store, isDropTargeted: isDropTargeted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -28,35 +48,21 @@ struct MainWorkspace: View {
                         restoreGraceElapsed = true
                     }
             }
+        } else if store.showsDashboard {
+            DashboardView(store: store)
         } else {
             HStack(alignment: .top, spacing: 12) {
                 LibrarySidebar(store: store, searchFocused: searchFocused)
                     .frame(width: LayoutMetrics.sidebarWidth)
-                ZStack(alignment: .bottomTrailing) {
-                    Group {
-                        if store.showsDashboard {
-                            DashboardView(store: store)
-                        } else if let library = store.selectedLibrary {
-                            LibraryPanel(library: library, store: store)
-                        } else {
-                            NoCleanupView(store: store)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if !store.batchSelectedIDs.isEmpty {
-                        BatchActionBar(store: store)
-                            .padding(.trailing, LayoutMetrics.batchBarTrailingInset)
-                            .padding(.bottom, LayoutMetrics.batchBarBottomInset)
-                            .transition(
-                                .asymmetric(
-                                    insertion: .opacity.combined(with: .offset(y: 16)),
-                                    removal: .opacity.combined(with: .offset(y: 8))
-                                )
-                            )
-                            .zIndex(10)
+                Group {
+                    if store.batchSelectedIDs.count > 1 && !store.showsBatchDetail {
+                        BatchChecklist(store: store)
+                    } else if let library = store.selectedLibrary {
+                        LibraryPanel(library: library, store: store)
+                    } else {
+                        NoCleanupView(store: store)
                     }
                 }
-                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: store.batchSelectedIDs.isEmpty)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -291,7 +297,7 @@ struct LibrarySidebar: View {
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .disabled(store.batchCleanableLibraries.isEmpty || store.isBatchCleaning || store.isPreflighting)
+                    .disabled(!store.hasSelectableBatchCandidates)
                     .accessibilityLabel(store.areAllCleanableLibrariesSelected ? String(localized: "取消全选") : String(localized: "全选"))
                     .help(store.areAllCleanableLibrariesSelected ? String(localized: "取消全选") : String(localized: "全选"))
                 }
@@ -309,7 +315,11 @@ struct LibrarySidebar: View {
                     volumeURL: volumeURL,
                     name: records.first?.volumeName ?? volumeURL.lastPathComponent,
                     libraries: records,
-                    totalCleanable: records.reduce(0) { $0 + $1.cleanableDisplaySize }
+                    totalCleanable: records.filter { store.canCleanRecord($0) }.reduce(0) { total, record in
+                        total + (record.scanResult?.cacheItems.filter {
+                            record.isPermitted($0) && (record.inventory.items[$0.url]?.volume ?? record.volumeURL) == volumeURL
+                        }.reduce(0) { $0 + $1.allocatedSize } ?? 0)
+                    }
                 )
             }
             .sorted {

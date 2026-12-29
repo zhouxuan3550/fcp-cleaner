@@ -11,96 +11,139 @@ import Testing
 
 @MainActor
 struct OrphanVaultTests {
-    private func makeDirectory() throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fcpc-orphan-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory
-    }
+    private struct Fixture {
+        let base: URL
+        let library: URL
+        let root: URL
+        let trash: URL
+        let history: URL
+        let batch: VaultRecord
+        let entry: CleanupHistoryEntry
+        let access: HistoryVaultAccess
 
-    private func entry(name: String, vaultID: UUID?, trashURL: URL?) -> CleanupHistoryEntry {
-        var entry = CleanupHistoryEntry(
-            id: UUID(), date: Date(), libraryName: name,
-            libraryURL: URL(fileURLWithPath: "/tmp/\(name).fcpbundle"),
-            freedSize: 4_000, itemCount: 1, categories: [.renderFiles], errorMessages: [],
-            trashedItems: [], vaultID: vaultID)
-        if let trashURL {
-            entry.trashedItems = [
-                CleanupHistoryFile(originalURL: entry.libraryURL.appendingPathComponent("Render Files"), trashURL: trashURL)
-            ]
+        init() async throws {
+            let fm = FileManager.default
+            let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let vault = dir.appendingPathComponent("vault", isDirectory: true)
+            let bin = dir.appendingPathComponent("trash", isDirectory: true)
+            let lib = dir.appendingPathComponent("Example.fcpbundle", isDirectory: true)
+            try fm.createDirectory(at: bin, withIntermediateDirectories: true)
+            for name in ["A", "B"] {
+                let event = lib.appendingPathComponent(name, isDirectory: true)
+                let render = event.appendingPathComponent("Render Files", isDirectory: true)
+                try fm.createDirectory(at: render, withIntermediateDirectories: true)
+                try Data("db".utf8).write(to: event.appendingPathComponent("CurrentVersion.fcpevent"))
+                try Data(repeating: 7, count: 4096).write(to: render.appendingPathComponent("media"))
+            }
+            try Data("db".utf8).write(to: lib.appendingPathComponent("CurrentVersion.flexolibrary"))
+            let result = try await LibraryScanner().scan(libraryURL: lib)
+            let plan = try CleanupPlan(scanResult: result, categories: [.renderFiles])
+            let created = await VaultManager.createVaultSnapshot(for: plan, vaultRoot: vault)
+            let record = try #require(created)
+            try #require(record.entries.count == 2)
+            let run = CleanupRun.capture(plan, startedAt: Date())
+            var files: [CleanupHistoryFile] = []
+            for original in plan.entries.map(\.id) {
+                let destination = bin.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                try fm.moveItem(at: original, to: destination)
+                files.append(
+                    CleanupHistoryFile(
+                        originalURL: original, trashURL: destination,
+                        snapshot: try TrashItemSnapshot.capture(at: destination)))
+            }
+            base = dir
+            library = lib
+            root = vault
+            trash = bin
+            history = dir.appendingPathComponent("History.json")
+            batch = record
+            entry = CleanupHistoryEntry(
+                id: run.id, date: Date(), libraryName: "Example", libraryURL: lib,
+                freedSize: plan.spaceToFree, itemCount: files.count, categories: [.renderFiles], errorMessages: [],
+                trashedItems: files, vaultID: record.id, volumes: run.volumes)
+            access = HistoryVaultAccess(root: { _ in vault }, trash: { _ in bin })
+            try JSONEncoder().encode([entry]).write(to: history)
         }
-        return entry
+
+        func empty() throws {
+            for item in entry.trashedItems { try FileManager.default.removeItem(at: item.trashURL) }
+        }
     }
 
-    @Test("废纸篓文件已清空的批次被识别为孤儿；文件还在的批次不误报")
+    @Test("只有原卷和批次均可核实且所有废纸篓条目确实不存在才可释放")
     func detectsOrphansOnlyWhenTrashEmptied() async throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let storageURL = directory.appendingPathComponent("History.json")
-        let goneTrash = directory.appendingPathComponent("gone-item", isDirectory: true)
-        let liveTrash = directory.appendingPathComponent("live-item", isDirectory: true)
-        try FileManager.default.createDirectory(at: liveTrash, withIntermediateDirectories: true)
-        try Data("x".utf8).write(to: liveTrash.appendingPathComponent("f"))
-
-        let entries = [
-            entry(name: "孤儿", vaultID: UUID(), trashURL: goneTrash),
-            entry(name: "在册", vaultID: UUID(), trashURL: liveTrash),
-            entry(name: "无舱", vaultID: nil, trashURL: goneTrash),
-        ]
-        try JSONEncoder().encode(entries).write(to: storageURL)
-
-        let store = CleanupHistoryStore(storageURL: storageURL)
+        let f = try await Fixture()
+        defer { try? FileManager.default.removeItem(at: f.base) }
+        let store = CleanupHistoryStore(storageURL: f.history, vaultAccess: f.access)
         await store.waitForLoad()
-        let orphans = await store.orphanedVaultEntries()
-        #expect(orphans.map(\.libraryName) == ["孤儿"], "只有「废纸篓空 + 有 vaultID」算孤儿，实际 \(orphans.map(\.libraryName))")
-    }
-
-    @Test("释放孤儿批次：vaultID 解除并落盘，返回释放估算；再次检测为空")
-    func releaseClearsAssociations() async throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let storageURL = directory.appendingPathComponent("History.json")
-        let orphan = entry(name: "孤儿", vaultID: UUID(), trashURL: directory.appendingPathComponent("gone", isDirectory: true))
-        try JSONEncoder().encode([orphan]).write(to: storageURL)
-
-        let store = CleanupHistoryStore(storageURL: storageURL)
-        await store.waitForLoad()
-        #expect(await store.orphanedVaultEntries().count == 1)
-
-        let freed = await store.releaseOrphanedVaults([orphan])
-        #expect(freed == orphan.freedSize)
-        #expect(store.entries.first { $0.id == orphan.id }?.vaultID == nil)
         #expect(await store.orphanedVaultEntries().isEmpty)
-        // 落盘：重新加载后关联仍为 nil。
-        #expect(await store.persistImmediately())
-        let reloaded = CleanupHistoryStore(storageURL: storageURL)
-        await reloaded.waitForLoad()
-        #expect(reloaded.entries.first { $0.id == orphan.id }?.vaultID == nil)
+        try f.empty()
+        #expect(await store.orphanedVaultEntries().map(\.id) == [f.entry.id])
+        #expect(store.orphanCloneSizes[f.entry.id] == f.batch.estimatedBytes)
+        var swapped = f.entry
+        swapped.volumes?[f.entry.trashedItems[0].originalURL.path] = "different-volume"
+        #expect(f.access.orphanSize(swapped) == nil)
+        try FileManager.default.removeItem(at: f.trash)
+        #expect(await store.orphanedVaultEntries().isEmpty)
+        #expect(await store.releaseOrphanedVaults([f.entry]) == 0)
+        #expect(store.entries.first?.vaultID == f.batch.id)
+        #expect(VaultManager.loadRecord(id: f.batch.id, in: f.root) != nil)
     }
 
-    @Test("store 感知刷新：废纸篓清空后孤儿条目出现在列表，释放动作走完整链路")
-    func storeLevelRefreshAndRelease() async throws {
-        let directory = try makeDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let storageURL = directory.appendingPathComponent("History.json")
-        let trashURL = directory.appendingPathComponent("item", isDirectory: true)
-        try FileManager.default.createDirectory(at: trashURL, withIntermediateDirectories: true)
-        let orphan = entry(name: "孤儿", vaultID: UUID(), trashURL: trashURL)
-        try JSONEncoder().encode([orphan]).write(to: storageURL)
+    @Test("实际释放后才解除并落盘，失败保留关联")
+    func releaseClearsAssociations() async throws {
+        let f = try await Fixture()
+        defer { try? FileManager.default.removeItem(at: f.base) }
+        try f.empty()
+        let store = CleanupHistoryStore(storageURL: f.history, vaultAccess: f.access)
+        await store.waitForLoad()
+        let freed = await store.releaseOrphanedVaults([f.entry])
+        #expect(freed == f.entry.freedSize)
+        #expect(VaultManager.loadRecord(id: f.batch.id, in: f.root) == nil)
+        let reloaded = CleanupHistoryStore(storageURL: f.history, vaultAccess: f.access)
+        await reloaded.waitForLoad()
+        #expect(reloaded.entries.count == 1)
+        #expect(reloaded.entries.first?.vaultID == nil)
+    }
 
-        let store = LibraryStore()
-        store.cleanupHistory.overrideEntriesForTesting([orphan], storageURL: storageURL)
-        // 废纸篓文件还在：不算孤儿。
+    @Test("部分清空只处理已验证项目，余下副本可在重启后完整还原")
+    func partialPurgeKeepsRemainingClones() async throws {
+        let f = try await Fixture()
+        defer { try? FileManager.default.removeItem(at: f.base) }
+        let survivor = f.entry.trashedItems[1]
+        try Data("changed".utf8).write(to: survivor.trashURL.appendingPathComponent("new"))
+        let outcome = TrashPurgeService.purge(f.entry.trashedItems, trashRoot: { _ in f.trash })
+        try #require(outcome.removed == [f.entry.trashedItems[0]] && outcome.failedCount == 1)
+        #expect(!f.access.removeAfterPurge(f.entry, outcome: outcome))
+        let batch = try #require(VaultManager.loadRecord(id: f.batch.id, in: f.root))
+        let restored = VaultManager.restoreSnapshot(batch, allowedOriginalURLs: [survivor.originalURL])
+        #expect(restored.restored == [survivor.originalURL])
+        #expect(!FileManager.default.fileExists(atPath: f.entry.trashedItems[0].originalURL.path))
+    }
+
+    @Test("所有条目明确清空后可释放整批")
+    func fullPurgeReleasesBatch() async throws {
+        let f = try await Fixture()
+        defer { try? FileManager.default.removeItem(at: f.base) }
+        let outcome = TrashPurgeService.purge(f.entry.trashedItems, trashRoot: { _ in f.trash })
+        #expect(f.access.removeAfterPurge(f.entry, outcome: outcome))
+        #expect(VaultManager.loadRecord(id: f.batch.id, in: f.root) == nil)
+    }
+
+    @Test("清空后刷新孤儿提示并显式释放")
+    func storeLevelRefreshAndRelease() async throws {
+        let f = try await Fixture()
+        defer { try? FileManager.default.removeItem(at: f.base) }
+        let history = CleanupHistoryStore(storageURL: f.history, vaultAccess: f.access)
+        await history.waitForLoad()
+        let store = LibraryStore(restoreOnInit: false, cleanupHistory: history)
         await store.refreshOrphanedVaultEntries()
         #expect(store.orphanedVaultEntries.isEmpty)
-        // 用户清空废纸篓：识别为孤儿。
-        try FileManager.default.removeItem(at: trashURL)
+        try f.empty()
         await store.refreshOrphanedVaultEntries()
-        #expect(store.orphanedVaultEntries.map(\.id) == [orphan.id])
-        // 释放：关联解除、列表清空、弹出通知。
+        #expect(store.orphanedVaultEntries.map(\.id) == [f.entry.id])
         await store.releaseOrphanedVaults()
         #expect(store.orphanedVaultEntries.isEmpty)
-        #expect(store.cleanupNotice != nil)
-        #expect(store.cleanupNotice?.customSummary?.isEmpty == false)
+        #expect(store.cleanupNotice?.errorCount == 0)
     }
 }

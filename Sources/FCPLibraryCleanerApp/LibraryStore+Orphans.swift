@@ -109,10 +109,7 @@ extension LibraryStore {
     }
 
     var totalCleanableSize: Int64 {
-        libraries.reduce(Int64(0)) { partial, record in
-            let size = effectiveCleanableSize(for: record)
-            return size >= Self.minimumCleanableSize ? partial + size : partial
-        }
+        volumeTotals().values.reduce(0, +)
     }
 
     func showMainWindow() {
@@ -134,6 +131,8 @@ extension LibraryStore {
             showMainWindow()
             return
         }
+        showsDashboard = false
+        showsBatchDetail = false
         batchSelectedIDs = Set(records.map(\.id))
         selectedID = records.first?.id
         showMainWindow()

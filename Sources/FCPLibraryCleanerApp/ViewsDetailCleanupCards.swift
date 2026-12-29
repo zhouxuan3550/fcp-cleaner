@@ -59,12 +59,12 @@ struct CleanupList: View {
     @State private var showsAllItems = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let previewLimit = 10
-    init(result: LibraryScanResult, scannedAt: Date?) {
+    init(result: LibraryScanResult, scannedAt: Date?, excluding: Set<URL> = []) {
         self.result = result
         self.scannedAt = scannedAt
         var summary: [CacheCategory: (count: Int, size: Int64)] = [:]
         var items: [CacheCategory: [CacheItem]] = [:]
-        for item in result.cacheItems {
+        for item in result.cacheItems where !excluding.contains(item.url) {
             let current = summary[item.category] ?? (0, 0)
             summary[item.category] = (current.count + 1, current.size + item.allocatedSize)
             items[item.category, default: []].append(item)
@@ -233,7 +233,7 @@ struct CleanupActionBar: View {
                         .font(AppFont.caption(.medium))
                         .foregroundStyle(AppColor.tertiaryText)
                         .lineLimit(1)
-                } else if library.pendingFreedSize == 0, let estimate = result.reclaimableEstimate {
+                } else if library.pendingFreedSize == 0, library.spaceToFree == result.confirmedCleanableSize, let estimate = result.reclaimableEstimate {
                     Text(reclaimEstimateText(estimate))
                         .font(AppFont.caption(.medium))
                         .foregroundStyle(AppColor.tertiaryText)
@@ -256,7 +256,7 @@ struct CleanupActionBar: View {
                 }
                 .buttonStyle(PrimaryActionButtonStyle(enabled: !isBelowThreshold && !store.isPreflighting && !store.isCleaning))
                 .frame(width: LayoutMetrics.cleanupActionCardWidth)
-                .disabled(isBelowThreshold || store.isPreflighting || store.isCleaning)
+                .disabled(isBelowThreshold || !store.canCleanRecord(library) || store.isPreflighting || store.isCleaning)
                 .help(actionHelp)
             }
         }
@@ -291,6 +291,7 @@ struct CleanupActionBar: View {
         if store.isCleaning && store.cleaningLibraryID == library.id {
             return String(format: String(localized: "正在清理 %@/%@"), String(store.singleCleanupCompleted), String(store.singleCleanupTotal))
         }
+        if library.editingLock { return String(localized: "剪辑中 · 已保护") }
         if isBelowThreshold {
             return String(format: String(localized: "低于 %@"), String(FormatHelpers.bytes(LibraryStore.minimumCleanableSize)))
         }
@@ -352,8 +353,7 @@ struct CleanupStatus: View {
                     }
                 } else if let cleanup = library.lastCleanup {
                     HStack(spacing: 8) {
-                        Image(systemName: cleanup.errors.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                            .foregroundStyle(cleanup.errors.isEmpty ? AppColor.success : AppColor.danger)
+                        CleanupOutcomeIcon(cancelled: cleanup.wasCancelled, hasErrors: !cleanup.errors.isEmpty)
                         Text(String(format: String(localized: "移入废纸篓 %@"), String(FormatHelpers.bytes(cleanup.freedAllocatedSize))))
                         if let before = library.cleanupBeforeSize, let after = library.cleanupAfterSize {
                             Text("\(FormatHelpers.bytes(before)) → \(FormatHelpers.bytes(after))")
@@ -365,22 +365,15 @@ struct CleanupStatus: View {
             }
             .font(AppFont.callout(.medium))
             if library.cleanupError != nil {
-                Text(recoveryAdvice)
+                Text((library.preflightFailure ?? .unknown).advice)
                     .font(AppFont.small(.medium))
                     .foregroundStyle(AppColor.secondaryText)
-                if let failure = library.preflightFailure {
-                    Button(requiresRescan(failure) ? String(localized: "重新扫描") : String(localized: "重新检查")) {
-                        if requiresRescan(failure) {
-                            store.scan(library, force: true)
-                        } else if library.failedCleanupPlan != nil {
-                            store.requestRetry(library)
-                        } else {
-                            store.requestClean(library)
-                        }
+                if library.preflightFailure != nil {
+                    PreflightRecovery(store: store, record: library)
+                    if let report = library.accessReport {
+                        Text(report.mounted ? (report.writable ? String(localized: "可写") : String(localized: "只读")) : String(localized: "磁盘已断开"))
+                            .font(.caption).foregroundStyle(AppColor.secondaryText)
                     }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(AppColor.accent)
-                    .disabled(store.isPreflighting || store.isCleaning || library.isScanning || library.isQueued)
                 }
             }
             if library.cleanupError == nil, let snapshotDate = library.lastCleanup?.snapshotDate {
@@ -398,7 +391,7 @@ struct CleanupStatus: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(AppColor.accent)
-                .disabled(store.isPreflighting || store.isCleaning)
+                .disabled(store.isPreflighting || store.isCleaning || library.isScanning || library.isQueued)
             }
         }
         .padding(.horizontal, 14)
@@ -412,33 +405,4 @@ struct CleanupStatus: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
-    private func requiresRescan(_ failure: PreflightFailure) -> Bool {
-        switch failure {
-        case .unknown, .known(.volumeOffline), .known(.invalidLibrary), .known(.unknownStructure),
-            .known(.fileChanged), .known(.scanIncomplete):
-            true
-        case .known(.libraryInUse), .known(.readOnlyVolume), .known(.permissionDenied), .known(.trashFailed):
-            false
-        }
-    }
-
-    private var recoveryAdvice: String {
-        guard case .some(.known(let error)) = library.preflightFailure else {
-            return String(localized: "检查资源库和磁盘状态，仍失败时请重新扫描。")
-        }
-        switch error {
-        case .libraryInUse:
-            return String(localized: "在 Final Cut Pro 中关闭此资源库；若仍受阻，退出 FCP 后重新检查。")
-        case .volumeOffline:
-            return String(localized: "连接原磁盘并确认已挂载，然后重新扫描。")
-        case .readOnlyVolume:
-            return String(localized: "检查磁盘只读状态和缓存目录的写入权限，再重新检查。")
-        case .permissionDenied:
-            return String(localized: "在 Finder 中检查资源库和缓存目录的访问权限，再重新检查。")
-        case .invalidLibrary, .unknownStructure, .fileChanged, .scanIncomplete:
-            return String(localized: "资源库或缓存已变化，请重新扫描后再清理。")
-        case .trashFailed:
-            return String(localized: "检查磁盘空间和废纸篓权限，再重新检查。")
-        }
-    }
 }

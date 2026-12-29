@@ -44,6 +44,7 @@ struct CleanupHistoryEntry: Codable, Identifiable, Sendable {
     let categories: [CacheCategory]
     let errorMessages: [String]
     var trashedItems: [CleanupHistoryFile]
+    var wasCancelled: Bool? = nil
     var availableSpaceChange: Int64? = nil
 
     /// 清理前创建的 APFS 本地快照时间（仅内置卷、设置开启时存在）。
@@ -57,6 +58,9 @@ struct CleanupHistoryEntry: Codable, Identifiable, Sendable {
 
     /// 清理前创建的隔离舱批次（可原位还原）；过期清退后历史仍在、按钮自动消失。
     var vaultID: UUID? = nil
+    /// 已提交的移动与原卷身份不受随后恢复、清空或同路径新渲染影响。
+    var completedOriginalURLs: [URL]? = nil
+    var volumes: [String: String]? = nil
 }
 
 /// 清理历史仓库。主线程只持有内存快照；档案的加载与落盘全部在 `AtomicFileStore`
@@ -74,10 +78,21 @@ final class CleanupHistoryStore {
     private(set) var entries: [CleanupHistoryEntry] = []
     /// 磁盘档案是否已就位。
     private(set) var isLoaded = false
+    private(set) var canPersist = true
+    private(set) var orphanCloneSizes: [UUID: Int64] = [:]
     private(set) var isPurging = false
     private(set) var isRestoring = false
     private(set) var isRecovering = false
     var isBusy: Bool { isPurging || isRestoring || isRecovering }
+
+    func purgeAllVaults(in roots: [URL]) async {
+        guard !isBusy, canPersist else { return }
+        isPurging = true
+        defer { isPurging = false }
+        let removed = await VaultManager.purgeAllConfirmed(in: roots)
+        clearVaultAssociations(removed)
+        if !removed.isEmpty { await persistImmediately() }
+    }
 
     @ObservationIgnored private let archive: AtomicFileStore<[CleanupHistoryEntry]>
     /// 加载完成前到达的内存变更，按先后顺序回放。
@@ -87,7 +102,10 @@ final class CleanupHistoryStore {
 
     /// 默认走真实 Application Support 档案；测试注入临时路径隔离，
     /// 注入时跳过全局废纸篓日志恢复（不触碰真实用户数据）。
-    init(storageURL: URL? = nil) {
+    @ObservationIgnored private let vaultAccess: HistoryVaultAccess
+
+    init(storageURL: URL? = nil, vaultAccess: HistoryVaultAccess = HistoryVaultAccess()) {
+        self.vaultAccess = vaultAccess
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("com.fcpcleaner.app", isDirectory: true)
         // durable：清空废纸篓后的条目位置要靠这份档案找回，落盘并刷盘才算写入成功。
@@ -107,7 +125,15 @@ final class CleanupHistoryStore {
 
     private func loadFromDisk() async {
         guard !isLoaded else { return }
-        var merged = await archive.load() ?? []
+        var merged: [CleanupHistoryEntry]
+        do {
+            merged = try await archive.readChecked() ?? []
+        } catch {
+            canPersist = false
+            isLoaded = true
+            Self.logger.error("无法读取清理历史，保留原档案并停止写入")
+            return
+        }
         let replay = deferredMutations
         deferredMutations.removeAll()
         for mutation in replay {
@@ -165,10 +191,10 @@ final class CleanupHistoryStore {
         libraryURL: URL,
         plan: CleanupPlan,
         result: CleanupResult,
-        volumeName: String? = nil
+        volumeName: String? = nil, id: UUID = UUID(), volumes: [String: String]? = nil
     ) -> UUID {
         let entry = CleanupHistoryEntry(
-            id: UUID(),
+            id: id,
             date: Date(),
             libraryName: libraryName,
             libraryURL: libraryURL,
@@ -179,10 +205,11 @@ final class CleanupHistoryStore {
             trashedItems: result.trashedItems.map {
                 CleanupHistoryFile(originalURL: $0.originalURL, trashURL: $0.trashURL, snapshot: $0.snapshot)
             },
-            snapshotDate: result.snapshotDate,
+            wasCancelled: result.wasCancelled, snapshotDate: result.snapshotDate,
             elapsedSeconds: result.elapsedSeconds,
             volumeName: volumeName,
-            vaultID: result.vaultID
+            vaultID: result.vaultID,
+            completedOriginalURLs: result.movedToTrash, volumes: volumes
         )
         mutate { list in
             list.insert(entry, at: 0)
@@ -191,12 +218,29 @@ final class CleanupHistoryStore {
         return entry.id
     }
 
-    /// 「立即释放全部隔离舱」收尾：解除所有历史条目的隔离舱关联并落盘。
-    /// 红线：vaultID 置 nil 后必须落盘，否则重启后旧批次关联复活。
-    func clearAllVaultAssociations() {
+    /// 崩溃发生在逐项日志已写、历史未提交之间时，从回执重建历史。按轮次幂等。
+    func recoverMoves(_ runs: [CleanupRun]) async -> Bool {
+        await waitForLoad()
+        for run in runs where !run.moved.isEmpty && !entries.contains(where: { $0.id == run.id }) {
+            let moved = run.plan.filtering(keeping: Set(run.moved))
+            let files = run.files.map { TrashedItem(originalURL: $0.originalURL, trashURL: $0.trashURL, snapshot: $0.snapshot) }
+            let result = CleanupResult(
+                movedToTrash: run.moved, trashedItems: files, freedAllocatedSize: moved.spaceToFree,
+                errors: [], vaultID: run.vaultID)
+            append(
+                libraryName: run.plan.libraryURL.deletingPathExtension().lastPathComponent,
+                libraryURL: run.plan.libraryURL, plan: moved, result: result, id: run.id, volumes: run.volumes)
+        }
+        return await persistImmediately()
+    }
+
+    /// 只有实际被清退的批次才解除关联。离线和权限失败保留恢复入口。
+    func clearVaultAssociations(_ removed: Set<UUID>) {
+        guard !removed.isEmpty else { return }
         mutate { list in
-            for index in list.indices where list[index].vaultID != nil {
-                list[index].vaultID = nil
+            let counts = Dictionary(grouping: list.compactMap(\.vaultID), by: { $0 })
+            for index in list.indices {
+                if let id = list[index].vaultID, removed.contains(id), counts[id]?.count == 1 { list[index].vaultID = nil }
             }
         }
     }
@@ -223,40 +267,33 @@ final class CleanupHistoryStore {
         isRestoring = true
         defer { isRestoring = false }
 
-        let libraryURL = entry.libraryURL
-        // 占用探测与搬移一律在后台执行。
-        let (libraryInUse, outcome) = await Task.detached(priority: .userInitiated) { () -> (Bool, VaultRestoreResult) in
-            guard !LibraryUseDetector().libraryIsInUse(libraryURL) else {
-                return (true, VaultRestoreResult(restored: [], conflicts: [], integrityFailures: []))
-            }
-            guard let record = VaultManager.loadRecord(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL)) else {
-                return (false, VaultRestoreResult(restored: [], conflicts: [], integrityFailures: []))
-            }
-            return (false, VaultManager.restoreSnapshot(record))
+        let access = vaultAccess
+        let outcome = await Task.detached(priority: .userInitiated) { () -> Result<VaultRestoreResult, CleanupError> in
+            if let error = LibraryUseDetector().blockingError(for: entry.libraryURL) { return .failure(error) }
+            guard let record = access.record(entry) else { return .failure(.volumeOffline(entry.libraryURL)) }
+            let allowed = Set(entry.trashedItems.map(\.originalURL))
+            return .success(VaultManager.restoreSnapshot(record, allowedOriginalURLs: allowed))
         }.value
-        guard !libraryInUse else {
-            return String(localized: "Final Cut Pro 正在使用此资源库，无法原位还原")
+        guard case .success(let result) = outcome else {
+            if case .failure(.volumeOffline) = outcome { return String(localized: "无法读取隔离舱批次，请检查原磁盘和保留期。") }
+            if case .failure(let error) = outcome { return error.localizedDescription }
+            return String(localized: "没有可恢复的项目")
         }
-        if outcome.restored.isEmpty {
-            if !outcome.conflicts.isEmpty || !outcome.integrityFailures.isEmpty {
-                return String(localized: "原位还原未完成：原路径已被占用或内容校验未通过")
-            }
-            return String(localized: "隔离舱批次已过期清退，无法原位还原")
-        }
-        // 仅在无冲突且无校验失败时清理空批次并解除关联；部分失败时保留剩余克隆以便排查。
-        let incompleteCount = outcome.conflicts.count + outcome.integrityFailures.count
-        if incompleteCount == 0 {
-            await Task.detached(priority: .utility) {
-                VaultManager.removeBatch(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL))
+        let incomplete = result.conflicts.count + result.integrityFailures.count
+        if incomplete == 0 {
+            let removed = await Task.detached(priority: .utility) {
+                guard let batch = access.record(entry), batch.entries.isEmpty else { return false }
+                return VaultManager.removeBatch(id: vaultID, in: access.root(entry.libraryURL))
             }.value
-            mutate { list in
-                if let index = list.firstIndex(where: { $0.id == entry.id }) {
-                    list[index].vaultID = nil
-                }
+            if removed {
+                clearVaultAssociations([vaultID])
+                guard await persistImmediately() else { return CleanupError.recoveryWriteFailed.localizedDescription }
             }
-            return String(format: String(localized: "已原位还原 %@"), FormatHelpers.bytes(entry.freedSize))
         }
-        return String(format: String(localized: "已原位还原 %@ 项，%@ 项未完成"), String(outcome.restored.count), String(incompleteCount))
+        if result.restored.isEmpty {
+            return String(localized: "原位还原未完成：原路径已被占用或内容校验未通过")
+        }
+        return String(format: String(localized: "已原位还原 %@ 项，%@ 项未完成"), String(result.restored.count), String(incomplete))
     }
 
     /// 启动与清理后清退过期隔离舱批次（按各卷舱位 + 家目录舱位）。
@@ -265,51 +302,57 @@ final class CleanupHistoryStore {
         guard retentionDays > 0 else { return }
 
         let interval = TimeInterval(retentionDays) * 86_400
-        Task.detached(priority: .utility) {
-            let roots =
-                [VaultManager.homeVaultRoot()]
-                + libraryURLs.compactMap {
-                    VaultManager.vaultRoot(for: $0)
-                }
-            for root in Set(roots) {
-                VaultManager.purgeExpiredSnapshots(in: root, olderThan: interval)
-            }
-        }
-    }
-
-    /// 废纸篓孤儿批次检测：带 vaultID 的历史条目，其废纸篓文件已被用户在 Finder
-    /// 清空（一个都不在了）而隔离舱克隆还持有 APFS 块引用——这是「清空了废纸篓
-    /// 空间却不动」的直接原因（clonefile 块共享，克隆不删引用不归零）。
-    /// 文件存在性检查全部在后台；返回仍需处理的条目（新 → 旧）。
-    func orphanedVaultEntries() async -> [CleanupHistoryEntry] {
-        let candidates = entries.filter { $0.vaultID != nil && !$0.trashedItems.isEmpty }
-        guard !candidates.isEmpty else { return [] }
-        let itemURLs = candidates.map { $0.trashedItems.map(\.trashURL) }
-        let alive = await Task.detached(priority: .utility) {
-            itemURLs.map { urls in urls.contains { FileManager.default.fileExists(atPath: $0.path) } }
-        }.value
-        return zip(candidates, alive).compactMap { entry, anyAlive in anyAlive ? nil : entry }
-    }
-
-    /// 批量释放指定历史条目的隔离舱克隆（孤儿批次处理入口），返回释放的估算字节数。
-    @discardableResult
-    func releaseOrphanedVaults(_ orphans: [CleanupHistoryEntry]) async -> Int64 {
-        var freed: Int64 = 0
-        for orphan in orphans {
-            guard let vaultID = orphan.vaultID else { continue }
-            let libraryURL = orphan.libraryURL
-            let bytes = orphan.freedSize
-            await Task.detached(priority: .utility) {
-                VaultManager.removeBatch(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL))
+        Task {
+            await waitForLoad()
+            let removed = await Task.detached(priority: .utility) {
+                let roots = VaultManager.allVaultRoots(for: libraryURLs)
+                return VaultManager.purgeExpiredConfirmed(in: roots, olderThan: interval)
             }.value
-            mutate { list in
-                if let index = list.firstIndex(where: { $0.id == orphan.id }) {
-                    list[index].vaultID = nil
-                }
+            if !removed.isEmpty {
+                clearVaultAssociations(removed)
+                await persistImmediately()
             }
-            freed += bytes
         }
-        return freed
+    }
+
+    func orphanedVaultEntries() async -> [CleanupHistoryEntry] {
+        let access = vaultAccess
+        let candidates = entries.filter { $0.vaultID != nil && !$0.trashedItems.isEmpty }
+        let sizes = await Task.detached(priority: .utility) {
+            candidates.reduce(into: [UUID: Int64]()) { result, entry in
+                result[entry.id] = access.orphanSize(entry)
+            }
+        }.value
+        orphanCloneSizes = sizes
+        return candidates.filter { sizes[$0.id] != nil }
+    }
+
+    /// 每次手动释放前再次核实原卷及废纸篓。只有已移除的批次参与累加。
+    func releaseOrphanedVaults(_ orphans: [CleanupHistoryEntry]) async -> Int64 {
+        guard !isBusy else { return 0 }
+        isPurging = true
+        defer { isPurging = false }
+        let access = vaultAccess
+        let requestedIDs = Set(orphans.map(\.id))
+        let current = entries.filter { requestedIDs.contains($0.id) }
+        let (removed, bytes) = await Task.detached(priority: .utility) {
+            var removed = Set<UUID>()
+            var bytes: Int64 = 0
+            for entry in current {
+                guard let vaultID = entry.vaultID, let size = access.orphanSize(entry),
+                    VaultManager.removeBatch(id: vaultID, in: access.root(entry.libraryURL))
+                else { continue }
+                removed.insert(vaultID)
+                let total = bytes.addingReportingOverflow(size)
+                bytes = total.overflow ? .max : total.partialValue
+            }
+            return (removed, bytes)
+        }.value
+        if !removed.isEmpty {
+            clearVaultAssociations(removed)
+            await persistImmediately()
+        }
+        return bytes
     }
 
     /// 在 Finder 中定位仍在废纸篓里的项目；都不在了则打开废纸篓。存在性检查在后台。
@@ -368,17 +411,15 @@ final class CleanupHistoryStore {
                 TrashPurgeJournal.clear(at: journalURL)
             }.value
         }
-        // 永久删除必须同步清掉隔离舱克隆：APFS CoW 块共享意味着不清克隆
-        // 就没有真正释放磁盘空间。
-        if let vaultID = entry.vaultID, !outcome.removed.isEmpty {
-            let libraryURL = entry.libraryURL
-            await Task.detached(priority: .utility) {
-                VaultManager.removeBatch(id: vaultID, in: VaultManager.vaultRoot(for: libraryURL))
+        guard await persistImmediately() else { return CleanupError.recoveryWriteFailed.localizedDescription }
+        let access = vaultAccess
+        if let vaultID = entry.vaultID {
+            let removed = await Task.detached(priority: .utility) {
+                access.removeAfterPurge(entry, outcome: outcome)
             }.value
-            mutate { list in
-                if let index = list.firstIndex(where: { $0.id == entryID }) {
-                    list[index].vaultID = nil
-                }
+            if removed {
+                clearVaultAssociations([vaultID])
+                guard await persistImmediately() else { return CleanupError.recoveryWriteFailed.localizedDescription }
             }
         }
         if outcome.removed.isEmpty { return String(localized: "没有可清空的项目；项目可能已变化或缺少校验信息") }
@@ -401,20 +442,15 @@ final class CleanupHistoryStore {
                 return RestoreOutcome(restored: [], failures: 0, libraryInUse: true)
             }
 
-            let fileManager = FileManager.default
             var restored = Set<CleanupHistoryFile>()
 
             var failures = 0
             for item in trashedItems {
-                guard fileManager.fileExists(atPath: item.trashURL.path),
-                    !fileManager.fileExists(atPath: item.originalURL.path),
-                    fileManager.isWritableFile(atPath: item.originalURL.deletingLastPathComponent().path)
-                else {
-                    failures += 1
-                    continue
-                }
                 do {
-                    try fileManager.moveItem(at: item.trashURL, to: item.originalURL)
+                    guard let libraryVolume = entry.volumes?[libraryURL.path],
+                        let expected = entry.volumes?[item.originalURL.path], CleanupRun.volume(item.trashURL) == expected
+                    else { throw CleanupError.volumeOffline(item.trashURL) }
+                    try TrashRestoreService.restore(item, libraryURL: libraryURL, libraryVolume: libraryVolume)
                     restored.insert(item)
                 } catch {
                     failures += 1
@@ -430,7 +466,10 @@ final class CleanupHistoryStore {
                 list[index].trashedItems.removeAll { outcome.restored.contains($0) }
             }
         }
-        if outcome.restored.isEmpty { return outcome.failures > 0 ? String(localized: "没有可恢复的项目") : String(localized: "项目已不在废纸篓") }
+        if !outcome.restored.isEmpty, !(await persistImmediately()) { return CleanupError.recoveryWriteFailed.localizedDescription }
+        if outcome.restored.isEmpty {
+            return outcome.failures > 0 ? String(localized: "无法核实原项目或原位置已占用，请在废纸篓中查看。") : String(localized: "项目已不在废纸篓")
+        }
         return outcome.failures == 0
             ? String(format: String(localized: "已恢复 %@ 项"), String(outcome.restored.count))
             : String(format: String(localized: "已恢复 %@ 项，%@ 项失败"), String(outcome.restored.count), String(outcome.failures))
@@ -516,12 +555,13 @@ final class CleanupHistoryStore {
 
     /// 防抖落盘：扫描 / 清理风暴期间的连续变更合并为一次写入。
     private func persist() {
-        archive.schedule(entries)
+        if canPersist { archive.schedule(entries) }
     }
 
     /// 立即落盘并等到写完（崩溃恢复路径用）。返回是否写入成功。
     @discardableResult
     func persistImmediately() async -> Bool {
+        guard canPersist && isLoaded else { return false }
         do {
             try await archive.save(entries)
             return true

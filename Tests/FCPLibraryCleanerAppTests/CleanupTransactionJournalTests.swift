@@ -1,3 +1,8 @@
+// [INPUT]: 临时事务日志与清理计划。
+// [OUTPUT]: 覆盖独立轮次提交与日志兼容。
+// [POS]: App 清理恢复回归。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 import Testing
 
@@ -30,7 +35,7 @@ struct CleanupTransactionJournalTests {
         #expect(loaded?.plans.first?.libraryURL == libraryURL)
         #expect(loaded?.plans.first?.spaceToFree == 50)
 
-        await journal.clear()
+        await journal.finish(ids: Set(loaded?.runs.map(\.id) ?? []))
         await #expect(journal.load() == nil)
     }
 
@@ -45,12 +50,14 @@ struct CleanupTransactionJournalTests {
         let firstURL = URL(fileURLWithPath: "/Volumes/RAID/第一库.fcpbundle")
 
         let secondURL = URL(fileURLWithPath: "/Volumes/RAID/第二库.fcpbundle")
-        await journal.begin(plans: [try makePlan(libraryURL: firstURL), try makePlan(libraryURL: secondURL)])
+        let runs = await journal.begin(plans: [try makePlan(libraryURL: firstURL), try makePlan(libraryURL: secondURL)])
+        let started = try #require(runs)
+        try #require(started.count == 2)
 
-        await journal.finish(libraryURLs: [firstURL])
+        await journal.finish(ids: [started[0].id])
         await #expect(journal.load()?.plans.map(\.libraryURL) == [secondURL])
 
-        await journal.finish(libraryURLs: [secondURL])
+        await journal.finish(ids: [started[1].id])
         await #expect(journal.load() == nil)
     }
 

@@ -1,21 +1,37 @@
+// [INPUT]: 临时样本与当前构建的命令行工具。
+// [OUTPUT]: 参数约束和计划范围回归结果。
+// [POS]: Core 测试，命令行只做预演。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import FCPLibraryCleanerCore
 import Foundation
 import Testing
 
-/// WP-5：CLI 行为测试（真实进程跑编译产物）。
-/// 覆盖单库/批量 scan、批量 dry-run 零落盘、--keep-days 保护新渲染、用法错误退出码。
 private struct CLITestError: Error { let message: String }
 
+/// 仅在临时工作目录中运行只读扫描和清理预演。
 struct CLIBehaviorTests {
     private let base = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
+    private final class TestBundleToken {}
+
     private func cliBinary() throws -> URL {
+        // swift test --scratch-path 时优先选择测试包同目录的本轮产物，避免跑到默认目录的旧 CLI。
+        let products = Bundle(for: TestBundleToken.self).bundleURL.deletingLastPathComponent()
+        if let path = ProcessInfo.processInfo.environment["FCP_TEST_PRODUCTS_DIR"] {
+            let binary = URL(fileURLWithPath: path, isDirectory: true).appendingPathComponent("fcp-library-scanner")
+            guard FileManager.default.isExecutableFile(atPath: binary.path) else {
+                throw CLITestError(message: "指定构建目录没有可执行的 fcp-library-scanner")
+            }
+            return binary
+        }
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let candidates = [
+            products.appendingPathComponent("fcp-library-scanner"),
             root.appendingPathComponent(".build/debug/fcp-library-scanner"),
             root.appendingPathComponent(".build/arm64-apple-macosx/debug/fcp-library-scanner"),
             root.appendingPathComponent(".build/x86_64-apple-macosx/debug/fcp-library-scanner"),
@@ -27,8 +43,11 @@ struct CLIBehaviorTests {
     }
 
     private func runCLI(_ arguments: [String]) throws -> (exit: Int32, stdout: String, stderr: String) {
+        try #require(!arguments.contains("--force"), "CLI 行为测试只允许只读扫描与预演")
         let process = Process()
         process.executableURL = try cliBinary()
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        process.currentDirectoryURL = base
         process.arguments = arguments
         let outPipe = Pipe()
 
@@ -48,6 +67,23 @@ struct CLIBehaviorTests {
         )
     }
 
+    private func reports(for arguments: [String]) throws -> [[String: Any]] {
+        let run = try runCLI(arguments + ["--json"])
+        try #require(run.exit == 0, "\(run.stderr)")
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(run.stdout.utf8)) as? [String: Any])
+        #expect(json["schemaVersion"] as? Int == 1)
+        return json["libraries"] as? [[String: Any]] ?? [json]
+    }
+
+    private func plannedRules(_ report: [String: Any]) throws -> [String] {
+        let plan = try #require(report["plan"] as? [String: Any])
+        let entries = try #require(plan["entries"] as? [[String: Any]])
+        return try entries.map { entry in
+            let item = try #require(entry["item"] as? [String: Any])
+            return try #require(item["ruleID"] as? String)
+        }.sorted()
+    }
+
     /// 含深层渲染帧的库 fixture：Render Files/High Quality Media/uuid 子目录。
     private func makeLibrary(name: String, in parent: URL? = nil) throws -> URL {
         let root = parent ?? base
@@ -65,16 +101,16 @@ struct CLIBehaviorTests {
         return library
     }
 
-    /// 递归快照：相对路径 → 内容哈希（目录记为空串），用于零落盘断言。
-    private func snapshot(_ root: URL) throws -> [String: String] {
-        var result: [String: String] = [:]
-        let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey])!
+    /// 小型临时样本逐文件比较内容，目录保留尾部斜线。
+    private func snapshot(_ root: URL) throws -> [String: Data] {
+        var result: [String: Data] = [:]
+        let enumerator = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]))
         for case let url as URL in enumerator {
             let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
-            if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
-                result[relative] = ""
+            if try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
+                result[relative + "/"] = Data()
             } else {
-                result[relative] = (try? Data(contentsOf: url)).map { String($0.count) } ?? "?"
+                result[relative] = try Data(contentsOf: url)
             }
         }
         return result
@@ -153,18 +189,110 @@ struct CLIBehaviorTests {
         #expect(try snapshot(parent) == before, "Dry-Run 改动了磁盘")
     }
 
-    @Test("clean --force --keep-days 1：深层子目录的新渲染帧不被删除")
-
-    func keepDaysProtectsFreshDeepRenders() throws {
-        let library = try makeLibrary(name: "Fresh")
+    @Test("空路径和空白 Event 均为用法错误，不得默认为工作目录或全库")
+    func rejectEmptyScope() throws {
         defer { try? FileManager.default.removeItem(at: base) }
+        let library = try makeLibrary(name: "Scope")
+        let blanks = ["", " \t\n", "　"]
+        for blank in blanks {
+            #expect(try runCLI([blank]).exit == 2)
+        }
+        for command in ["scan", "clean"] {
+            let args = [command, "--dry-run", "--path"]
+            #expect(try runCLI(args + ["--json"]).exit == 2)
+            #expect(try runCLI(args + [library.path, "--event", "--json"]).exit == 2)
+            for blank in blanks {
+                #expect(try runCLI(args + [blank]).exit == 2)
+                for path in [library.path, base.path] {
+                    #expect(try runCLI(args + [path, "--event", blank]).exit == 2)
+                }
+            }
+        }
+    }
 
-        let before = try snapshot(library)
+    @Test("低价值计划只含波形与缩略图，单库和批量的 scan 与 clean 使用同一范围")
+    func lowValueOnlyPlans() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let library = try makeLibrary(name: "Mixed")
+        for path in [
+            "Shared Render Files", "Shared Proxy Media", "Shared Optimized Media",
+            "Event One/Transcoded Media/Proxy Media", "Event One/Optimized Media",
+            "Event One/Render Files/Peaks Data", "Event One/Render Files/Thumbnail Media",
+            "Event Two/Render Files/Peaks Data",
+        ] {
+            let directory = library.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data(repeating: 0x42, count: 4096).write(to: directory.appendingPathComponent("cache.bin"))
+        }
+        try Data("db".utf8).write(to: library.appendingPathComponent("Event Two/CurrentVersion.fcpevent"))
+        let before = try snapshot(base)
+        for path in [library.path, base.path] {
+            for command in [["scan", "--plan"], ["clean", "--dry-run"]] {
+                let args = command + ["--path", path, "--low-value-only"]
+                let all = try reports(for: args)
+                try #require(all.count == 1)
+                #expect(try plannedRules(all[0]) == ["event.peaks-data", "event.peaks-data", "event.thumbnail-media"])
+                let one = try reports(for: args + ["--event", "event one"])
+                try #require(one.count == 1)
+                #expect(try plannedRules(one[0]) == ["event.peaks-data", "event.thumbnail-media"])
+                #expect(one[0]["vaultID"] == nil)
+            }
+        }
+        let normal = try reports(for: ["clean", "--path", library.path, "--dry-run"])
+        let rules = try plannedRules(#require(normal.first))
+        #expect(rules.contains("event.proxy-media") && rules.contains("event.render-files"))
+        #expect(!rules.contains("event.peaks-data"))
+        #expect(try snapshot(base) == before)
+    }
 
-        let run = try runCLI(["clean", "--path", library.path, "--force", "--keep-days", "1", "--json"])
-        #expect(run.exit == 0, "\(run.stderr)")
-        #expect(run.stdout.contains("nothing-to-clean"), "\(run.stdout)")
-        #expect(try snapshot(library) == before, "--keep-days 未保护新渲染帧")
+    @Test("keep-days 保护深层新帧和无法取得子项修改时间的空目录，仍允许旧缓存")
+    func keepDaysProtectsFreshDeepRenders() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let library = try makeLibrary(name: "Fresh")
+        let render = library.appendingPathComponent("Event One/Render Files")
+        let old = library.appendingPathComponent("Shared Proxy Media")
+        let empty = library.appendingPathComponent("Shared Optimized Media")
+        let recent = library.appendingPathComponent("Shared Render Files")
+        for directory in [old, empty, recent] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        let oldDate = Date().addingTimeInterval(-3 * 86_400)
+        for directory in [old, recent] {
+            let file = directory.appendingPathComponent("frame.mov")
+            try Data("old".utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: oldDate], ofItemAtPath: file.path)
+        }
+        // 让深层新渲染帧成为 Render Files 内唯一的新时间戳。
+        let directories = try FileManager.default.subpathsOfDirectory(atPath: render.path)
+            .map { render.appendingPathComponent($0) }
+            .filter { try $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true }
+        try #require(directories.count == 2)
+        for directory in directories + [render, old, empty] {
+            try FileManager.default.setAttributes([.modificationDate: oldDate], ofItemAtPath: directory.path)
+        }
+
+        let before = try snapshot(base)
+        for path in [library.path, base.path] {
+            let args = ["clean", "--path", path, "--dry-run", "--keep-days", "1"]
+            let all = try reports(for: args)
+            try #require(all.count == 1)
+            #expect(try plannedRules(all[0]) == ["library.shared-proxy-media"])
+            let fresh = try reports(for: args + ["--event", "One"])
+            #expect(fresh.first?["status"] as? String == "nothing-to-clean")
+        }
+        #expect(try snapshot(base) == before)
+    }
+
+    @Test("清理帮助说明隔离舱留存与关闭方式")
+    func vaultHelp() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let help = try runCLI(["clean", "--help"])
+        #expect(help.exit == 0)
+        #expect(help.stdout.contains("--no-vault"))
+        #expect(help.stdout.contains("隔离舱"))
+        #expect(help.stdout.contains("不会自动清退"))
+        #expect(help.stdout.contains("vaultID"))
+        #expect(help.stdout.contains("vaultEstimatedBytes"))
     }
 
     @Test("用法错误一律退出码 2：缺 --path 值 / 缺 --keep-days 值 / 未知 --format")
@@ -190,7 +318,7 @@ struct CLIBehaviorTests {
         #expect(unknownFlag.exit == 2)
     }
 
-    @Test("WP-5 自动化参数：schemaVersion=1、--event 精确过滤、--max-depth 限制目录发现深度")
+    @Test("WP-5 自动化参数：schemaVersion=1、--event 子串过滤、--max-depth 限制目录发现深度")
     func automationFlagsAndSchemaVersion() throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let shallowDir = base.appendingPathComponent("Work", isDirectory: true)

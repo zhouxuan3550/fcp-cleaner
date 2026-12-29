@@ -51,7 +51,7 @@ public struct LibraryScanner: Sendable {
         let standardizedURL = libraryURL.standardizedFileURL
         let limit = maximumConcurrentFingerprints
         // detached 任务不继承调用方取消；显式接通到 ScanControl 与内部检查。
-        let task = Task.detached(priority: .userInitiated) {
+        let task = Task.detached(priority: control.conserveIO ? .utility : .userInitiated) {
             try await Self.performScan(
                 libraryURL: standardizedURL, control: control, lowValueCacheEnabled: lowValueCacheEnabled, fingerprintLimit: limit,
                 onProgress: onProgress, onPartialResults: onPartialResults)
@@ -399,7 +399,7 @@ public struct LibraryScanner: Sendable {
             var next = 0
             var inFlight = 0
             while next < urls.count || inFlight > 0 {
-                if next < urls.count && inFlight < limit {
+                if next < urls.count && inFlight < (control.conserveIO ? 1 : limit) {
                     let index = next
                     next += 1
                     inFlight += 1

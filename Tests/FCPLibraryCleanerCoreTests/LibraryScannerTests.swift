@@ -1,3 +1,8 @@
+// [INPUT]: 临时库与可选的专用废纸篓测试卷。
+// [OUTPUT]: 扫描结果与逐项复核的回归结果。
+// [POS]: Core 资源库测试。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import Foundation
 import Testing
 
@@ -290,7 +295,7 @@ struct LibraryScannerTests {
         let mutator = Mutator(target: second)
 
         let result = try await CleanupEngine(isFinalCutProRunning: { mutator.check() }).execute(plan: plan)
-        defer { result.trashedItems.forEach { try? FileManager.default.removeItem(at: $0.trashURL) } }
+        defer { for item in result.trashedItems { try? FileManager.default.removeItem(at: item.trashURL) } }
         #expect(result.movedToTrash.contains(plan.entries[0].item.url))
 
         let trashed = try #require(result.trashedItems.first)
@@ -379,7 +384,7 @@ struct LibraryScannerTests {
         let result = try await CleanupEngine(isLibraryInUse: { url in
             url.standardizedFileURL == otherLibrary.standardizedFileURL
         }).execute(plan: plan)
-        defer { result.trashedItems.forEach { try? FileManager.default.removeItem(at: $0.trashURL) } }
+        defer { for item in result.trashedItems { try? FileManager.default.removeItem(at: item.trashURL) } }
 
         #expect(result.movedToTrash.count == 1)
         #expect(result.trashedItems.count == 1)
@@ -523,7 +528,7 @@ private enum MockLibrary {
     }
 
     static func make() throws -> Fixture {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".fcpbundle")
+        let root = trashFixtureRoot.appendingPathComponent(UUID().uuidString + ".fcpbundle")
 
         let event = root.appendingPathComponent("Event One")
         try FileManager.default.createDirectory(at: event, withIntermediateDirectories: true)
@@ -546,4 +551,12 @@ private enum MockLibrary {
     private static func data(_ value: String) -> Data {
         Data(repeating: 0x41, count: max(8_192, value.utf8.count))
     }
+}
+
+/// 会调用系统废纸篓的测试优先把样本建在显式指定的测试卷，避免 Foundation 忽略 TMPDIR。
+var trashFixtureRoot: URL {
+    guard let root = ProcessInfo.processInfo.environment["FCP_PURGE_TEST_VOLUME"] else {
+        return FileManager.default.temporaryDirectory
+    }
+    return URL(fileURLWithPath: root, isDirectory: true)
 }

@@ -10,7 +10,6 @@ import SwiftUI
 struct AppSettings: View {
     @Bindable var store: LibraryStore
     @State private var vaultSummary: VaultSummary?
-    @State private var backupsSummary: FinalCutBackupsSummary?
     @State private var copiedCLIInstallCommand = false
     @State private var showsPurgeAllConfirmation = false
     @State private var isPurgingAllVaults = false
@@ -67,36 +66,6 @@ struct AppSettings: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                 }
-            }
-            if !store.possibleOrphanCaches.isEmpty {
-                DisclosureGroup(String(format: String(localized: "疑似孤立缓存（%@）"), String(store.possibleOrphanCaches.count))) {
-                    ScrollView {
-                        VStack(spacing: 8) {
-                            ForEach(store.possibleOrphanCaches) { cache in
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(cache.url.lastPathComponent).lineLimit(1)
-                                        Text(
-                                            cache.allocatedBytes.map {
-                                                String(format: String(localized: "识别缓存 %@"), String(FormatHelpers.bytes($0)))
-                                            } ?? String(localized: "大小不可用")
-                                        )
-                                        .font(AppFont.caption())
-                                        .foregroundStyle(AppColor.secondaryText)
-                                    }
-                                    Spacer()
-                                    Button("显示") { NSWorkspace.shared.activateFileViewerSelecting([cache.url]) }
-                                        .buttonStyle(.borderless)
-                                }
-                                .help(cache.url.path)
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 150)
-                    .padding(.top, 4)
-                }
-                .font(AppFont.callout(.medium))
-                .help("仅识别工作目录中的疑似缓存文件夹，无法确认其是否被其他资源库使用。")
             }
             if !store.ignoredLibraryDirectories.isEmpty {
                 sectionHeader(String(localized: "已忽略目录（自动发现不再扫描）"))
@@ -186,32 +155,6 @@ struct AppSettings: View {
                 .font(AppFont.caption(.medium))
                 .foregroundStyle(AppColor.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            if let backupsSummary, backupsSummary.totalBackupCount > 0 {
-                HStack(spacing: 10) {
-                    Text(
-                        backupsSummary.staleCountOver30Days > 0
-                            ? String(
-                                format: String(localized: "Final Cut 自动备份：%@ 个（共 %@，超 30 天 %@）"),
-                                String(backupsSummary.totalBackupCount),
-                                String(FormatHelpers.bytes(backupsSummary.totalAllocatedSize)),
-                                String(FormatHelpers.bytes(backupsSummary.staleBytesOver30Days))
-                            )
-                            : String(
-                                format: String(localized: "Final Cut 自动备份：%@ 个（共 %@）"),
-                                String(backupsSummary.totalBackupCount),
-                                String(FormatHelpers.bytes(backupsSummary.totalAllocatedSize))
-                            )
-                    )
-                    .font(AppFont.callout(.medium))
-                    .foregroundStyle(AppColor.secondaryText)
-                    Spacer(minLength: 0)
-                    Button(String(localized: "在 Finder 中打开")) {
-                        NSWorkspace.shared.open(backupsSummary.backupsRoot)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-            }
             Divider()
             sectionHeader(String(localized: "通知与外观"))
             Toggle("完成与空间通知", isOn: $store.notificationsEnabled)
@@ -260,7 +203,6 @@ struct AppSettings: View {
         .frame(maxWidth: .infinity)
         .task {
             await refreshVaultSummary()
-            backupsSummary = await FinalCutBackupsAudit.audit()
         }
         .alert(String(localized: "释放全部隔离舱？"), isPresented: $showsPurgeAllConfirmation) {
             Button(String(localized: "释放"), role: .destructive) {
@@ -283,6 +225,7 @@ struct AppSettings: View {
     }
 
     private func purgeAllVaults() async {
+        guard !store.isCleaning, !store.cleanupHistory.isBusy else { return }
         isPurgingAllVaults = true
         defer { isPurgingAllVaults = false }
 
@@ -291,8 +234,9 @@ struct AppSettings: View {
         let roots = await Task.detached(priority: .utility) {
             VaultManager.allVaultRoots(for: libraryURLs)
         }.value
-        _ = await VaultManager.purgeAllSnapshots(in: roots)
-        store.cleanupHistory.clearAllVaultAssociations()
+        guard !store.isCleaning else { return }
+        await store.cleanupHistory.purgeAllVaults(in: roots)
+        await store.refreshOrphanedVaultEntries()
         await refreshVaultSummary()
     }
 

@@ -1,3 +1,8 @@
+// [INPUT]: 临时文件和可注入的进程检查工具。
+// [OUTPUT]: 验证占用判定、兜底超时与进程身份。
+// [POS]: Core 占用检测回归。
+// [PROTOCOL]: Update this header on change, then check AGENTS.md
+
 import AppKit
 import Darwin
 import Foundation
@@ -136,9 +141,9 @@ struct LibraryUseDetectorTests {
 
         let started = Date()
 
-        let inUse = detector.detectInUse(processIdentifier: 999_999, libraryPath: "/tmp/any.fcpbundle")
+        let inUse = detector.probeWithLsof(processIdentifier: getpid(), watchedPaths: ["/tmp/any.fcpbundle"])
 
-        #expect(inUse)
+        #expect(inUse == nil)
         #expect(Date().timeIntervalSince(started) < 3)
     }
 
@@ -155,9 +160,9 @@ struct LibraryUseDetectorTests {
 
         let started = Date()
 
-        let inUse = detector.detectInUse(processIdentifier: 999_999, libraryPath: "/tmp/any.fcpbundle")
+        let inUse = detector.probeWithLsof(processIdentifier: getpid(), watchedPaths: ["/tmp/any.fcpbundle"])
 
-        #expect(inUse)
+        #expect(inUse == nil)
         #expect(Date().timeIntervalSince(started) < 5, "Timeout must return promptly instead of blocking on the tool")
     }
 
@@ -167,8 +172,9 @@ struct LibraryUseDetectorTests {
         // /usr/bin/true exits 0 immediately without printing any "n<path>" line.
         let detector = LibraryUseDetector(lsofPath: "/usr/bin/true", timeoutSeconds: 5)
 
-        let inUse = detector.detectInUse(processIdentifier: 999_999, libraryPath: "/tmp/any.fcpbundle")
+        let inUse = detector.probeWithLsof(processIdentifier: getpid(), watchedPaths: ["/tmp/any.fcpbundle"])
 
         #expect(inUse == false)
+        #expect(detector.detectInUse(processIdentifier: 999_999, libraryPath: "/tmp/any.fcpbundle"))
     }
 }

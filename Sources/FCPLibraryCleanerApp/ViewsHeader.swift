@@ -33,7 +33,7 @@ struct AppHeader: View {
                 Image(systemName: "folder")
             }
             .buttonStyle(HeaderButtonStyle())
-            .disabled(store.selectedLibrary == nil)
+            .disabled(store.showsDashboard || store.selectedLibrary == nil)
             .accessibilityLabel("在 Finder 中显示")
             .help("在 Finder 中显示当前资源库")
             Button {
@@ -42,7 +42,7 @@ struct AppHeader: View {
                 Image(systemName: "chart.bar.doc.horizontal")
             }
             .buttonStyle(HeaderButtonStyle())
-            .accessibilityLabel("总览")
+            .accessibilityLabel("总览").accessibilityValue(store.showsDashboard ? String(localized: "按盘腾空间") : String(localized: "资源库"))
             .help("总览：合计、各卷压力与推荐")
             Button {
                 openWindow(id: AuxiliaryWindowID.history)

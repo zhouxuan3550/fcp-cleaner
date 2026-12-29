@@ -190,7 +190,7 @@ struct SingleCleanConfirmationSheet: View {
                         CleanConfirmation(
                             record: confirmation.record,
                             plan: selectedPlan,
-                            isRetry: confirmation.isRetry
+                            isRetry: confirmation.isRetry, resuming: confirmation.resuming
                         ))
                     dismiss()
                 } label: {
@@ -198,7 +198,7 @@ struct SingleCleanConfirmationSheet: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(SheetDestructiveButtonStyle())
-                .disabled(includedURLs.isEmpty)
+                .disabled(includedURLs.isEmpty || store.cleanupHistory.isBusy)
                 .opacity(includedURLs.isEmpty ? 0.4 : 1)
                 .help(includedURLs.isEmpty ? String(localized: "请至少勾选一个条目") : "")
             }
@@ -285,7 +285,7 @@ struct BatchCleanConfirmationSheet: View {
     }
 
     private var filteredConfirmation: BatchCleanConfirmation {
-        BatchCleanConfirmation(entries: filteredEntries)
+        BatchCleanConfirmation(entries: filteredEntries, scope: confirmation.scope)
     }
 
     var body: some View {
@@ -298,11 +298,30 @@ struct BatchCleanConfirmationSheet: View {
                     .background(AppColor.danger)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(String(format: String(localized: "批量清理 %@ 个资源库？"), String(filteredEntries.count)))
-                        .font(AppFont.title(.semibold, design: .rounded))
+                    Text(
+                        confirmation.entries.isEmpty
+                            ? String(localized: "没有通过预检的资源库")
+                            : String(format: String(localized: "批量清理 %@ 个资源库？"), String(filteredEntries.count))
+                    )
+                    .font(AppFont.title(.semibold, design: .rounded))
                     Text(String(format: String(localized: "共 %@"), String(FormatHelpers.bytes(filteredConfirmation.totalSpaceToFree))))
                         .font(AppFont.callout(.medium))
                         .foregroundStyle(AppColor.secondaryText)
+                    if let gap = confirmation.goalGap, !filteredEntries.isEmpty {
+                        let range = SpaceRange(filteredEntries.flatMap { $0.plan.entries.map(\.item) })
+                        if let lower = range.minimum, let upper = range.maximum {
+                            Text(String(format: String(localized: "清空后预计回收 %@–%@"),
+                                FormatHelpers.bytes(lower), FormatHelpers.bytes(upper))).font(.caption)
+                            if upper < gap {
+                                Text(String(format: String(localized: "仍差至少 %@"), FormatHelpers.bytes(gap - upper)))
+                                    .font(.caption).foregroundStyle(AppColor.warning)
+                            } else if lower < gap {
+                                Text("可能不足").font(.caption).foregroundStyle(AppColor.warning)
+                            }
+                        } else {
+                            Text("仅显示候选体积，实际回收量未知").font(.caption)
+                        }
+                    }
                     if let seconds = store.estimatedBatchCleanupDuration(
                         entries: filteredEntries.map { (bytes: $0.plan.spaceToFree, volumeID: $0.record.volumeID) }
                     ) {
@@ -312,98 +331,127 @@ struct BatchCleanConfirmationSheet: View {
                     }
                 }
             }
-            Picker("按活跃期过滤", selection: $agePreset) {
-                ForEach(EventAgePreset.allCases) { preset in
-                    Text(preset.batchTitle).tag(preset)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            ScrollView {
-                VStack(spacing: 0) {
-                    if filteredEntries.isEmpty {
-                        Text("所选活跃期内没有可清理的旧 Event")
-                            .font(AppFont.small(.medium))
-                            .foregroundStyle(AppColor.tertiaryText)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 24)
-                    }
-                    ForEach(filteredEntries, id: \.record.id) { entry in
-                        DisclosureGroup(
-                            isExpanded: Binding(
-                                get: { expandedLibraryIDs.contains(entry.record.id) },
-                                set: { expanded in
-                                    if expanded {
-                                        expandedLibraryIDs.insert(entry.record.id)
-                                    } else {
-                                        expandedLibraryIDs.remove(entry.record.id)
-                                    }
-                                }
-                            )
-                        ) {
-                            VStack(spacing: 0) {
-                                ForEach(CacheCategory.displayCases(in: entry.plan.entries.map(\.item.category)), id: \.self) { category in
-                                    let size = entry.plan.entries
-                                        .filter { $0.item.category == category }
-                                        .reduce(Int64(0)) { $0 + $1.item.allocatedSize }
-                                    if size > 0 {
-                                        HStack(spacing: 10) {
-                                            Image(systemName: category.iconName)
-                                                .font(AppFont.small(.semibold))
-                                                .foregroundStyle(AppColor.accent)
-                                                .frame(width: 20)
-                                            Text(category.chineseName)
-                                                .font(AppFont.small(.medium))
-                                            Spacer()
-                                            Text(FormatHelpers.bytes(size))
-                                                .font(AppFont.small(design: .monospaced))
-                                                .foregroundStyle(AppColor.secondaryText)
-                                        }
-                                        .padding(.vertical, 4)
-                                        .padding(.leading, 22)
-                                    }
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "square.stack.3d.up.fill")
-                                    .font(AppFont.small(.semibold))
-                                    .foregroundStyle(AppColor.accent)
-                                Text(entry.record.displayName)
-                                    .font(AppFont.callout(.medium))
-                                    .lineLimit(1)
-                                Spacer()
-                                Text(FormatHelpers.bytes(entry.plan.spaceToFree))
-                                    .font(AppFont.callout(design: .monospaced))
+            if !confirmation.blocked.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("以下资源库已跳过", systemImage: "exclamationmark.triangle")
+                        .font(AppFont.callout(.semibold))
+                        .foregroundStyle(AppColor.warning)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(confirmation.blocked) { item in
+                                HStack {
+                                    Text(verbatim: item.name + " · " + item.reason)
+                                    .font(AppFont.small(.medium))
                                     .foregroundStyle(AppColor.secondaryText)
+                                    .textSelection(.enabled)
+                                    Spacer()
+                                    if let record = store.libraries.first(where: { $0.id == item.id }) {
+                                        PreflightRecovery(store: store, record: record, dismissSheet: { dismiss() })
+                                    }
+                                }
                             }
-                            .padding(.vertical, 7)
-                        }
-                        .tint(AppColor.secondaryText)
-                        if entry.record.id != filteredEntries.last?.record.id {
-                            Divider().overlay(AppColor.border)
-                        }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(height: min(132, CGFloat(confirmation.blocked.count) * 60))
+                }
+            }
+            if !confirmation.entries.isEmpty {
+                Picker("按活跃期过滤", selection: $agePreset) {
+                    ForEach(EventAgePreset.allCases) { preset in
+                        Text(preset.batchTitle).tag(preset)
                     }
                 }
-                .padding(.horizontal, 14)
-            }
-            .frame(maxHeight: 280)
-            .background(AppColor.panel)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            SecurityPreflightFlowView()
-            HStack(spacing: 10) {
-                Button("取消") { dismiss() }
-                    .buttonStyle(SheetSecondaryButtonStyle())
-                Button {
-                    store.performConfirmedBatchCleanup(filteredConfirmation)
-                    dismiss()
-                } label: {
-                    Text("全部移入废纸篓")
-                        .frame(maxWidth: .infinity)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if filteredEntries.isEmpty {
+                            Text("所选活跃期内没有可清理的旧 Event")
+                                .font(AppFont.small(.medium))
+                                .foregroundStyle(AppColor.tertiaryText)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 24)
+                        }
+                        ForEach(filteredEntries, id: \.record.id) { entry in
+                            DisclosureGroup(
+                                isExpanded: Binding(
+                                    get: { expandedLibraryIDs.contains(entry.record.id) },
+                                    set: { expanded in
+                                        if expanded {
+                                            expandedLibraryIDs.insert(entry.record.id)
+                                        } else {
+                                            expandedLibraryIDs.remove(entry.record.id)
+                                        }
+                                    }
+                                )
+                            ) {
+                                VStack(spacing: 0) {
+                                    ForEach(CacheCategory.displayCases(in: entry.plan.entries.map(\.item.category)), id: \.self) {
+                                        category in
+                                        let size = entry.plan.entries
+                                            .filter { $0.item.category == category }
+                                            .reduce(Int64(0)) { $0 + $1.item.allocatedSize }
+                                        if size > 0 {
+                                            HStack(spacing: 10) {
+                                                Image(systemName: category.iconName)
+                                                    .font(AppFont.small(.semibold))
+                                                    .foregroundStyle(AppColor.accent)
+                                                    .frame(width: 20)
+                                                Text(category.chineseName)
+                                                    .font(AppFont.small(.medium))
+                                                Spacer()
+                                                Text(FormatHelpers.bytes(size))
+                                                    .font(AppFont.small(design: .monospaced))
+                                                    .foregroundStyle(AppColor.secondaryText)
+                                            }
+                                            .padding(.vertical, 4)
+                                            .padding(.leading, 22)
+                                        }
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "square.stack.3d.up.fill")
+                                        .font(AppFont.small(.semibold))
+                                        .foregroundStyle(AppColor.accent)
+                                    Text(entry.record.displayName)
+                                        .font(AppFont.callout(.medium))
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Text(FormatHelpers.bytes(entry.plan.spaceToFree))
+                                        .font(AppFont.callout(design: .monospaced))
+                                        .foregroundStyle(AppColor.secondaryText)
+                                }
+                                .padding(.vertical, 7)
+                            }
+                            .tint(AppColor.secondaryText)
+                            if entry.record.id != filteredEntries.last?.record.id {
+                                Divider().overlay(AppColor.border)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 14)
                 }
-                .buttonStyle(SheetDestructiveButtonStyle())
-                .disabled(filteredEntries.isEmpty)
-                .opacity(filteredEntries.isEmpty ? 0.4 : 1)
+                .frame(maxHeight: 280)
+                .background(AppColor.panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                SecurityPreflightFlowView()
+            }
+            HStack(spacing: 10) {
+                Button(confirmation.entries.isEmpty ? String(localized: "关闭") : String(localized: "取消")) { dismiss() }
+                    .buttonStyle(SheetSecondaryButtonStyle())
+                if !confirmation.entries.isEmpty {
+                    Button {
+                        store.performConfirmedBatchCleanup(filteredConfirmation)
+                        dismiss()
+                    } label: {
+                        Text(confirmation.blocked.isEmpty ? String(localized: "全部移入废纸篓") : String(format: String(localized: "仅处理通过的 %@ 个库"), String(filteredEntries.count)))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SheetDestructiveButtonStyle())
+                    .disabled(filteredEntries.isEmpty || store.cleanupHistory.isBusy)
+                    .opacity(filteredEntries.isEmpty ? 0.4 : 1)
+                }
             }
         }
         .padding(22)
@@ -418,9 +466,8 @@ struct CleanupSummarySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: summary.errorCount == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                CleanupOutcomeIcon(cancelled: summary.wasCancelled, hasErrors: summary.errorCount > 0)
                     .font(.system(size: summaryIconSize, weight: .semibold))
-                    .foregroundStyle(summary.errorCount == 0 ? AppColor.success : AppColor.danger)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(summary.title)
                         .font(AppFont.title(.semibold, design: .rounded))
@@ -437,8 +484,7 @@ struct CleanupSummarySheet: View {
                 LazyVStack(spacing: 8) {
                     ForEach(summary.libraries) { library in
                         HStack(spacing: 10) {
-                            Image(systemName: library.succeeded ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                                .foregroundStyle(library.succeeded ? AppColor.success : AppColor.danger)
+                            CleanupOutcomeIcon(cancelled: library.cancelled, hasErrors: !library.succeeded)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(library.name)
                                     .font(AppFont.body(.semibold))
@@ -446,7 +492,7 @@ struct CleanupSummarySheet: View {
                                 if let errorMessage = library.errorMessage {
                                     Text(errorMessage)
                                         .font(AppFont.caption(.medium))
-                                        .foregroundStyle(AppColor.danger)
+                                        .foregroundStyle(library.cancelled ? AppColor.warning : AppColor.danger)
                                         .lineLimit(2)
                                 }
                             }

@@ -39,17 +39,21 @@ extension LibraryStore {
         }
         isEvaluatingLowSpace = true
         let threshold = Int64(lowSpaceWarningGB) * 1_024 * 1_024 * 1_024
-        let volumeURLs = Array(Set(libraries.map(\.volumeURL)))
+        let volumeURLs = Array(storageVolumes)
 
-        let nameByVolume = Dictionary(libraries.map { ($0.volumeURL, $0.volumeName) }, uniquingKeysWith: { first, _ in first })
+        let nameByVolume = Dictionary(uniqueKeysWithValues: volumeURLs.map { ($0, diskName($0)) })
 
-        let cleanableByVolume = Dictionary(grouping: libraries, by: \.volumeURL)
-            .mapValues { $0.reduce(Int64(0)) { $0 + $1.cleanableDisplaySize } }
+        let cleanableByVolume = volumeTotals()
         Task { [weak self] in
-            let lowSpaces = await Task.detached(priority: .utility) {
-                Self.probeVolumeAvailability(volumeURLs, threshold: threshold)
+            let capacities = await Task.detached(priority: .utility) {
+                Dictionary(uniqueKeysWithValues: volumeURLs.map { ($0, DiskCapacity.read($0)) })
             }.value
+            let lowSpaces = capacities.compactMap { (root, capacity) -> (volumeURL: URL, availableSize: Int64)? in
+                guard let free = capacity.available, free < threshold else { return nil }
+                return (root, free)
+            }
             guard let self else { return }
+            diskCapacities = capacities
             isEvaluatingLowSpace = false
             applyLowSpaceResults(
                 lowSpaces,
@@ -60,24 +64,6 @@ extension LibraryStore {
                 needsLowSpaceReevaluation = false
                 evaluateLowSpace()
             }
-        }
-    }
-
-    nonisolated private static func probeVolumeAvailability(
-        _ volumeURLs: [URL],
-        threshold: Int64
-    ) -> [(volumeURL: URL, availableSize: Int64)] {
-        volumeURLs.compactMap { volumeURL in
-            guard
-                let values = try? volumeURL.resourceValues(forKeys: [
-                    .volumeAvailableCapacityForImportantUsageKey,
-                    .volumeAvailableCapacityKey,
-                ]),
-                let available = values.volumeAvailableCapacityForImportantUsage
-                    ?? values.volumeAvailableCapacity.map(Int64.init),
-                available < threshold
-            else { return nil }
-            return (volumeURL, available)
         }
     }
 
@@ -135,25 +121,24 @@ extension LibraryStore {
     }
 
     /// 用户确认后的释放动作：删克隆、解除关联、立即重查并按释放量给一条通知。
-    func releaseOrphanedVaults() async {
-        let orphans = orphanedVaultEntries
+    func releaseOrphanedVaults(_ confirmed: [CleanupHistoryEntry]? = nil) async {
+        let orphans = confirmed ?? orphanedVaultEntries
         guard !orphans.isEmpty, !cleanupHistory.isBusy else { return }
         let freed = await cleanupHistory.releaseOrphanedVaults(orphans)
         await refreshOrphanedVaultEntries()
+        let remaining = Set(cleanupHistory.entries.compactMap(\.vaultID))
+        let failed = orphans.filter { $0.vaultID.map(remaining.contains) ?? true }.count
+        let title = failed > 0 ? String(localized: "隔离舱未全部释放") : String(localized: "已释放隔离舱")
         showCleanupNotice(
             CleanupNotice(
-                title: String(localized: "已释放隔离舱"),
-                libraryCount: orphans.count,
-                freedSize: freed,
-                cleanedItemCount: 0,
-                categories: [],
-                errorCount: 0,
-                errorMessage: nil,
+                title: title, libraryCount: orphans.count - failed, freedSize: freed, cleanedItemCount: 0,
+                categories: [], errorCount: failed,
+                errorMessage: failed > 0 ? String(localized: "请检查原磁盘和访问权限后重试。") : nil,
                 customSummary: String(
-                    format: String(localized: "废纸篓已清空，隔离舱克隆随之删除，释放约 %@"),
-                    String(FormatHelpers.bytes(freed))
-                )
+                    format: String(localized: "已清退克隆，估算大小 %@，未完成 %@ 批"),
+                    FormatHelpers.bytes(freed), String(failed))
             ))
+
     }
 
     func startSpaceMonitoring() {
@@ -169,7 +154,7 @@ extension LibraryStore {
                     let lastScan = lastAutomaticLowSpaceScan[warning.volumeURL] ?? .distantPast
                     guard now.timeIntervalSince(lastScan) >= 6 * 60 * 60 else { continue }
                     lastAutomaticLowSpaceScan[warning.volumeURL] = now
-                    for record in libraries where record.volumeURL == warning.volumeURL {
+                    for record in libraries where record.relatedVolumes.contains(warning.volumeURL) {
                         scan(record, force: false)
                     }
                 }
@@ -186,36 +171,20 @@ extension LibraryStore {
     }
 
     func volumePressures() async -> [VolumePressure] {
-        let grouped = Dictionary(grouping: libraries, by: \.volumeURL)
-
-        let names = Dictionary(libraries.map { ($0.volumeURL, $0.volumeName) }, uniquingKeysWith: { first, _ in first })
-
-        let probes = await Task.detached(priority: .utility) {
-            grouped.keys.compactMap { url -> (URL, Int64?)? in
-                guard
-                    let values = try? url.resourceValues(forKeys: [
-                        .volumeAvailableCapacityForImportantUsageKey,
-                        .volumeAvailableCapacityKey,
-                    ])
-                else { return nil }
-
-                let available =
-                    values.volumeAvailableCapacityForImportantUsage
-                    ?? values.volumeAvailableCapacity.map(Int64.init)
-                return (url, available)
-            }
+        let totals = volumeTotals()
+        let roots = storageVolumes
+        let caps = await Task.detached(priority: .utility) {
+            Dictionary(uniqueKeysWithValues: roots.map { ($0, DiskCapacity.read($0)) })
         }.value
-        return probes.compactMap { url, available in
-            guard let name = names[url] else { return nil }
-
-            let cleanable = (grouped[url] ?? []).reduce(Int64(0)) { $0 + $1.cleanableDisplaySize }
-            return VolumePressure(id: url, name: name, available: available, cleanable: cleanable)
-        }
-        .sorted { ($0.available ?? .max) < ($1.available ?? .max) }
+        diskCapacities = caps
+        return caps.map { url, capacity in
+            VolumePressure(id: url, name: url.lastPathComponent, available: capacity.available,
+                cleanable: totals[url] ?? 0)
+        }.sorted { ($0.available ?? .max) < ($1.available ?? .max) }
     }
 
-    /// 仪表盘：最近 7 天释放总量（来自清理历史内存态）。
-    var weeklyFreedSize: Int64 {
+    /// 仪表盘：最近 7 天移入废纸篓总量（来自清理历史内存态）。
+    var weeklyTrashedSize: Int64 {
         let cutoff = Date().addingTimeInterval(-7 * 86_400)
         return cleanupHistory.entries
             .filter { $0.date >= cutoff }
@@ -245,7 +214,7 @@ extension LibraryStore {
         let ageDays = record.lastActivity.map { Date().timeIntervalSince($0) / 86_400 } ?? 90
         let recency = 0.5 + min(max(ageDays, 0) / 30, 3)  // 未用越久权重越高，封顶 3.5
         let pressure =
-            availableByVolume[record.volumeURL].map {
+            record.relatedVolumes.compactMap { availableByVolume[$0] }.min().map {
                 1 + max(0, 1 - Double($0) / 20_000_000_000)  // 可用 <20GB 时逐步加权，封顶 2
             } ?? 1
         return size * recency * pressure
@@ -276,7 +245,7 @@ extension LibraryStore {
             !isLibraryIgnored($0) && effectiveCleanableSize(for: $0) >= Self.minimumCleanableSize
         }
 
-        let total = cleanableRecords.reduce(Int64(0)) { $0 + effectiveCleanableSize(for: $1) }
+        let total = totalCleanableSize
         NotificationController.shared.scheduledCheckFinished(
             cleanableSize: total,
             libraryCount: cleanableRecords.count,
@@ -316,10 +285,10 @@ extension LibraryStore {
         }
     }
 
-    func diagnoseVolumeAccess(_ record: LibraryRecord) {
+    func diagnoseVolumeAccess(_ record: LibraryRecord, path: URL? = nil) {
         guard !record.isDiagnosingVolume else { return }
         record.isDiagnosingVolume = true
-        let url = record.url
+        let url = path ?? record.url
         Task { [weak record] in
             let report = await Task.detached(priority: .utility) {
                 Self.probeVolumeAccess(url)
@@ -351,10 +320,13 @@ extension LibraryStore {
     func handleVolumeMount(volumeURL: URL) {
         // 上次清空若在改名途中被打断，磁盘回线后继续收尾（日志读写全部在后台）。
         Task { await cleanupHistory.recoverPendingPurge() }
+        reconcileInterruptedCleanup()
 
         let volumePath = volumeURL.standardizedFileURL.path
         let affected = libraries.filter {
             VolumeMountRules.residesOnVolume(recordPath: $0.url.path, volumePath: volumePath)
+                || $0.relatedVolumes.contains(where: { $0.path == volumePath })
+                || $0.unavailableVolumes.contains(where: { $0.path == volumePath })
         }
 
         let workDirsOnVolume = workDirectories.contains {
@@ -362,9 +334,16 @@ extension LibraryStore {
         }
         guard !affected.isEmpty || workDirsOnVolume else { return }
         for record in affected where !isLibraryIgnored(record) {
-            record.lastAccessibleAt = Date()
+            let root = URL(fileURLWithPath: volumePath, isDirectory: true)
+            let dependency = record.volumeURL.path != volumePath
             record.accessReport = nil
-            scan(record, force: false)
+            if let expected = record.expectedVolumes[root] ?? record.inventory.dependencies[root] {
+                record.expectedVolumes[root] = expected
+            }
+            if record.isScanning {
+                record.rescanAfterCancellation = true
+                record.scanControl?.cancel()
+            } else { scan(record, force: dependency) }
         }
         if workDirsOnVolume {
             discoverLibraries()
@@ -374,14 +353,35 @@ extension LibraryStore {
     /// 外置卷卸载：保留记录与 lastKnownCleanableSize 兜底显示；取消排队/运行中的扫描，
     /// 避免离线扫描产生"卷已离线"噪声错误；诊断状态联动标为已断开。
     func handleVolumeUnmount(volumeURL: URL) {
+        reconcileInterruptedCleanup()
         let volumePath = volumeURL.standardizedFileURL.path
         let affected = libraries.filter {
             VolumeMountRules.residesOnVolume(recordPath: $0.url.path, volumePath: volumePath)
+                || $0.relatedVolumes.contains(where: { $0.path == volumePath })
+                || $0.unavailableVolumes.contains(where: { $0.path == volumePath })
         }
         guard !affected.isEmpty else { return }
         for record in affected {
             scanQueue.removePending(record)
             record.scanControl?.cancel()
+            record.liveEvents = nil
+            record.eventRefreshTask?.cancel()
+            record.eventWatchID = UUID()
+            record.eventRefreshPending = false
+            let root = URL(fileURLWithPath: volumePath, isDirectory: true)
+            record.unavailableVolumes.insert(root)
+            let isLibrary = VolumeMountRules.residesOnVolume(recordPath: record.url.path, volumePath: volumePath)
+            if let expected = isLibrary ? record.volumeID : record.inventory.dependencies[root] {
+                record.expectedVolumes[root] = expected
+            }
+            record.reconnectSelection = batchSelectedIDs.remove(record.id) != nil || record.reconnectSelection
+            if !isLibrary && record.inventory.origins[root] != nil
+                && !record.inventory.items.values.contains(where: { $0.volume == root }) {
+                // 仅素材盘离线仍可清理独立的渲染文件。代理和优化媒体立即受保护。
+                continue
+            }
+            // 重连后须先匹配卷身份，旧确认与勾选不可直接用于新盘。
+            record.scanResult = nil
             record.accessReport = VolumeAccessReport(
                 libraryURL: record.url,
                 volumeName: record.volumeName,
@@ -390,23 +390,34 @@ extension LibraryStore {
                 checkedAt: Date()
             )
         }
+        diskCapacities[volumeURL] = DiskCapacity()
+        evaluateLowSpace()
         reconcileFilteredLibraries()
         saveRecents()
     }
 
     /// Re-mints the security-scoped bookmark by having the user pick the same
     /// package again — the standard remedy after a scope went stale.
-    func reauthorizeLibraryAccess(_ record: LibraryRecord) {
+    func reauthorizeLibraryAccess(_ record: LibraryRecord, target: URL? = nil) {
         let panel = NSOpenPanel()
         panel.title = String(localized: "重新授权资源库访问")
         panel.prompt = String(localized: "重新授权")
+        let external = target.flatMap { path in
+            record.inventory.items.keys.first { $0.standardizedFileURL == path.standardizedFileURL && !$0.path.hasPrefix(record.url.path + "/") }
+        }
+        let wanted = external?.deletingLastPathComponent() ?? record.url
         panel.canChooseFiles = true
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = true
+        panel.treatsFilePackagesAsDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [UTType(importedAs: "com.apple.finalcutprolibrary")]
-        panel.directoryURL = record.url.deletingLastPathComponent()
+        if external != nil {
+            panel.title = String(localized: "授权原缓存所在目录")
+            panel.canChooseFiles = false
+            panel.treatsFilePackagesAsDirectories = true
+        }
+        panel.directoryURL = wanted.deletingLastPathComponent()
         guard panel.runModal() == .OK, let picked = panel.urls.first else { return }
-        guard picked.standardizedFileURL == record.url.standardizedFileURL else {
+        guard picked.standardizedFileURL == wanted.standardizedFileURL else {
             showCleanupNotice(
                 CleanupNotice(
                     title: String(localized: "重新授权未完成"),
@@ -415,8 +426,13 @@ extension LibraryStore {
                     cleanedItemCount: 0,
                     categories: [],
                     errorCount: 1,
-                    errorMessage: String(format: String(localized: "所选的不是原资源库（%@），请重新选择同一个 .fcpbundle"), String(record.displayName))
+                    errorMessage: external != nil ? String(localized: "请选择原缓存所在目录") :
+                        String(format: String(localized: "所选的不是原资源库（%@），请重新选择同一个 .fcpbundle"), String(record.displayName))
                 ))
+            return
+        }
+        if external != nil {
+            scan(record, force: true)
             return
         }
         // 重新签发的书签需要现场创建（磁盘读）：在后台完成。

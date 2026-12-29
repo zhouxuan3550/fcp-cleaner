@@ -263,6 +263,7 @@ extension LibraryStore {
             }
 
             let record = LibraryRecord(url: standardizedURL, discoveredVia: source, prefetched: candidate)
+            preferences.restoreProtection(record)
             libraries.append(record)
             recordsByURL[standardizedURL] = record
             newRecords.append(record)

@@ -29,6 +29,32 @@ enum PreflightFailure {
     case known(CleanupError)
 
     case unknown
+
+    var advice: String {
+        guard case .known(let error) = self else {
+            return String(localized: "检查资源库和磁盘状态，仍失败时请重新扫描。")
+        }
+        switch error {
+        case .originalsUnavailable:
+            return String(localized: "接回素材盘，核对原片后重新扫描。")
+        case .libraryInUse:
+            return String(localized: "关闭正在使用此库的 Final Cut Pro、Motion 或 Compressor 后重新检查。")
+        case .usageUnknown:
+            return String(localized: "退出剪辑和转码应用后重新检查。仍无法确认时，请检查系统访问权限。")
+        case .recoveryWriteFailed:
+            return String(localized: "检查可用空间和写入权限后，在清理记录中核对未完成的任务。")
+        case .volumeOffline:
+            return String(localized: "连接原磁盘并确认已挂载，然后重新扫描。")
+        case .readOnlyVolume:
+            return String(localized: "检查磁盘只读状态和缓存目录的写入权限，再重新检查。")
+        case .permissionDenied:
+            return String(localized: "在 Finder 中检查资源库和缓存目录的访问权限，再重新检查。")
+        case .invalidLibrary, .unknownStructure, .fileChanged, .scanIncomplete:
+            return String(localized: "资源库或缓存已变化，请重新扫描后再清理。")
+        case .trashFailed:
+            return String(localized: "检查磁盘空间和废纸篓权限，再重新检查。")
+        }
+    }
 }
 
 @Observable @MainActor
@@ -46,8 +72,21 @@ final class LibraryRecord: Identifiable {
     /// false = 卷身份仍是路径推导的占位值（等待后台回填）。
     @ObservationIgnored private(set) var hasResolvedVolumeMetadata = false
 
+    var previousSnapshot: LibraryScanResult?
+    var inventory = StorageInventory() { didSet { cachedSpaceToFree = nil } }
+    var editingLock = false { didSet { cachedSpaceToFree = nil } }
+    var editingEvents = Set<String>() { didSet { cachedSpaceToFree = nil } }
+    var sharedURLs = Set<URL>() { didSet { cachedSpaceToFree = nil } }
+    var unavailableVolumes = Set<URL>() { didSet { cachedSpaceToFree = nil } }
+    var growth: [CacheGrowth] = []
+    var rescanAfterCancellation = false
+    var reconnectSelection = false
+    var expectedVolumes: [URL: String] = [:]
     var scanResult: LibraryScanResult? {
-        didSet { cachedSpaceToFree = nil }
+        didSet {
+            if let scanResult { previousSnapshot = scanResult }
+            cachedSpaceToFree = nil
+        }
     }
 
     @ObservationIgnored private var cachedSpaceToFree: Int64?
@@ -60,8 +99,10 @@ final class LibraryRecord: Identifiable {
     var scanError: String?
     var cleanupError: String?
     var preflightFailure: PreflightFailure?
+    var blockedRequest: CleanupRequest?
     var lastCleanup: CleanupResult?
     var failedCleanupPlan: CleanupPlan?
+    var failedCleanupRunID: UUID?
     var cleanupBeforeSize: Int64?
     var cleanupAfterSize: Int64?
     var inspectorReport: InspectionReport?
@@ -81,7 +122,7 @@ final class LibraryRecord: Identifiable {
     @ObservationIgnored var eventWatchID = UUID()
 
     @ObservationIgnored var eventRefreshTask: Task<Void, Never>?
-    @ObservationIgnored var eventRefreshPending = false
+    var eventRefreshPending = false
 
     init(
         url: URL, restored: RestoredLibrary? = nil, discoveredVia source: DiscoverySource? = nil,
@@ -142,7 +183,7 @@ final class LibraryRecord: Identifiable {
 
         let total =
             scanResult?.cacheItems
-            .filter { $0.confidence == .confirmed }
+            .filter { isPermitted($0) }
             .reduce(0) { $0 + $1.allocatedSize } ?? 0
         cachedSpaceToFree = total
         return total
@@ -153,6 +194,7 @@ final class LibraryRecord: Identifiable {
     /// （该值在清理落账时已同步扣减，不再重复扣 penalty）。
     /// 侧栏行、筛选计数、排序、详情概览/清理栏与批量门槛共用此属性。
     var cleanableDisplaySize: Int64 {
+        if editingLock { return 0 }
         let base = scanResult != nil ? spaceToFree : (lastKnownCleanableSize ?? 0)
 
         let penalty = scanResult != nil ? pendingFreedSize : 0
@@ -182,6 +224,7 @@ struct CleanupNotice: Identifiable {
 
     /// 非清理类反馈（如原位还原结果）的自定义副标题，避免拼出「移入废纸篓 0 KB」。
     var customSummary: String? = nil
+    var wasCancelled = false
 }
 
 struct ScanHealthSummary: Sendable {
@@ -217,6 +260,13 @@ struct VolumeAccessReport: Identifiable {
     let checkedAt: Date
 }
 
+/// 失败重试只复用本次请求。Event 入口已将计划裁剪到所选范围。
+struct CleanupRequest {
+    let plan: CleanupPlan
+    let isRetry: Bool
+    var resuming: UUID? = nil
+}
+
 @MainActor
 final class CleanConfirmation: Identifiable {
     let id = UUID()
@@ -225,8 +275,10 @@ final class CleanConfirmation: Identifiable {
     let plan: CleanupPlan
     let isRetry: Bool
     let initiallyIncludedURLs: Set<URL>?
+    let resuming: UUID?
 
-    init(record: LibraryRecord, plan: CleanupPlan, isRetry: Bool = false, initiallyIncludedURLs: Set<URL>? = nil) {
+    init(record: LibraryRecord, plan: CleanupPlan, isRetry: Bool = false, initiallyIncludedURLs: Set<URL>? = nil, resuming: UUID? = nil) {
+        self.resuming = resuming
         self.record = record
         self.plan = plan
         self.isRetry = isRetry
@@ -244,10 +296,22 @@ struct BatchCleanupEntry {
 final class BatchCleanConfirmation: Identifiable {
     let id = UUID()
 
-    let entries: [BatchCleanupEntry]
+    struct Blocked: Identifiable {
+        let id: UUID
+        let name: String
+        let reason: String
+    }
 
-    init(entries: [BatchCleanupEntry]) {
+    let entries: [BatchCleanupEntry]
+    let blocked: [Blocked]
+
+    let scope: [UUID: Set<URL>]?
+    let goalGap: Int64?
+    init(entries: [BatchCleanupEntry], blocked: [Blocked] = [], scope: [UUID: Set<URL>]? = nil, goalGap: Int64? = nil) {
+        self.goalGap = goalGap
+        self.scope = scope
         self.entries = entries
+        self.blocked = blocked
     }
 
     var totalSpaceToFree: Int64 {

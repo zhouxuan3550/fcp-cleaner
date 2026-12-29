@@ -1,4 +1,4 @@
-// [INPUT]: 偏好设置持久化值与扫描模式开关。
+// [INPUT]: 偏好设置持久化值、扫描模式开关与批量选择锁定状态。
 // [OUTPUT]: 外观模式、计划类别与低价值缓存模式切换的即时重扫。
 // [POS]: 自 LibraryStore.swift 拆分的偏好设置扩展。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -61,8 +61,8 @@ extension LibraryStore {
     /// ScanResultCache 按 lowValueCacheEnabled 隔离——旧模式缓存自动未命中；
     /// 若新模式缓存仍有效则直接复用。init 阶段不触发（didSet 不在初始化时调用）。
     func lowValueCacheModeDidChange(from oldValue: Bool) {
-        guard oldValue != lowValueCacheSplitEnabled, !isCleaning, !isPreflighting else { return }
-        batchSelectedIDs.removeAll()
+        guard oldValue != lowValueCacheSplitEnabled, !isBatchSelectionLocked else { return }
+        clearBatchSelection()
         for record in libraries where record.scanResult != nil && !isLibraryIgnored(record) {
             scan(record, preserveLastCleanup: false, force: false)
         }
