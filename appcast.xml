@@ -3,6 +3,20 @@
     <channel>
         <title>FCP Cleaner</title>
         <item>
+            <title>5.5.1</title>
+            <pubDate>Wed, 30 Dec 2026 13:49:11 +0800</pubDate>
+            <sparkle:version>551</sparkle:version>
+            <sparkle:shortVersionString>5.5.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>设置标签点击后只保留紫色下划线，去掉了整块蓝色焦点框。按左右方向键直接切页，或用 Tab 移动焦点后按空格或回车确认。</p><p>已有偏好和清理规则保持不变。此版采用 ad-hoc 签名，未经 Apple 公证。<a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.1">完整版本说明</a></p>]]></description>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP-Cleaner-5.5.1-universal.dmg" length="12405194" type="application/octet-stream" sparkle:edSignature="xoAQJz9blGyNzbphRMipayvI4WMTjseUGAd35LyArTMbnXaVrri5BADf8k37fE6fNonoP2GloOlyVm7IDPNrCw=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP.Cleaner551-550.delta" sparkle:deltaFrom="550" length="730030" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="MotmL+EPXEJbBHeoWWwX4ZhInBfdHIaPKVIW8lnhCJKtS0wRSz+6rJTlQsLNCrN8yOcOTBd8CVbeyVUgI/94Ag=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP.Cleaner551-541.delta" sparkle:deltaFrom="541" length="1493442" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="9Hc/ZsGSZc9krysP/xxlvMag3ItEJOC5B+WNJdgS5W/yZ5g6AS2+RSxJ/ywi1+W61VvdbC71w4zNqkZIpoogBg=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP.Cleaner551-540.delta" sparkle:deltaFrom="540" length="1653954" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="1zpsEvQgRgu3qCMk0F1BE/zQSIu35Zl8cMNAtTQFknv+C+7+XR6a4uDdRRezsr0J7jmp66RATmPFOxfg/p+NAA=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>5.5.0</title>
             <pubDate>Wed, 30 Dec 2026 11:09:21 +0800</pubDate>
             <sparkle:version>550</sparkle:version>
