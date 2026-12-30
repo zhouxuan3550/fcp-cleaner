@@ -1,9 +1,12 @@
-// [INPUT]: 调用方指定的隔离舱根、实际枚举的目录、磁盘清单及卷身份。
+// [INPUT]: 调用方指定的隔离舱根、实际枚举的目录、磁盘清单及卷身份，以及系统 removefileat(3)。
 // [OUTPUT]: 经目录与卷校验的 VaultRecord、清单原子写入及批次删除结果。
 // [POS]: Core 隔离舱文件访问层，由 VaultManager 串行调用。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
 import Darwin
+#if !canImport(Darwin.C.removefile)
+internal import CRemoveFile
+#endif
 import Foundation
 
 /// 拒绝路径中任何一级软链接。macOS 的临时目录常由 Foundation 表示为 /var 或 /tmp，

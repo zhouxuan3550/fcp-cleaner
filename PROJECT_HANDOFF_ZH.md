@@ -57,6 +57,12 @@
 
 安装 Workflow Extension SDK 后，可运行 `Scripts/check_native_build.sh "$(mktemp -d)"`。它生成独立的临时签名副本，核对主程序、扩展、CLI、最低系统和签名权限，不触碰 Distribution。CI 缺少该 SDK 时明确提示跳过。
 
+### 5.5.0 发布后的构建兼容修订
+
+GitHub Actions 的 Xcode 26.0.1 在隔离舱代码中找不到 `removefileat` 和 `REMOVEFILE_RECURSIVE`。部分 SDK 提供系统头文件但未导出 `Darwin.C.removefile`。缺少该子模块时，SwiftPM 和 Xcode 通过 `Config/CRemoveFile` 导入 SDK 自带的 `removefile.h`。保留原有目录描述符校验和相对路径调用。不要改用按绝对路径删除。Xcode 26 构建请使用此修订后的源码，已发布的 5.5.0 标签与 DMG 保持不变。
+
+本机用 macOS 15.2 SDK 复现缺少声明。修订后用 15.2 和 27.3 SDK 分别编译、链接 arm64 与 x86_64 的最小调用样例。完整 Swift 测试和 APFS、HFS+、ExFAT 镜像检查通过，原有 FSEvents 时序用例仍按条件跳过。镜像验证不覆盖实盘断连。
+
 ## 2. 当前产品原则
 
 以下规则优先级高于任何功能需求。

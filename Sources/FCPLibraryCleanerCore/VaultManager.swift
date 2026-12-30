@@ -1,9 +1,12 @@
-// [INPUT]: 已通过预检的 CleanupPlan、VaultStorage 校验的同卷批次与 clonefile(2)。
+// [INPUT]: 已通过预检的 CleanupPlan、VaultStorage 校验的同卷批次与 clonefile(2)，以及系统 removefileat(3)。
 // [OUTPUT]: 隔离舱批次记录（VaultRecord）、分次原位还原结果与实际清退批次。
 // [POS]: Core 安全层——废纸篓之外的 CoW 附加保险；失败绝不阻塞清理。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
 import Darwin
+#if !canImport(Darwin.C.removefile)
+internal import CRemoveFile
+#endif
 import Foundation
 import Synchronization
 

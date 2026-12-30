@@ -11,7 +11,7 @@ Tests/ - Core 和 App 层验证；App 测试详见其子目录的 AGENTS.md。
 Assets/ - 应用图标与主页素材。
 Benchmarks/ - 性能基线及测量说明。
 Scripts/ - 构建与发布辅助脚本。check_native_build.sh 在独立目录验证签名构建。
-Config/ - 签名与发布配置。
+Config/ - 签名与发布配置。CRemoveFile 供旧 SDK 显式导入系统 removefile.h。
 </directory>
 
 <config>

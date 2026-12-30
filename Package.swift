@@ -13,7 +13,8 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle.git", exact: "2.9.6"),
     ],
     targets: [
-        .target(name: "FCPLibraryCleanerCore", exclude: ["AGENTS.md"]),
+        .systemLibrary(name: "CRemoveFile", path: "Config/CRemoveFile"),
+        .target(name: "FCPLibraryCleanerCore", dependencies: ["CRemoveFile"], exclude: ["AGENTS.md"]),
         .executableTarget(
             name: "fcp-library-scanner",
             dependencies: ["FCPLibraryCleanerCore"]
