@@ -3,6 +3,20 @@
     <channel>
         <title>FCP Cleaner</title>
         <item>
+            <title>5.5.0</title>
+            <pubDate>Wed, 30 Dec 2026 11:09:21 +0800</pubDate>
+            <sparkle:version>550</sparkle:version>
+            <sparkle:shortVersionString>5.5.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>新功能「原片核对」可跨库查找离线原片，列出同名副本，逐字节比对唯一匹配项，并导出完整 CSV。</p><p>从「总览」或资源库「明细」进入。仅核对已识别外链，重连请在 Final Cut Pro 中完成。</p><p>此版采用 ad-hoc 签名，未经 Apple 公证。<a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0">完整版本说明</a></p>]]></description>
+            <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg" length="12418063" type="application/octet-stream" sparkle:edSignature="f4IPURY0GgxLqu1RG23HcBNahxymcb4Aw7HonQn+ot3FvqkqRkSuARnw47Blnu4fSeHEnhG69O18z+wqeSI/Bw=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP.Cleaner550-541.delta" sparkle:deltaFrom="541" length="1446706" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="mYudLr7u36J8yfjH+O0tttqPGJGx9cOc5qXwmG78nUqZOk8D59J8HvKOa3WqdwuD6l+dYihmh8GEmy8nj2RUAg=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP.Cleaner550-540.delta" sparkle:deltaFrom="540" length="1636038" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="iiIzRPzLPVnCI80Wq+WfoRhfPdEUMEXcu945LAgX8S4WP2bXzainDjDZNpglE8FkT1OnJTRlvbI5Y8vamdT3Bw=="/>
+                <enclosure url="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP.Cleaner550-500.delta" sparkle:deltaFrom="500" length="3198178" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="943248" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="G5XLFImABHYcyn0KKWCkAT+SwpEOMIZPSO3UvkFieOJHKBu7cchK89RBLGHCv1oOgbs+CYKlHqGZJ3c5cvlZCw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>5.4.1</title>
             <pubDate>Tue, 29 Dec 2026 23:16:24 +0800</pubDate>
             <sparkle:version>541</sparkle:version>
