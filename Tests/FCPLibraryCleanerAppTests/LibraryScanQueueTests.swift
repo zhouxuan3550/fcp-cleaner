@@ -41,11 +41,11 @@ struct LibraryScanQueueTests {
 
         var record: LibraryRecord? = LibraryRecord(url: URL(fileURLWithPath: "/tmp/active.fcpbundle"))
 
-        weak let weakRecord = record
+        let readRecord = { [weak record] in record }
         queue.enqueue(try #require(record), preserveLastCleanup: false, force: false)
         _ = queue.takeNext(preferredID: nil)
         record = nil
-        let active = try #require(weakRecord)
+        let active = try #require(readRecord())
         #expect(queue.isPending)
         queue.finish(active)
         #expect(!queue.isPending)
