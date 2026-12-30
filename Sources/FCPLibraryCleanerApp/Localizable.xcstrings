@@ -1,6 +1,301 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "副本目录或文件已变化，请重新查找。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A folder or file changed. Search again." } }
+      }
+    },
+    "目录离线" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Folder offline" } }
+      }
+    },
+    "原片核对" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Original Media Review" } }
+      }
+    },
+    "核对原片" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review Originals" } }
+      }
+    },
+    "核对所有未忽略资源库的原片" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review originals in all non-ignored libraries" } }
+      }
+    },
+    "核对当前资源库的原片" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review originals in this library" } }
+      }
+    },
+    "导出摘要" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export Summary" } }
+      }
+    },
+    "另有 %@ 条断链，请点「核对原片」查看" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ more offline links. Choose Review Originals to see them." } }
+      }
+    },
+    "暂无可核对的资源库" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No libraries to review" } }
+      }
+    },
+    "未识别到外链原片" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No linked originals detected" } }
+      }
+    },
+    "重新核对" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh" } }
+      }
+    },
+    "取消核对" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel Review" } }
+      }
+    },
+    "已取消核对" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review cancelled" } }
+      }
+    },
+    "仅核对外链，重连请在 FCP 中完成。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Linked originals only. Relink in Final Cut Pro." } }
+      }
+    },
+    "磁盘或资源库已变化，请重新核对。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A disk or library changed. Refresh to check again." } }
+      }
+    },
+    "无法核对目录，请检查磁盘或权限后重新选择。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the disk and permissions, then choose the folder again." } }
+      }
+    },
+    "核对不完整 · %@ 处无法读取" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Incomplete review · %@ locations unreadable" } }
+      }
+    },
+    "请检查磁盘或访问权限" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the disk and access permissions" } }
+      }
+    },
+    "%@ 个库 · %@ 条外链" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Libraries %@ · Links %@" } }
+      }
+    },
+    "正在核对外链 · %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reviewing links · %@" } }
+      }
+    },
+    "正在查找副本 · %@ 个文件" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Searching · %@ files" } }
+      }
+    },
+    "正在比对内容 · %@/%@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Comparing files · %@/%@" } }
+      }
+    },
+    "导出全部 CSV…" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export All as CSV…" } }
+      }
+    },
+    "包含完整路径" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Includes full paths" } }
+      }
+    },
+    "导出所有核对记录，包含完整路径。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All records will be exported with full paths." } }
+      }
+    },
+    "导出失败" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export Failed" } }
+      }
+    },
+    "好" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "OK" } }
+      }
+    },
+    "查找副本…" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Find Copies…" } }
+      }
+    },
+    "查找副本" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Find Copies" } }
+      }
+    },
+    "比对内容…" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare…" } }
+      }
+    },
+    "比对内容" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare" } }
+      }
+    },
+    "选择副本目录" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose Copy Folder" } }
+      }
+    },
+    "选择原片目录" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose Originals Folder" } }
+      }
+    },
+    "选择原片目录，逐字节比对唯一同名副本" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the originals folder to compare unique matches byte by byte" } }
+      }
+    },
+    "逐字节读取此目录内的在线原片及唯一同名副本。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Read online originals in this folder and unique name matches byte by byte." } }
+      }
+    },
+    "按目标文件名查找，不读取文件内容。" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search by target filename without reading file contents." } }
+      }
+    },
+    "搜索文件、资源库或路径" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "File, library or path" } }
+      }
+    },
+    "外链原片" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Linked Originals" } }
+      }
+    },
+    "没有匹配的原片" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching originals" } }
+      }
+    },
+    "链接目标" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Link target" } }
+      }
+    },
+    "指向副本目录外" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Outside copy folder" } }
+      }
+    },
+    "同名位置 · 需人工核对" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Multiple matches · review manually" } }
+      }
+    },
+    "同名位置" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Matching name" } }
+      }
+    },
+    "原片不在所选目录内" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Original outside the chosen folder" } }
+      }
+    },
+    "复制路径" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copy Path" } }
+      }
+    },
+    "重名 %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ matches" } }
+      }
+    },
+    "在线" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Online" } }
+      }
+    },
+    "离线" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline" } }
+      }
+    },
+    "目录链接" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Folder link" } }
+      }
+    },
+    "无法核实" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown" } }
+      }
+    },
+    "同名候选" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Candidate" } }
+      }
+    },
+    "内容一致" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Identical" } }
+      }
+    },
+    "内容不同" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Different" } }
+      }
+    },
+    "同一文件" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Same file" } }
+      }
+    },
+    "未找到" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not found" } }
+      }
+    },
+    "未核实" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unverified" } }
+      }
+    },
+    "待核实" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review" } }
+      }
+    },
+    "目录外" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Outside" } }
+      }
+    },
+    "重名" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Multiple" } }
+      }
+    },
     "系统通知" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "System notifications" } }

@@ -66,6 +66,9 @@ Localizable.xcstrings: 界面简体中文源文案和英文翻译。
 - WorkDirectoryMonitor.swift: 监视工作目录变化。
 - WorkflowSnapshotBridge.swift: 跨进程只读快照桥接（主 App 写入、Workflow Extension 2.0 读取空间健康卡）。
 
+- MediaReviewSession.swift: 独立原片核对任务、检索、失效与全量 CSV。
+- ViewsMediaReview.swift: 单库明细与总览共用的原片核对窗口、候选定位和导出。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 
 ## 拆分视图与 Store（§6 ≤800 行）

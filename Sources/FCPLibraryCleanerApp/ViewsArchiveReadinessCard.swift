@@ -1,5 +1,5 @@
 // [INPUT]: ExternalOriginalMediaSummary 与当前资源库名称。
-// [OUTPUT]: 详情页「明细」Tab 可折叠的只读归档外链体检卡（按位置分组、断链明细、Finder 定位与报告导出）。
+// [OUTPUT]: 详情页「明细」Tab 可折叠的只读归档外链体检卡（按位置分组、断链摘要、Finder 定位与限量报告导出）。
 // [POS]: App 只读归档辅助视图；绝不参与任何删除或修改操作。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -39,7 +39,7 @@ struct ArchiveReadinessCard: View {
                             exportReport(format: .csv)
                         }
                     } label: {
-                        Label(String(localized: "导出清单"), systemImage: "square.and.arrow.up")
+                        Label(String(localized: "导出摘要"), systemImage: "square.and.arrow.up")
                             .font(AppFont.caption(.medium))
                     }
                     .menuStyle(.borderlessButton)
@@ -116,7 +116,7 @@ struct ArchiveReadinessCard: View {
                         if summary.brokenSymlinkCount > 10 {
                             Text(
                                 String(
-                                    format: String(localized: "其余 %@ 条断链可导出完整清单查看"),
+                                    format: String(localized: "另有 %@ 条断链，请点「核对原片」查看"),
                                     String(summary.brokenSymlinkCount - 10)
                                 )
                             )

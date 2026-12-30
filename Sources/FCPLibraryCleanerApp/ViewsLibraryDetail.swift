@@ -1,5 +1,5 @@
 // [INPUT]: SwiftUI 状态、资源库扫描结果与 LibraryStore 的清理预检入口。
-// [OUTPUT]: 分段资源库详情、扫描结果、候选目录与固定清理操作栏。
+// [OUTPUT]: 分段资源库详情、扫描结果、原片核对、候选目录与固定清理操作栏。
 // [POS]: App 详情界面；只展示扫描数据，清理决策交给 LibraryStore。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 
@@ -183,6 +183,9 @@ struct ScanResultsView: View {
                 .tint(AppColor.accent)
                 .accessibilityLabel("资源库内容")
                 Spacer()
+                if section == .details {
+                    MediaReviewButton(store: store, only: library.id)
+                }
             }
             .padding(.horizontal, 22)
             .padding(.top, 16)

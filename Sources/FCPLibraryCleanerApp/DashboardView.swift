@@ -1,5 +1,5 @@
 // [INPUT]: 资源库快照、按卷目录清单、容量与原片关系。
-// [OUTPUT]: 按盘选择目录、目标容量推荐、只读反向依赖与定向批量预检。
+// [OUTPUT]: 按盘选择目录、目标容量推荐、只读反向依赖、跨库原片核对与定向批量预检。
 // [POS]: App 总览，推荐只修改勾选。实际移动必须通过 Store 预检和确认。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 import SwiftUI
@@ -40,6 +40,7 @@ struct DashboardView: View {
                     }
                 }
                 Rectangle().fill(AppColor.border).frame(height: 1)
+                MediaReviewButton(store: store)
                 Text("近 7 天移入废纸篓").font(.callout).foregroundStyle(AppColor.secondaryText)
                 Text(FormatHelpers.bytes(store.weeklyTrashedSize)).font(.title2.bold()).monospacedDigit()
                 if store.editingActive {

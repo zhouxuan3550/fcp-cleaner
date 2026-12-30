@@ -8,17 +8,26 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | [5.4.1（Build 541）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1) |
+| 当前版本 | [5.5.0（Build 550）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0) |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
 | 最低系统 | 主程序 macOS 15.0；Workflow Extension 最低 macOS 15.6 |
 | 当前架构 | universal2（arm64 + x86_64） |
 | Bundle ID | `com.fcpcleaner.app` |
 | 更新框架 | Sparkle exact 2.9.6（feed 已上线） |
-| 最新安装包 | [FCP-Cleaner-5.4.1-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg) |
+| 最新安装包 | [FCP-Cleaner-5.5.0-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg) |
 | 自动测试 | 以 `swift test` 与 `python3 Scripts/ci_gates.py` 实测为准（1 项 FSEvents 单次立即回放时序测试按预期禁用） |
 
 产品用途：扫描 Final Cut Pro 的 `.fcpbundle` 资源库，只清理能够明确确认、可由 FCP 重新生成的渲染文件、代理媒体和优化媒体，并将其移动到 macOS 废纸篓。
+
+## 5.5.0 原片核对
+
+- 「总览 → 核对原片」检查全部未忽略的资源库。「资源库 → 明细 → 核对原片」只检查当前库。两处共用 MediaReviewSession，不依赖清理勾选或侧栏磁盘。旧的清理保护摘要每库最多保存 200 条断链，继续用于保护，明细导出已改称「导出摘要」。全量交接清单请使用核对窗口的 CSV。
+- OriginalMediaReview 只在打开或主动操作时重新读取已识别的 Original Media 符号链接，不遍历目录链接。普通查找只索引指定目录的目标文件名，匹配区分大小写。只有另选原片目录后才分块读取常规原片和唯一同名候选。明确排除资源库包、缓存包和数据库。目录外依赖与内容一致可同时成立，不能据此推断工程已重连或可播放。
+- 只校验交付根身份会漏掉索引后替换的子目录。ReviewIndexSnapshot 记录遍历目录和命中文件的身份、大小及时间，比对前和返回前复核。检查结果为完成时的快照，后续手动换文件需重新查找。卷挂载变化或库重扫后旧报告失效。临时授权不持久化，CSV 含完整路径。不得用同名、字节相同或查找结果解除代理保护。
+- 回归命令为 `FCP_REVIEW_SCALE=1 swift test --filter 'OriginalMediaReviewTests|MediaReviewSessionTests'`，临时文件模拟 10,000 份交付文件、漏拷、同长错拷、目录替换及跨库断链。功能测试与真实 FCP 重新链接、物理热拔盘和整库交付是不同验收范围。见 [原片核对方案](ORIGINAL_MEDIA_REVIEW.md)。
+
+- 5.5.0（550）通用 DMG 的 SHA-256 为 `3c3ce0cedba91f541d67d6c50345fdd7482a7671781b3bd9df45a76f8f5c3346`。应用使用 ad-hoc 签名，未公证。安装包附带命令行工具和扩展。核对入口在主程序内。
 
 ## 1.1 5.4.1 设置窗口
 
@@ -399,7 +408,7 @@ swift build
 swift test
 ```
 
-当前基线：159 项测试全部通过（Core 86 + App 73），其中 1 项 FSEvents 时序测试按预期禁用。
+5.5.0 构建时 Swift Testing 的 Core 和 App 两组分别报告 148 和 205 项，均无失败。其中 1 项 FSEvents 时序测试按预期跳过。
 
 测试重点包括：
 

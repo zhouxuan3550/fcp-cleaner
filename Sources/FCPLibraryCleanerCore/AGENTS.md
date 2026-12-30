@@ -29,4 +29,7 @@ Core 识别 FCP 结构并计算指纹。App 只通过计划和清理引擎执行
 - VaultManager.swift: 同卷隔离舱克隆、分次还原、互斥清退和汇总。
 - VaultStorage.swift: 校验实际批次目录、卷与清单，拒绝错位清退，兼容旧版分次还原。
 
+- OriginalMediaReview.swift: 按需逐库核对外链与同名副本，不回写缓存及清理计划。
+- ReviewFolder.swift: 用户指定目录内的只读遍历、文件身份检查与分块内容比对。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

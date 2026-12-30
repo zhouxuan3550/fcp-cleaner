@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="./Assets/readme/hero.svg" width="100%" alt="FCP Cleaner 为 Final Cut Pro 按磁盘查找可重建缓存，清理前复核并保护原始素材">
+  <img src="./Assets/readme/hero.svg" width="100%" alt="FCP Cleaner 按磁盘整理 Final Cut Pro 可重建缓存，交付前只读核对外链原片与副本">
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg"><strong>下载 5.4.1 DMG</strong></a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg"><strong>下载 5.5.0 DMG</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1">版本说明</a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0">版本说明</a>
   &nbsp;·&nbsp;
-  <a href="#新版设置">新版设置</a>
+  <a href="#原片核对">原片核对</a>
+  &nbsp;·&nbsp;
+  <a href="#按盘腾空间">按盘腾空间</a>
   &nbsp;·&nbsp;
   <a href="#安装">安装</a>
   &nbsp;·&nbsp;
@@ -16,9 +18,26 @@
   <a href="https://space.bilibili.com/14118553">调色师手册</a>
 </p>
 
-**FCP Cleaner** 是一款原生 macOS 应用。它扫描 Final Cut Pro 资源库，按缓存实际所在的磁盘列出渲染文件、代理媒体和优化媒体。你可以锁定正在剪辑的项目，逐项确认后再把选中的缓存移入废纸篓。
+**FCP Cleaner** 是一款原生 macOS 应用，帮你按磁盘整理 Final Cut Pro 缓存，保护正在剪辑的项目。交付前，还能核对外链原片和交付盘上的副本。
 
 支持 macOS 15.0 及以上版本，兼容 Apple Silicon 和 Intel。安装与使用须先取得[书面授权](LICENSE)。
+
+## 原片核对
+
+**5.5.0 新增**　原工作盘还连着时，项目能正常播放，交付盘却可能少了文件。在「总览 → 核对原片」检查所有未忽略的资源库，或从单个库的「明细」进入。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/originals-dark.png">
+  <img width="100%" alt="原片核对示例，海边日落有两份同名副本，海岸线的副本与原片内容不同" src="./Assets/readme/originals-light.png">
+</picture>
+
+*示例使用模拟素材。「海边日落」有两个同名文件，需人工核对。「海岸线」的文件名和大小相同，比对后发现内容不同。*
+
+1. **查找副本**　选交付目录，按链接目标的文件名查找，区分大小写。重名时可逐个在 Finder 中定位。
+2. **比对内容**　再选原片目录，逐字节比对在线原片与唯一同名副本。即使内容一致，「目录外」仍会列出指向交付目录以外的链接。
+3. **导出交接清单**　「导出全部 CSV」保留全部记录和完整路径，不受筛选或旧版断链摘要 200 条上限影响。
+
+核对只查看已识别的 `Original Media` 符号链接。它不会修改资源库或解除清理保护。需要重新链接时，请在 Final Cut Pro 中完成。
 
 ## 按盘腾空间
 
@@ -37,18 +56,21 @@
 
 **移入废纸篓后，文件仍占用磁盘空间。** 清空对应项目后，APFS 克隆和快照仍可能保留部分数据。总览分别显示近期移入废纸篓的大小和磁盘可用空间，推荐值仅供估算。
 
-## 新版设置
+<details>
+<summary>设置与提醒</summary>
 
-5.4.1 将设置分成三页。顶部分类固定显示，选中分类后可用左右方向键切换。
+顶部分类固定显示，选中分类后可用左右方向键切换。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/settings-dark.png">
-  <img width="100%" alt="FCP Cleaner 5.4.1 扫描与提醒设置示例，工作目录中有 8 个资源库，每天扫描，低空间预警为 20 GB" src="./Assets/readme/settings-light.png">
+  <img width="100%" alt="FCP Cleaner 扫描与提醒设置示例，工作目录中有 8 个资源库，每天扫描，低空间预警为 20 GB" src="./Assets/readme/settings-light.png">
 </picture>
 
 - **扫描与提醒**　添加工作目录、恢复已忽略的目录，设置扫描频率、低空间预警和系统通知。
 - **清理与恢复**　单独列出波形和缩略图、设置 APFS 快照与隔离舱保留期。点「？」查看说明，清空隔离舱仍需单独确认。
 - **通用**　切换外观、复制命令行工具安装命令、查看版本并检查更新。
+
+</details>
 
 ## 剪辑与归档
 
@@ -69,22 +91,22 @@
 
 ## 安装
 
-1. 获得授权后下载 [FCP Cleaner 5.4.1 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
+1. 获得授权后下载 [FCP Cleaner 5.5.0 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
 2. 在「设置」添加工作目录，或直接添加一个 `.fcpbundle` 资源库。首次操作建议先检查清单。
 3. 如需在 Final Cut Pro 内使用 Workflow Extension，扩展要求 macOS 15.6 及以上版本。主程序可以独立使用。
 
-> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.4.1)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
+> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
 
 <details>
-<summary>English · FCP Cleaner 5.4.1</summary>
+<summary>English · FCP Cleaner 5.5.0</summary>
 
 FCP Cleaner scans Final Cut Pro libraries and groups caches by the drive that stores them. Set a target for free space, review the suggested render files, and confirm which folders to move to the Trash. Select proxy and optimized media manually. You can protect a library or an Event while editing.
 
-Version 5.4.1 groups settings into **Scan & Alerts**, **Cleanup & Recovery**, and **General**. Use the arrow keys to switch between focused tabs. Select the question mark for details about snapshots and recovery copies.
+**New in 5.5.0**　Open **Review Originals** from the dashboard or a library’s details. Choose the delivery folder to find copies by exact, case-sensitive filename. Choose the originals folder to compare online originals with unique matches byte by byte. Review duplicate names and links that still point outside the delivery folder. Export all results as CSV, including full paths. This read-only check covers known Original Media symlinks. Relink files in Final Cut Pro.
 
 Emptying the relevant Trash items may be necessary to reclaim space. APFS clones and snapshots can still retain data. The app checks for files in use, missing originals, disk changes and modified folders before moving anything.
 
-The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.4.1/FCP-Cleaner-5.4.1-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
+The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
 
 </details>
 

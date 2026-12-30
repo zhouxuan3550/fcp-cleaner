@@ -38,6 +38,8 @@
 - WorkflowCallbackTests.swift: 验证 Workflow Extension 回调状态。
 - WorkflowSnapshotBridgeTests.swift: 验证 P3-5.2 Workflow Extension 2.0 共享只读快照桥接。
 
+- MediaReviewSessionTests.swift: 原片核对范围、失效、检索与交接清单。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 - `VaultManagerTests.swift` - 隔离舱闭环/T-PERF-03/清退/汇总与一键清退
 - `VaultClosureAndModeSwitchTests.swift` - WP-1 关联落盘红线与 WP-2 模式切换重扫

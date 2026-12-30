@@ -1,6 +1,6 @@
 # FCP Cleaner
 
-Swift 6 + SwiftUI + AppKit + XcodeGen + Swift Package Manager。当前版本 5.4.1。主程序最低 macOS 15.0，Workflow Extension 最低 macOS 15.6。
+Swift 6 + SwiftUI + AppKit + XcodeGen + Swift Package Manager。当前版本 5.5.0。主程序最低 macOS 15.0，Workflow Extension 最低 macOS 15.6。
 
 <directory>
 Sources/FCPLibraryCleanerApp/ - 主程序状态、扫描调度、安全清理与界面；详见该目录的 AGENTS.md。
@@ -18,6 +18,7 @@ Config/ - 签名与发布配置。
 project.yml - XcodeGen 工程定义、版本和扩展 SDK 配置。
 Package.swift - Swift Package Manager 目标与 Sparkle 精确版本。
 PROJECT_HANDOFF_ZH.md - 产品安全边界、发布流程和已知风险。
+ORIGINAL_MEDIA_REVIEW.md - 原片核对的任务范围、只读边界与验收。
 LICENSE - 项目现有授权；修改授权须先取得用户明确同意。
 </config>
 
