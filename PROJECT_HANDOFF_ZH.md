@@ -8,17 +8,23 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 产品名称 | FCP Cleaner |
-| 当前版本 | [5.5.0（Build 550）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0) |
+| 当前版本 | [5.5.1（Build 551）](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.1) |
 | 项目路径 | `/Users/macstudio/Documents/CodeX/FCP Cleaner` |
 | 技术栈 | Swift 6、SwiftUI、AppKit、Swift Package Manager、XcodeGen |
 | 最低系统 | 主程序 macOS 15.0；Workflow Extension 最低 macOS 15.6 |
 | 当前架构 | universal2（arm64 + x86_64） |
 | Bundle ID | `com.fcpcleaner.app` |
 | 更新框架 | Sparkle exact 2.9.6（feed 已上线） |
-| 最新安装包 | [FCP-Cleaner-5.5.0-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg) |
+| 最新安装包 | [FCP-Cleaner-5.5.1-universal.dmg](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP-Cleaner-5.5.1-universal.dmg) |
 | 自动测试 | 以 `swift test` 与 `python3 Scripts/ci_gates.py` 实测为准（1 项 FSEvents 单次立即回放时序测试按预期禁用） |
 
 产品用途：扫描 Final Cut Pro 的 `.fcpbundle` 资源库，只清理能够明确确认、可由 FCP 重新生成的渲染文件、代理媒体和优化媒体，并将其移动到 macOS 废纸篓。
+
+## 5.5.1 设置标签与键盘操作
+
+- 顶部标签保留键盘焦点和左右键切页，仅关闭三个按钮的系统焦点框。选中页仍用下划线，Tab 移到其他标签时显示局部底色，空格或回车确认。复查时需截取前台活动窗口，单独用 NSView.cacheDisplay 会漏掉系统焦点框。已在中文深色和英文浅色的独立设置窗口验证。
+- Xcode 26.0.1 在旧写法中报告独立任务捕获了调用方的 `FileManager`。快照创建现通过 `@concurrent` 在并发执行器上执行，移除不安全的局部别名与额外的独立任务。批次校验、还原和清退继续共用原有互斥锁。
+- 5.5.1（551）通用 DMG 的 SHA-256 为 `eb027027b147e76d1c7a4444414086244d4548df59189c4103a4e9c18b0a29f0`。本地测试与原生双架构构建通过，安装包已只读挂载并检查签名。本版沿用 ad-hoc 签名，未经 Apple 公证。
 
 ## 5.5.0 原片核对
 
@@ -414,7 +420,7 @@ swift build
 swift test
 ```
 
-5.5.0 构建时 Swift Testing 的 Core 和 App 两组分别报告 148 和 205 项，均无失败。其中 1 项 FSEvents 时序测试按预期跳过。
+5.5.1 构建时 Swift Testing 的 Core 和 App 两组分别报告 148 和 205 项，均无失败。其中 1 项 FSEvents 时序测试按预期跳过。
 
 测试重点包括：
 

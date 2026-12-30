@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg"><strong>下载 5.5.0 DMG</strong></a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP-Cleaner-5.5.1-universal.dmg"><strong>下载 5.5.1 DMG</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0">版本说明</a>
+  <a href="https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.1">版本说明</a>
   &nbsp;·&nbsp;
   <a href="#原片核对">原片核对</a>
   &nbsp;·&nbsp;
@@ -22,9 +22,11 @@
 
 支持 macOS 15.0 及以上版本，兼容 Apple Silicon 和 Intel。安装与使用须先取得[书面授权](LICENSE)。
 
+**5.5.1 更新**　点击设置标签时，当前页只显示紫色下划线。用 Tab 移动焦点后，按空格或回车即可打开对应页面。
+
 ## 原片核对
 
-**5.5.0 新增**　原工作盘还连着时，项目能正常播放，交付盘却可能少了文件。在「总览 → 核对原片」检查所有未忽略的资源库，或从单个库的「明细」进入。
+原工作盘还连着时，项目能正常播放，交付盘却可能少了文件。在「总览 → 核对原片」检查所有未忽略的资源库，或从单个库的「明细」进入。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/originals-dark.png">
@@ -59,11 +61,11 @@
 <details>
 <summary>设置与提醒</summary>
 
-顶部分类固定显示，选中分类后可用左右方向键切换。
+选中顶部标签后，按 ← 或 → 直接切页。用 Tab 移动焦点时，淡紫色底纹标出即将打开的标签，原页面保持不变。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/settings-dark.png">
-  <img width="100%" alt="FCP Cleaner 扫描与提醒设置示例，工作目录中有 8 个资源库，每天扫描，低空间预警为 20 GB" src="./Assets/readme/settings-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="./Assets/readme/settings-general-dark.png">
+  <img width="100%" alt="FCP Cleaner 5.5.1 设置窗口，紫色下划线标出当前的通用页" src="./Assets/readme/settings-general-light.png">
 </picture>
 
 - **扫描与提醒**　添加工作目录、恢复已忽略的目录，设置扫描频率、低空间预警和系统通知。
@@ -91,22 +93,24 @@
 
 ## 安装
 
-1. 获得授权后下载 [FCP Cleaner 5.5.0 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
+1. 获得授权后下载 [FCP Cleaner 5.5.1 通用安装包](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP-Cleaner-5.5.1-universal.dmg)，打开 DMG，把应用拖入「应用程序」。
 2. 在「设置」添加工作目录，或直接添加一个 `.fcpbundle` 资源库。首次操作建议先检查清单。
 3. 如需在 Final Cut Pro 内使用 Workflow Extension，扩展要求 macOS 15.6 及以上版本。主程序可以独立使用。
 
-> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.0)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
+> 当前版本采用 ad-hoc 签名，未经 Apple 公证。macOS 可能阻止首次启动。可在[版本说明](https://github.com/zhouxuan3550/fcp-cleaner/releases/tag/v5.5.1)中核对 SHA-256。此签名配置未启用共享 App Group，扩展中的跨进程摘要尚未在 FCP 内验证。
 
 <details>
-<summary>English · FCP Cleaner 5.5.0</summary>
+<summary>English · FCP Cleaner 5.5.1</summary>
 
 FCP Cleaner scans Final Cut Pro libraries and groups caches by the drive that stores them. Set a target for free space, review the suggested render files, and confirm which folders to move to the Trash. Select proxy and optimized media manually. You can protect a library or an Event while editing.
 
-**New in 5.5.0**　Open **Review Originals** from the dashboard or a library’s details. Choose the delivery folder to find copies by exact, case-sensitive filename. Choose the originals folder to compare online originals with unique matches byte by byte. Review duplicate names and links that still point outside the delivery folder. Export all results as CSV, including full paths. This read-only check covers known Original Media symlinks. Relink files in Final Cut Pro.
+**Settings in 5.5.1**　A purple underline marks the current tab. Use the arrow keys to switch tabs, or press Tab to move focus and Space or Return to open the focused tab.
+
+Open **Review Originals** from the dashboard or a library’s details. Choose the delivery folder to find copies by exact, case-sensitive filename. Choose the originals folder to compare online originals with unique matches byte by byte. Review duplicate names and links that still point outside the delivery folder. Export all results as CSV, including full paths. This read-only check covers known Original Media symlinks. Relink files in Final Cut Pro.
 
 Emptying the relevant Trash items may be necessary to reclaim space. APFS clones and snapshots can still retain data. The app checks for files in use, missing originals, disk changes and modified folders before moving anything.
 
-The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.0/FCP-Cleaner-5.5.0-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
+The [universal DMG](https://github.com/zhouxuan3550/fcp-cleaner/releases/download/v5.5.1/FCP-Cleaner-5.5.1-universal.dmg) supports Apple Silicon and Intel Macs running macOS 15.0 or later. The optional Workflow Extension requires macOS 15.6 or later. This build is ad-hoc signed and has no Apple notarization. [Prior written permission](LICENSE) is required to install or use it.
 
 </details>
 

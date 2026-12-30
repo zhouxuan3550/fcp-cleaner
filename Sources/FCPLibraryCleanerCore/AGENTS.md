@@ -26,7 +26,7 @@ Core 识别 FCP 结构并计算指纹。App 只通过计划和清理引擎执行
 - VolumeScanProfile.swift: 按设备特征确定扫描额度。
 - VolumeTraversalScheduler.swift: 按卷共享目录遍历并发预算。
 - RelativeFingerprint.swift: 计算与位置及 inode 无关的相对内容签名。
-- VaultManager.swift: 同卷隔离舱克隆、分次还原、互斥清退和汇总。与 VaultStorage 在旧 SDK 下通过 CRemoveFile 导入系统清退接口。
+- VaultManager.swift: 在并发执行器上创建同卷隔离舱快照，与分次还原和清退共用互斥锁，提供批次汇总。与 VaultStorage 在旧 SDK 下通过 CRemoveFile 导入系统清退接口。
 - VaultStorage.swift: 校验实际批次目录、卷与清单，拒绝错位清退，兼容旧版分次还原。
 
 - OriginalMediaReview.swift: 按需逐库核对外链与同名副本，不回写缓存及清理计划。

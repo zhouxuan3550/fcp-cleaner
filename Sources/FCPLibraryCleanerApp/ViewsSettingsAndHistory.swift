@@ -59,6 +59,7 @@ struct AppSettings: View {
         HStack(spacing: 4) {
             ForEach(SettingsPage.allCases, id: \.self) { item in
                 let selected = item == page
+                let pendingFocus = focusedPage == item && !selected
                 Button {
                     page = item
                     focusedPage = item
@@ -71,7 +72,15 @@ struct AppSettings: View {
                         Text(item.title)
                             .font(AppFont.body(selected ? .semibold : .medium))
                             .lineLimit(1)
-                            .foregroundStyle(selected ? AppColor.primaryText : AppColor.secondaryText)
+                            .foregroundStyle(selected || pendingFocus ? AppColor.primaryText : AppColor.secondaryText)
+                    }
+                    .background {
+                        if pendingFocus {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(AppColor.settingsHighlight.opacity(0.16))
+                                .padding(.horizontal, -8)
+                                .padding(.vertical, -4)
+                        }
                     }
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity)
@@ -79,9 +88,15 @@ struct AppSettings: View {
                 }
                 .buttonStyle(.plain)
                 .focusable(true, interactions: .edit)
+                .focusEffectDisabled()
                 .focused($focusedPage, equals: item)
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("settings.tab.\(item)")
+                .onKeyPress(keys: [.space, .return], phases: .down) { key in
+                    guard key.modifiers.isEmpty else { return .ignored }
+                    page = item
+                    return .handled
+                }
                 .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in
                     let index = item.rawValue + (key.key == .rightArrow ? 1 : -1)
                     guard let next = SettingsPage(rawValue: index) else { return .ignored }

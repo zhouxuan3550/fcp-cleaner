@@ -146,18 +146,17 @@ public enum VaultManager {
 
     /// 清理前创建隔离舱批次：对每个同卷候选目录执行 clonefile。
     /// 任何失败都只减少入舱条目，绝不抛错阻塞清理。
+    // 在并发执行器上完成临界区，避免把调用方的 FileManager 再传给独立任务。
+    @concurrent
     public static func createVaultSnapshot(
         for plan: CleanupPlan,
         vaultRoot: URL?,
         fileManager: FileManager = .default
     ) async -> VaultRecord? {
         guard let vaultRoot else { return nil }
-        nonisolated(unsafe) let fm = fileManager
-        return await Task.detached(priority: .userInitiated) {
-            operation.withLock { _ in
-                createVaultSnapshotSync(for: plan, vaultRoot: vaultRoot, fileManager: fm)
-            }
-        }.value
+        return operation.withLock { _ in
+            createVaultSnapshotSync(for: plan, vaultRoot: vaultRoot, fileManager: fileManager)
+        }
     }
 
     private static func createVaultSnapshotSync(
