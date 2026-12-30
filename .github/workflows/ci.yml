@@ -39,7 +39,8 @@ jobs:
         run: python3 Scripts/ci_gates.py
 
       - name: Swift Test (Core + App)
-        run: swift test
+        # 多个套件会同时写入临时卷。串行启动用例，隔离真实 FSEvents 回放与监听。
+        run: swift test --no-parallel
 
       - name: Build CLI scanner
         run: swift build --product fcp-library-scanner
